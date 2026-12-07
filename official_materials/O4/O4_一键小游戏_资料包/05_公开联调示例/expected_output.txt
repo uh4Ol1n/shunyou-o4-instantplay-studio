@@ -1,0 +1,14 @@
+[错误] E-SUB-TEMPLATE submission.json：仍带有模板专用的 template_only 或 _field_notes 键，删除后逐项填写
+[错误] E-EVAL-MISSING eval_outputs/G07.json：缺少这条需求的输出；没做出来也要提交，status 写 failed、config 为 null
+[提示] W-MOD-BASE eval_outputs/M02.json：基准 eval_outputs/G07.json 没有可用的 config，无法核对 changes
+[提示] W-MOD-CHANGES eval_outputs/M04.json：changes[0]（region）的 before 与 G05 配置中的实际值不一致
+[提示] W-MOD-CHANGES eval_outputs/M04.json：changes[1]（time_window.start）的 before 与 G05 配置中的实际值不一致
+[提示] W-MOD-CHANGES eval_outputs/M04.json：changes[2]（time_window.end）的 before 与 G05 配置中的实际值不一致
+[提示] W-MOD-CHANGES eval_outputs/M04.json：changes[3]（time_window.timezone）的 before 与 G05 配置中的实际值不一致
+[提示] W-MOD-CHANGES eval_outputs/M04.json：changes[4]（tiers[0].reward.currency）的 before 与 G05 配置中的实际值不一致
+[提示] W-MOD-CHANGES eval_outputs/M04.json：changes[5]（tiers[1].reward.currency）的 before 与 G05 配置中的实际值不一致
+[错误] E-LOG-SHA ai_log/G05.json：output_sha256 与 eval_outputs/G05.json 的实际哈希不一致；改过输出就要重新生成日志
+[错误] E-EVID-FIELD evidence.json：items.OPS-03[0] 缺少 note，写明这条证据说明了什么
+
+O4-submission-check-1.3（完整检查）：不通过，错误 4 条，提示 7 条
+未核对需求原文：请加 --inputs ../06_需求评测集/inputs.json 再检查一次

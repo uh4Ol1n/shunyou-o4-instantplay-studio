@@ -1,0 +1,31 @@
+{
+  "team": "瞬游工坊",
+  "checker_version": "O4-checker-1.3",
+  "service": {
+    "start_command": "./mvnw -B spring-boot:run",
+    "start_notes": "运行环境：Java 21+，无需预先安装 Maven（使用内置 Maven Wrapper）。在 submission/src/ 目录下执行：Linux/macOS 运行 ./mvnw -B spring-boot:run，Windows PowerShell 运行 .\\mvnw.cmd -B spring-boot:run（或先构建 ./mvnw -B package -DskipTests 后运行 java -jar target/ootd-game-0.0.1-SNAPSHOT.jar）。默认监听 http://127.0.0.1:8000（可通过环境变量 SERVER_PORT 覆盖）。可选环境变量：O4_RESET_TOKEN（未设置时不校验 X-Reset-Token）、AI_API_KEY、AI_BASE_URL、AI_MODEL、O4_LOGS_DIR；未配置 AI_API_KEY 时自动启用内置规则+sites.csv 本地配置引擎，且 /api/draw、/api/stats、/api/reset 发奖核心完全独立运行。",
+    "base_url": "http://127.0.0.1:8000",
+    "implements_reset": true,
+    "reset_token_env": ""
+  },
+  "checker_report": "checker_report.json",
+  "deliverables": {
+    "report": "待同学 B 补充：团队方案报告链接/文件（含前两页作品说明单）",
+    "video": "待同学 B 补充：演示视频链接/文件（5 分钟以内）",
+    "ai_collab_log": "待同学 B 汇总补充：AI 协作记录文件（docs/03 与后端日志 logs/ai-generation.jsonl 已就绪）"
+  },
+  "ai_services": [
+    {
+      "name": "OpenAI 兼容大模型 API（AI_BASE_URL / AI_MODEL 可配置）+ 本地规则与 sites.csv 容灾引擎",
+      "usage": "用于运营一句话生成/修改/跨站点复用活动配置、合法性与合规性校验、生成规则摘要与参数补全说明（未配置 AI_API_KEY 时自动切换本地规则引擎，保证发奖核心独立可用）"
+    },
+    {
+      "name": "AI 编程助手",
+      "usage": "辅助完成后端接口开发、并发压测排查、文档同步与官方工具自检验证"
+    }
+  ],
+  "declarations": {
+    "no_secrets": true,
+    "no_checker_specific_logic": true
+  }
+}

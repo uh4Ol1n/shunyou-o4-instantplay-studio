@@ -1,0 +1,214 @@
+{
+  "task_id": "M04",
+  "input_text": "把美国黑五刮刮卡复制一份给澳大利亚站，币种换成澳元，时间按悉尼时间。",
+  "status": "reused",
+  "base_task": "G05",
+  "config": {
+    "schema_version": "o4-example-1",
+    "activity_id": "act_g03",
+    "source_prompt": "把美国黑五刮刮卡复制一份给澳大利亚站，币种换成澳元，时间按悉尼时间。",
+    "gameplay": "scratch",
+    "region": "AU",
+    "locales": [
+      "en"
+    ],
+    "default_locale": "en",
+    "time_window": {
+      "start": "2026-11-20T00:00:00+11:00",
+      "end": "2026-12-05T23:59:59+11:00",
+      "timezone": "Australia/Sydney"
+    },
+    "limits": {
+      "per_user_draws": 3,
+      "per_user_wins": 1,
+      "reset_period": "none"
+    },
+    "tiers": [
+      {
+        "prize_id": "T1_COUPON_50",
+        "probability": 0.01,
+        "stock_total": 20,
+        "reward": {
+          "type": "coupon",
+          "value": 50,
+          "currency": "AUD",
+          "min_spend": 99
+        },
+        "i18n": {
+          "en": {
+            "name": "AUD 50 coupon"
+          }
+        },
+        "display": {
+          "color": "#C9A227",
+          "icon": "gift-large"
+        }
+      },
+      {
+        "prize_id": "T2_COUPON_15",
+        "probability": 0.05,
+        "stock_total": 150,
+        "reward": {
+          "type": "coupon",
+          "value": 15,
+          "currency": "AUD",
+          "min_spend": 49
+        },
+        "i18n": {
+          "en": {
+            "name": "AUD 15 coupon"
+          }
+        },
+        "display": {
+          "color": "#1F5C4A",
+          "icon": "ticket"
+        }
+      },
+      {
+        "prize_id": "T3_FREESHIP",
+        "probability": 0.2,
+        "stock_total": 800,
+        "reward": {
+          "type": "free_shipping",
+          "value": 1
+        },
+        "i18n": {
+          "en": {
+            "name": "Free shipping"
+          }
+        },
+        "display": {
+          "color": "#2E4A62",
+          "icon": "truck"
+        }
+      },
+      {
+        "prize_id": "T4_POINTS_100",
+        "probability": 0.3,
+        "stock_total": 3000,
+        "reward": {
+          "type": "points",
+          "value": 100
+        },
+        "i18n": {
+          "en": {
+            "name": "100 points"
+          }
+        },
+        "display": {
+          "color": "#8A7F72",
+          "icon": "coin"
+        }
+      }
+    ],
+    "no_prize": {
+      "i18n": {
+        "en": {
+          "text": "Not this time — try again!"
+        }
+      }
+    },
+    "copy": {
+      "en": {
+        "title": "Year-End Lucky Wheel",
+        "subtitle": "You have 3 spins",
+        "cta": "Spin now",
+        "rules": "3 spins per user, up to 1 prize."
+      }
+    },
+    "theme": {
+      "style": "calm-luxury",
+      "primary": "#1F3A34",
+      "secondary": "#C9A227",
+      "background": "#F5F0E6",
+      "text": "#1B1B1B",
+      "rtl": false,
+      "motifs": [
+        "geometric-lattice",
+        "gold-sparkle"
+      ],
+      "font_hint": "Naskh-style serif for Arabic, humanist sans for Latin"
+    },
+    "assumptions": [
+      {
+        "path": "time_window",
+        "value": "2026-11-20 至 2026-12-05（Australia/Sydney）",
+        "reason": "需求只说“年末大促”，未给日期，按站点大促档期默认填写"
+      },
+      {
+        "path": "limits.reset_period",
+        "value": "none",
+        "reason": "需求说“每人 3 次”，未说“每天”，按整场活动累计"
+      },
+      {
+        "path": "tiers[*].probability",
+        "value": "0.01 / 0.05 / 0.20 / 0.30",
+        "reason": "需求只要求“头奖少而诱人”，具体概率由系统补全，合计 0.56"
+      },
+      {
+        "path": "tiers[*].stock_total",
+        "value": "20 / 150 / 800 / 3000",
+        "reason": "需求未给库存，按概率与预计参与人数估算"
+      },
+      {
+        "path": "tiers[*].reward",
+        "value": "50 澳元券 / 15 澳元券 / 免邮 / 100 积分",
+        "reason": "需求未指定奖品内容，按四档面值递减补全"
+      },
+      {
+        "path": "default_locale",
+        "value": "en",
+        "reason": "需求未指定默认语言，按站点主语言补全"
+      }
+    ],
+    "ai": {
+      "generated_by": "your-system",
+      "editable_fields": [
+        "tiers",
+        "limits",
+        "copy",
+        "theme",
+        "time_window"
+      ],
+      "notes": "阿拉伯语文案为示例占位，正式使用前应由母语者审校"
+    },
+    "compliance": {
+      "show_probabilities": true,
+      "terms_url": "https://example.com/terms/o4-demo"
+    }
+  },
+  "changes": [
+    {
+      "path": "region",
+      "before": "US",
+      "after": "AU"
+    },
+    {
+      "path": "time_window.start",
+      "before": "2026-11-20T00:00:00-05:00",
+      "after": "2026-11-20T00:00:00+11:00"
+    },
+    {
+      "path": "time_window.end",
+      "before": "2026-12-05T23:59:59-05:00",
+      "after": "2026-12-05T23:59:59+11:00"
+    },
+    {
+      "path": "time_window.timezone",
+      "before": "America/New_York",
+      "after": "Australia/Sydney"
+    },
+    {
+      "path": "tiers[0].reward.currency",
+      "before": "USD",
+      "after": "AUD"
+    },
+    {
+      "path": "tiers[1].reward.currency",
+      "before": "USD",
+      "after": "AUD"
+    }
+  ],
+  "manual_edits": [],
+  "log_ref": "ai_log/M04.json"
+}

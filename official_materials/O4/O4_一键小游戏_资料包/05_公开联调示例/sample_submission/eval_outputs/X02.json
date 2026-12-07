@@ -1,0 +1,24 @@
+{
+  "task_id": "X02",
+  "input_text": "新加坡站会员日转盘，从周五开始，奖品和去年一样。",
+  "status": "clarification_required",
+  "config": null,
+  "issues": [
+    {
+      "path": "time_window.start",
+      "type": "ambiguous",
+      "message": "“从周五开始”没有说明是哪一个周五"
+    },
+    {
+      "path": "tiers",
+      "type": "ambiguous",
+      "message": "系统中没有新加坡站去年会员日活动的数据"
+    }
+  ],
+  "questions": [
+    "活动从哪一天开始、到哪一天结束？",
+    "去年的奖品分几档，每档的内容、概率和库存是多少？"
+  ],
+  "manual_edits": [],
+  "log_ref": "ai_log/X02.json"
+}

@@ -1,0 +1,17 @@
+{
+  "task_id": "M01",
+  "input_text": "中东转盘的头奖太少了，再追加 30 份，其他不变。",
+  "calls": [
+    {
+      "called_at": "2026-11-21T20:03:05+08:00",
+      "model": "demo-llm-1.0（示例占位，实际填写所用模型的名称与版本）",
+      "raw_output": "{\"changes\": [{\"path\": \"tiers[0].stock_total\", \"before\": 20, \"after\": 50}], \"note\": \"只追加头奖库存，其余字段不变\"}"
+    }
+  ],
+  "validation": {
+    "passed": true,
+    "errors": []
+  },
+  "output_file": "eval_outputs/M01.json",
+  "output_sha256": "f168cb31a940a16493201c2280d815a00db7cc2f5fc5a2ed55422adac660cf9c"
+}

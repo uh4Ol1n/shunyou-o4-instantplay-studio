@@ -1,0 +1,406 @@
+{
+  "algorithm": "SHA256",
+  "self_excluded": true,
+  "files": [
+    {
+      "path": "01_赛题说明/名词小词典.md",
+      "bytes": 7357,
+      "sha256": "5115f067035d2e5eaefefd56295ba2645ce6d52fabd3ca8a899a9a7c38e3c825"
+    },
+    {
+      "path": "01_赛题说明/赛题说明.md",
+      "bytes": 18214,
+      "sha256": "98be96c97b0481473e1e29eac2b906f50b8731deb6e176346e0f8a4e01819805"
+    },
+    {
+      "path": "02_协议与评分/AI协作记录模板.md",
+      "bytes": 2422,
+      "sha256": "978112928c009b250a813999b040663002bb0e3b564bcc5c21270265978ad8b9"
+    },
+    {
+      "path": "02_协议与评分/config_schema.md",
+      "bytes": 22166,
+      "sha256": "1e6073493994146cc5d86520f8df3e9990ce72c64d1e07323ff4464b49f061b8"
+    },
+    {
+      "path": "02_协议与评分/evidence模板.json",
+      "bytes": 5403,
+      "sha256": "1bc966164747bf662ed37d31dcab582cb22607e598dd1d4d591959d7c43823c8"
+    },
+    {
+      "path": "02_协议与评分/执行与评分协议.md",
+      "bytes": 24743,
+      "sha256": "b6f09cc08c1408834a60d8c5d9e93f3bbbfac36a286b9c2d6533292143a9acd5"
+    },
+    {
+      "path": "02_协议与评分/提交清单模板.json",
+      "bytes": 2150,
+      "sha256": "5064f4aacc7c5e86809f11f235f63189a317c021d973dfa774cd6fd1e30b8839"
+    },
+    {
+      "path": "02_协议与评分/方案报告与演示视频指引.md",
+      "bytes": 3637,
+      "sha256": "9a092685e15c781728a56e4dd1a468d1a6cffe137f3e77ae7eabb17d09158c06"
+    },
+    {
+      "path": "02_协议与评分/玩法设计卡模板.md",
+      "bytes": 2624,
+      "sha256": "c4212d837ec2563e0fa292e2f119a9143b3f1647be9bd55dce8f96cf7289b8ad"
+    },
+    {
+      "path": "02_协议与评分/验收项目与评分细则.md",
+      "bytes": 8780,
+      "sha256": "7d58bf3102d4c6e82c79371ec4a563d767597f1a74a883d30d45c05b4a8d5d1c"
+    },
+    {
+      "path": "03_样例数据/activity_config.example.json",
+      "bytes": 4818,
+      "sha256": "92ff91d0024402840cae399016583472c8a9cb450f72dae359496474f97997da"
+    },
+    {
+      "path": "03_样例数据/activity_config.min.json",
+      "bytes": 608,
+      "sha256": "692a655f2f14bcdf45040c7f3bd4d1d6e3963b36a8d41ddd43de9b3dc88d2b3d"
+    },
+    {
+      "path": "03_样例数据/catalog.csv",
+      "bytes": 12454,
+      "sha256": "16acf34e425e8a28351be30e2e44d3bbcebe666acfd99054d4ba66dd20816fa4"
+    },
+    {
+      "path": "03_样例数据/prompts_examples.md",
+      "bytes": 10724,
+      "sha256": "b212389326af1e5f5c0a0d6d42f4bab364b66049ce3164a70fe751e481cef415"
+    },
+    {
+      "path": "03_样例数据/sites.csv",
+      "bytes": 1191,
+      "sha256": "9b5014a6ab97e8f4e6514f4ec33d8ccbfa624489d478f83fee19f3fac10e6354"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/README.md",
+      "bytes": 993,
+      "sha256": "72602115dc1d1413764a9c54fa1de12a04aed271f9496c7778f590ae683cc62a"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/ai_log/G01.json",
+      "bytes": 4054,
+      "sha256": "39a242c1fad9d36bfc3b9dc78067f8642d82bbb175f15866005650567377c64a"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/ai_log/M01.json",
+      "bytes": 636,
+      "sha256": "fc6c4539ec6cfffd13c8dc32fe0d1832368537a10f9238aec1d0d396a7e36aba"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/ai_log/X01.json",
+      "bytes": 1273,
+      "sha256": "7ad4c5a5b422c22bde0037379a07195910722492620019b77bb0fbf416b61081"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/eval_outputs/G01.json",
+      "bytes": 5656,
+      "sha256": "a1d158d76946ab191e64a129de5af94aff1e2fa88999f4176e3028e00873c89f"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/eval_outputs/M01.json",
+      "bytes": 5539,
+      "sha256": "f168cb31a940a16493201c2280d815a00db7cc2f5fc5a2ed55422adac660cf9c"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/eval_outputs/X01.json",
+      "bytes": 1021,
+      "sha256": "fc0025660e68e7fa3bec428c045be802e97ea3be041b504a0e641099784e99d2"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/stats_snapshots/M01_after.json",
+      "bytes": 559,
+      "sha256": "3117f18ce57e8fc0307a6b73bc42ceac4e4df41bd07e71ab2af7bc81a256d2cd"
+    },
+    {
+      "path": "03_样例数据/评测输出示例/stats_snapshots/M01_before.json",
+      "bytes": 559,
+      "sha256": "9ef20f62372625f090dca93c349db5799dc29d937703692f4772d6718c421d25"
+    },
+    {
+      "path": "04_本地工具/baseline_server.py",
+      "bytes": 10996,
+      "sha256": "3bcc8fffd8cd2ce35abea9c08eb847ef1ba6699b176f2eff238b7142e73350d4"
+    },
+    {
+      "path": "04_本地工具/checker.py",
+      "bytes": 40078,
+      "sha256": "e5b8e06b71229979cb9b8f96232b1b2f08942e57daec0ef6732f8d1a26879395"
+    },
+    {
+      "path": "04_本地工具/config_checks.py",
+      "bytes": 9019,
+      "sha256": "ceb042361e94cf38aef2d05f02b94eec58846a3fd73addbac0c7f4e1c66eb983"
+    },
+    {
+      "path": "04_本地工具/submission_check.py",
+      "bytes": 37160,
+      "sha256": "3e058849049d1622d234eab27368260c0b19be18a59a5eade5d2214465e507d6"
+    },
+    {
+      "path": "05_公开联调示例/README.md",
+      "bytes": 1112,
+      "sha256": "07ea3fbb2826b03053f1df4c99cd8aa7f375ad84033b58d98a21d7b3676a39bc"
+    },
+    {
+      "path": "05_公开联调示例/expected_output.txt",
+      "bytes": 1588,
+      "sha256": "17f2f8364062e50f3e0198eb6990bae189772dac3cd4e629ad4b0373bd909965"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/G01.json",
+      "bytes": 4665,
+      "sha256": "ebad73c58ce906061f8e29f4bc76c71a5325844d787012ce47527b08e4e6b560"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/G02.json",
+      "bytes": 5058,
+      "sha256": "2460fc271ec1daaf9bf168a1e03ff24884fbe3a3c6278f5fa8c1296426cd1262"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/G03.json",
+      "bytes": 4051,
+      "sha256": "9e56831510577abb7ff56b221b06638ac19597726b978ce05a604c5ea623491a"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/G04.json",
+      "bytes": 4060,
+      "sha256": "3f90cc8f4d673e690451a9f38bb543f4e78067be632cbcac1e9782b044f1b9de"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/G05.json",
+      "bytes": 3905,
+      "sha256": "33495e14b02c7c42c65a2d129ace874308092eeaf466e1ba64ecb6fa6881971a"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/G06.json",
+      "bytes": 3875,
+      "sha256": "9bd2bace3be2c4b23bfd5364c3c3463b4ae67ff2de237bfdf010e15187c2b191"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/G08.json",
+      "bytes": 4170,
+      "sha256": "fe0d569e79c10ef39d5f1b209304e9b7f30d2b7716b1f31299ffc3c27f1e4c36"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/M01.json",
+      "bytes": 578,
+      "sha256": "21de88131ddb05575c1423b4d979656a19f2196cce1872c72cfaecd69f335147"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/M02.json",
+      "bytes": 578,
+      "sha256": "eea438127966dcd3fb44c762c996d5041b2eb4c92a5f973ee10436345aa1114c"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/M03.json",
+      "bytes": 622,
+      "sha256": "529dc18087a226dce80ab5ff00f39c899ec6ca728e1ccca5716437f9408f35ea"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/M04.json",
+      "bytes": 3962,
+      "sha256": "66c1c0e2603857a2cea5226da9ea2345fb7cf045649b2cab2e50732136a7500b"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/X01.json",
+      "bytes": 713,
+      "sha256": "d9e9e815f365c8cdacbb4426d6d0c8e4aa4b05d5e8ddcd7cdabcf23d41b41178"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/ai_log/X02.json",
+      "bytes": 956,
+      "sha256": "cdd818a27066cf3e74a1584cac66085225b696998bd5aae75d60e7f30673a3d5"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/checker_report.json",
+      "bytes": 13375,
+      "sha256": "79f8081a2a749c8286360fee37253e53dbdb18353fe71738f8bf97b8c023b392"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/design_card.md",
+      "bytes": 406,
+      "sha256": "679bd3ecd1a9f2874470a8d63310d6b6aa99f4f67e9be50bdde444e961acf177"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/G01.json",
+      "bytes": 5510,
+      "sha256": "7c7a4b0d2b9919f3219d81a75fbbc6b7a70419b2240d35b8f13086272a4a5649"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/G02.json",
+      "bytes": 6069,
+      "sha256": "419dd8a7eae51149f9e386d8edf8555da3f200d19049b59eb9b194e29bcf2e2c"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/G03.json",
+      "bytes": 4730,
+      "sha256": "8d17c141aaff9a41fe3ae82a5908c377a9b68e0317d21c2f12e3e561aa6d9a58"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/G04.json",
+      "bytes": 4739,
+      "sha256": "ac1c9775cb88b9a4c94d1d456b50da1a499a4083f8889a1f22c151a1ea96f116"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/G05.json",
+      "bytes": 4558,
+      "sha256": "d390ac3724829daab3b248f0c05e467561f3afb061293d10801e40d57ff7d4bf"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/G06.json",
+      "bytes": 4528,
+      "sha256": "fc7d54d442c54e026388afd276a4a9af440dfc3994d4b4c98af83635f6a82c2b"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/G08.json",
+      "bytes": 4849,
+      "sha256": "7206c476c95d82010f8dd545813b0452a6f143f306c0e1ae8393171f8850747f"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/M01.json",
+      "bytes": 5413,
+      "sha256": "9870725320fa45ce6c1787a3ce1f5db9ca2bdc2c0dc32690a3f34ae120c65055"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/M02.json",
+      "bytes": 5416,
+      "sha256": "12f2428e694a71fb04fca450114a75cef5e88f1ac4b55288fdbb1487ed460617"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/M03.json",
+      "bytes": 5460,
+      "sha256": "6e743431827bfb663f5bd540c21bfe573556e8d09a9ccb58e3475c31dd2050f9"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/M04.json",
+      "bytes": 5348,
+      "sha256": "72d5b08ba64f851aa14295fd4fa14c683c7ffa0df66184e639039233eaffc75a"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/X01.json",
+      "bytes": 419,
+      "sha256": "8f160a32e3d540cff400bfe3c3c7cb76480283bcb40bb926cd7b069662c9e692"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/eval_outputs/X02.json",
+      "bytes": 686,
+      "sha256": "4929ab9ec934a255a9ef42fe9e909b6cf4f8547ee8d65ebe74def084ebc101df"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/evidence.json",
+      "bytes": 3301,
+      "sha256": "c294143769d0ce09a50b5eaa9e364b5e25c3f8a6b4cec423219091a46ab5823e"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E01.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E02.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E04.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E05.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E06.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E07.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E08.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E11.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/CX-E12.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/OPS-02.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/OPS-03.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/OPS-04.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/OPS-07.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/screenshots/OPS-08.png",
+      "bytes": 74,
+      "sha256": "aa83a7bc50d65213e5586b48ee0e2a87f21611ba48646d85cb805e0dc68ed4a8"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/src/app.py",
+      "bytes": 63,
+      "sha256": "56c7b6eac97bfc7d54e99431c29c3879d7cb5de6f92617721ecbdd031ee64e82"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/stats_snapshots/M01_after.json",
+      "bytes": 559,
+      "sha256": "3117f18ce57e8fc0307a6b73bc42ceac4e4df41bd07e71ab2af7bc81a256d2cd"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/stats_snapshots/M01_before.json",
+      "bytes": 559,
+      "sha256": "9ef20f62372625f090dca93c349db5799dc29d937703692f4772d6718c421d25"
+    },
+    {
+      "path": "05_公开联调示例/sample_submission/submission.json",
+      "bytes": 709,
+      "sha256": "890fb6b129d765d906446611daf571c5bda3f597b62413def92524cf0ef8c607"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3369,
+      "sha256": "551ae6086f6a67110af077c0882bee7d4605a4b23bc2d7352f85e6636b58d69d"
+    },
+    {
+      "path": "校验说明.md",
+      "bytes": 614,
+      "sha256": "6051bedf120e779760c2770604a96b889246766220e0e4284ecd9d7b9fa7a2d9"
+    },
+    {
+      "path": "06_需求评测集/inputs.json",
+      "bytes": 3746,
+      "sha256": "07c5399381251f6cca114e8e0aa4e94216314acc81ba8054e42e10a1f3dc534a"
+    }
+  ]
+}

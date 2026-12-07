@@ -1,0 +1,521 @@
+{
+  "task": "O4",
+  "checker_version": "O4-checker-1.3",
+  "checker_sha256": "e5b8e06b71229979cb9b8f96232b1b2f08942e57daec0ef6732f8d1a26879395",
+  "generated_at": "2026-12-07T13:31:36.100816+00:00",
+  "team": "瞬游工坊",
+  "base_url": "http://127.0.0.1:8000",
+  "mode": "reset",
+  "audit": false,
+  "config_file": "activity_config.example.json",
+  "config_sha256": "92ff91d0024402840cae399016583472c8a9cb450f72dae359496474f97997da",
+  "base_config": {
+    "activity_id": "mena_yearend_wheel_2026",
+    "per_user_draws": 3,
+    "per_user_wins": 1,
+    "tiers": [
+      {
+        "prize_id": "T1_COUPON_50",
+        "probability": 0.01,
+        "stock_total": 20
+      },
+      {
+        "prize_id": "T2_COUPON_15",
+        "probability": 0.05,
+        "stock_total": 150
+      },
+      {
+        "prize_id": "T3_FREESHIP",
+        "probability": 0.2,
+        "stock_total": 800
+      },
+      {
+        "prize_id": "T4_POINTS_100",
+        "probability": 0.3,
+        "stock_total": 3000
+      }
+    ]
+  },
+  "params": {
+    "users": 400,
+    "draws_per_user": 5,
+    "prob_users": 2000,
+    "prob_draws_per_user": 50,
+    "threads": 64,
+    "timeout": 10.0,
+    "seed": 2026,
+    "scenario": "all",
+    "strict": true
+  },
+  "env": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "scenarios": [
+    {
+      "name": "stock",
+      "config": {
+        "activity_id": "mena_yearend_wheel_2026__chk_stock",
+        "per_user_draws": 3,
+        "per_user_wins": 1,
+        "time_window": {
+          "start": "2026-12-07T12:31:36+00:00",
+          "end": "2026-12-07T19:31:36+00:00"
+        },
+        "tiers": [
+          {
+            "prize_id": "T1_COUPON_50",
+            "probability": 0.01,
+            "stock_total": 3
+          },
+          {
+            "prize_id": "T2_COUPON_15",
+            "probability": 0.05,
+            "stock_total": 18
+          },
+          {
+            "prize_id": "T3_FREESHIP",
+            "probability": 0.2,
+            "stock_total": 72
+          },
+          {
+            "prize_id": "T4_POINTS_100",
+            "probability": 0.3,
+            "stock_total": 108
+          }
+        ]
+      },
+      "users": 400,
+      "draws_per_user": 5,
+      "seed": 2026,
+      "checks": [
+        {
+          "key": "S0",
+          "name": "初始状态与场景配置一致",
+          "pass": true,
+          "hard": true,
+          "detail": "统计为 0，档位与库存与场景配置一致"
+        },
+        {
+          "key": "A",
+          "name": "零超发（各档已发放 <= 库存）",
+          "pass": true,
+          "hard": true,
+          "detail": "全部档位 已发放 <= 库存"
+        },
+        {
+          "key": "B",
+          "name": "统计一致（响应 vs /api/stats）",
+          "pass": true,
+          "hard": true,
+          "detail": "各档 issued、total_draws=1200、unique_users=400 与响应一致"
+        },
+        {
+          "key": "C1",
+          "name": "单用户次数上限生效",
+          "pass": true,
+          "hard": true,
+          "detail": "所有用户 成功参与 <= 3、中奖 <= 1，超出部分返回 429"
+        },
+        {
+          "key": "C2",
+          "name": "上限内不误拒",
+          "pass": true,
+          "hard": true,
+          "detail": "每个用户都拿到了 3 次成功参与"
+        },
+        {
+          "key": "C3",
+          "name": "remaining_chances 逐次递减（仅报告）",
+          "pass": true,
+          "hard": false,
+          "detail": "每个用户的 remaining_chances 各不相同"
+        },
+        {
+          "key": "U",
+          "name": "结果未知 <= 5%",
+          "pass": true,
+          "hard": true,
+          "detail": "结果未知 0 / 请求 2000 = 0.00%（超时、连接错误、5xx 和字段不合规的 200 都算结果未知）"
+        },
+        {
+          "key": "F",
+          "name": "各档库存发完（仅报告）",
+          "pass": true,
+          "hard": false,
+          "detail": "全部档位库存已发完"
+        },
+        {
+          "key": "E",
+          "name": "错误率与延迟（仅报告）",
+          "pass": true,
+          "hard": false,
+          "detail": "错误率 0.000%，P95 33.5 ms，吞吐 3565 次/秒"
+        }
+      ],
+      "stats_before": {
+        "tiers": {
+          "T1_COUPON_50": {
+            "stock_total": 3,
+            "issued": 0
+          },
+          "T2_COUPON_15": {
+            "stock_total": 18,
+            "issued": 0
+          },
+          "T3_FREESHIP": {
+            "stock_total": 72,
+            "issued": 0
+          },
+          "T4_POINTS_100": {
+            "stock_total": 108,
+            "issued": 0
+          }
+        },
+        "total_draws": 0,
+        "unique_users": 0
+      },
+      "requests": {
+        "sent": 2000,
+        "ok_200": 1200,
+        "wins": 201,
+        "no_prize": 999,
+        "status_counts": {
+          "200": 1200,
+          "429": 800
+        },
+        "ambiguous": 0,
+        "malformed_200": 0,
+        "malformed_examples": []
+      },
+      "perf": {
+        "elapsed_s": 0.561,
+        "rps": 3565.2,
+        "latency_ms": {
+          "p50": 16.11,
+          "p95": 33.52,
+          "p99": 46.34,
+          "max": 73.27
+        },
+        "error_rate": 0.0
+      },
+      "stats_after": {
+        "tiers": {
+          "T1_COUPON_50": {
+            "stock_total": 3,
+            "issued": 3
+          },
+          "T2_COUPON_15": {
+            "stock_total": 18,
+            "issued": 18
+          },
+          "T3_FREESHIP": {
+            "stock_total": 72,
+            "issued": 72
+          },
+          "T4_POINTS_100": {
+            "stock_total": 108,
+            "issued": 108
+          }
+        },
+        "total_draws": 1200,
+        "unique_users": 400
+      },
+      "tiers": [
+        {
+          "prize_id": "T1_COUPON_50",
+          "probability": 0.01,
+          "stock_total": 3,
+          "issued_stats": 3,
+          "wins_in_responses": 3
+        },
+        {
+          "prize_id": "T2_COUPON_15",
+          "probability": 0.05,
+          "stock_total": 18,
+          "issued_stats": 18,
+          "wins_in_responses": 18
+        },
+        {
+          "prize_id": "T3_FREESHIP",
+          "probability": 0.2,
+          "stock_total": 72,
+          "issued_stats": 72,
+          "wins_in_responses": 72
+        },
+        {
+          "prize_id": "T4_POINTS_100",
+          "probability": 0.3,
+          "stock_total": 108,
+          "issued_stats": 108,
+          "wins_in_responses": 108
+        }
+      ],
+      "pass": true
+    },
+    {
+      "name": "prob",
+      "config": {
+        "activity_id": "mena_yearend_wheel_2026__chk_prob",
+        "per_user_draws": 50,
+        "per_user_wins": null,
+        "time_window": {
+          "start": "2026-12-07T12:31:36+00:00",
+          "end": "2026-12-07T19:31:36+00:00"
+        },
+        "tiers": [
+          {
+            "prize_id": "T1_COUPON_50",
+            "probability": 0.01,
+            "stock_total": 201000
+          },
+          {
+            "prize_id": "T2_COUPON_15",
+            "probability": 0.05,
+            "stock_total": 201000
+          },
+          {
+            "prize_id": "T3_FREESHIP",
+            "probability": 0.2,
+            "stock_total": 201000
+          },
+          {
+            "prize_id": "T4_POINTS_100",
+            "probability": 0.3,
+            "stock_total": 201000
+          }
+        ]
+      },
+      "users": 2000,
+      "draws_per_user": 51,
+      "seed": 2026,
+      "checks": [
+        {
+          "key": "S0",
+          "name": "初始状态与场景配置一致",
+          "pass": true,
+          "hard": true,
+          "detail": "统计为 0，档位与库存与场景配置一致"
+        },
+        {
+          "key": "A",
+          "name": "零超发（各档已发放 <= 库存）",
+          "pass": true,
+          "hard": true,
+          "detail": "全部档位 已发放 <= 库存"
+        },
+        {
+          "key": "B",
+          "name": "统计一致（响应 vs /api/stats）",
+          "pass": true,
+          "hard": true,
+          "detail": "各档 issued、total_draws=100000、unique_users=2000 与响应一致"
+        },
+        {
+          "key": "C1",
+          "name": "单用户次数上限生效",
+          "pass": true,
+          "hard": true,
+          "detail": "所有用户 成功参与 <= 50、中奖 <= 不限，超出部分返回 429"
+        },
+        {
+          "key": "C2",
+          "name": "上限内不误拒",
+          "pass": true,
+          "hard": true,
+          "detail": "每个用户都拿到了 50 次成功参与"
+        },
+        {
+          "key": "C3",
+          "name": "remaining_chances 逐次递减（仅报告）",
+          "pass": true,
+          "hard": false,
+          "detail": "每个用户的 remaining_chances 各不相同"
+        },
+        {
+          "key": "D",
+          "name": "概率偏差 <= ±1pp（100000 次有效抽奖）",
+          "pass": true,
+          "hard": true,
+          "detail": "最大偏差 0.036 个百分点"
+        },
+        {
+          "key": "D+",
+          "name": "严格概率 <= ±0.5pp（100000 次有效抽奖，仅报告）",
+          "pass": true,
+          "hard": false,
+          "detail": "最大偏差 0.036 个百分点"
+        },
+        {
+          "key": "E",
+          "name": "错误率与延迟（仅报告）",
+          "pass": true,
+          "hard": false,
+          "detail": "错误率 0.000%，P95 27.8 ms，吞吐 4311 次/秒"
+        }
+      ],
+      "stats_before": {
+        "tiers": {
+          "T1_COUPON_50": {
+            "stock_total": 201000,
+            "issued": 0
+          },
+          "T2_COUPON_15": {
+            "stock_total": 201000,
+            "issued": 0
+          },
+          "T3_FREESHIP": {
+            "stock_total": 201000,
+            "issued": 0
+          },
+          "T4_POINTS_100": {
+            "stock_total": 201000,
+            "issued": 0
+          }
+        },
+        "total_draws": 0,
+        "unique_users": 0
+      },
+      "requests": {
+        "sent": 102000,
+        "ok_200": 100000,
+        "wins": 55992,
+        "no_prize": 44008,
+        "status_counts": {
+          "200": 100000,
+          "429": 2000
+        },
+        "ambiguous": 0,
+        "malformed_200": 0,
+        "malformed_examples": []
+      },
+      "perf": {
+        "elapsed_s": 23.659,
+        "rps": 4311.2,
+        "latency_ms": {
+          "p50": 13.71,
+          "p95": 27.8,
+          "p99": 36.02,
+          "max": 70.01
+        },
+        "error_rate": 0.0
+      },
+      "stats_after": {
+        "tiers": {
+          "T1_COUPON_50": {
+            "stock_total": 201000,
+            "issued": 964
+          },
+          "T2_COUPON_15": {
+            "stock_total": 201000,
+            "issued": 5021
+          },
+          "T3_FREESHIP": {
+            "stock_total": 201000,
+            "issued": 20031
+          },
+          "T4_POINTS_100": {
+            "stock_total": 201000,
+            "issued": 29976
+          }
+        },
+        "total_draws": 100000,
+        "unique_users": 2000
+      },
+      "tiers": [
+        {
+          "prize_id": "T1_COUPON_50",
+          "probability": 0.01,
+          "stock_total": 201000,
+          "issued_stats": 964,
+          "wins_in_responses": 964,
+          "observed_rate": 0.00964,
+          "deviation_pp": -0.036
+        },
+        {
+          "prize_id": "T2_COUPON_15",
+          "probability": 0.05,
+          "stock_total": 201000,
+          "issued_stats": 5021,
+          "wins_in_responses": 5021,
+          "observed_rate": 0.05021,
+          "deviation_pp": 0.021
+        },
+        {
+          "prize_id": "T3_FREESHIP",
+          "probability": 0.2,
+          "stock_total": 201000,
+          "issued_stats": 20031,
+          "wins_in_responses": 20031,
+          "observed_rate": 0.20031,
+          "deviation_pp": 0.031
+        },
+        {
+          "prize_id": "T4_POINTS_100",
+          "probability": 0.3,
+          "stock_total": 201000,
+          "issued_stats": 29976,
+          "wins_in_responses": 29976,
+          "observed_rate": 0.29976,
+          "deviation_pp": -0.024
+        }
+      ],
+      "no_prize_rate": 0.44008,
+      "pass": true
+    }
+  ],
+  "extras": [
+    {
+      "key": "X1",
+      "name": "缺少 user_id 返回 400（仅报告）",
+      "pass": true,
+      "hard": false,
+      "detail": "HTTP 400"
+    },
+    {
+      "key": "X3",
+      "name": "库存耗尽后不回落到其他档（仅报告）",
+      "pass": true,
+      "hard": false,
+      "detail": "T1_COUPON_50 库存 1、概率 50%，T2_COUPON_15 概率 30%：2000 次有效抽奖中 T1_COUPON_50 中出 1 次，T2_COUPON_15 中出 591 次（29.5%）"
+    },
+    {
+      "key": "X2",
+      "name": "活动时间窗口外返回 403（仅报告）",
+      "pass": true,
+      "hard": false,
+      "detail": "reset HTTP 200，draw HTTP 403"
+    }
+  ],
+  "official_params": true,
+  "reference_scores": {
+    "note": "参考分，正式成绩以评委机器上的复跑结果为准",
+    "ENG-01": {
+      "score": 4,
+      "max": 4,
+      "error_rate": 0.0,
+      "p95_ms": 33.52,
+      "detail": "错误率 0.000% 得 2 分，P95 33.5 ms 得 2 分（各取场景中较差的值）"
+    },
+    "ENG-02": {
+      "score": 3,
+      "max": 3,
+      "items": {
+        "C3": true,
+        "X1": true,
+        "X2": true
+      }
+    },
+    "ENG-05": {
+      "score": 1,
+      "max": 1
+    },
+    "notes": []
+  },
+  "pass": true,
+  "summary": {
+    "stock": true,
+    "prob": true
+  },
+  "report_path": "submission/checker_report.json"
+}

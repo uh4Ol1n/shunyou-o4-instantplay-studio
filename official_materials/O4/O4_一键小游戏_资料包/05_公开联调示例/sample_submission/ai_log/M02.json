@@ -1,0 +1,17 @@
+{
+  "task_id": "M02",
+  "input_text": "从今天起每人改成 5 次机会，已经抽过的人补 2 次。",
+  "calls": [
+    {
+      "called_at": "2026-11-21T20:04:05+08:00",
+      "model": "demo-llm-1.0（示例占位，实际填写所用模型的名称与版本）",
+      "raw_output": "{\"changes\": [{\"path\": \"limits.per_user_draws\", \"before\": 3, \"after\": 5}]}"
+    }
+  ],
+  "validation": {
+    "passed": true,
+    "errors": []
+  },
+  "output_file": "eval_outputs/M02.json",
+  "output_sha256": "12f2428e694a71fb04fca450114a75cef5e88f1ac4b55288fdbb1487ed460617"
+}

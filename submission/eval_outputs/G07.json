@@ -1,0 +1,405 @@
+{
+  "task_id" : "G07",
+  "input_text" : "新加坡站会员日做一个导购测试，答完 5 道穿搭题后抽一次奖，分享结果额外再抽 1 次，奖品分两档从高到低：30 新加坡元券 200 张、免邮 1000 张，每人整场限 1 次基础参与机会，不限中奖次数，活动 12 月 8 日至 12 月 10 日，英语。",
+  "status" : "generated",
+  "config" : {
+    "schema_version" : "o4-v1",
+    "activity_id" : "sg_memberday_quiz_2026",
+    "source_prompt" : "新加坡站会员日做一个导购测试，答完 5 道穿搭题后抽一次奖，分享结果额外再抽 1 次，奖品分两档从高到低：30 新加坡元券 200 张、免邮 1000 张，每人整场限 1 次基础参与机会，不限中奖次数，活动 12 月 8 日至 12 月 10 日，英语。",
+    "gameplay" : "quiz",
+    "region" : "SG",
+    "locales" : [ "en" ],
+    "default_locale" : "en",
+    "time_window" : {
+      "start" : "2026-12-08T00:00:00+08:00",
+      "end" : "2026-12-10T23:59:59+08:00",
+      "timezone" : "Asia/Singapore"
+    },
+    "limits" : {
+      "per_user_draws" : 1,
+      "per_user_wins" : null,
+      "reset_period" : "none"
+    },
+    "tiers" : [ {
+      "prize_id" : "T1_COUPON_30",
+      "probability" : 0.1,
+      "stock_total" : 200,
+      "reward" : {
+        "type" : "coupon",
+        "value" : 30.0,
+        "currency" : "SGD"
+      },
+      "i18n" : {
+        "en" : {
+          "name" : "SGD 30 Coupon"
+        }
+      },
+      "display" : {
+        "icon" : "gift-large",
+        "color" : "#C9A227"
+      }
+    }, {
+      "prize_id" : "T2_FREESHIP",
+      "probability" : 0.35,
+      "stock_total" : 1000,
+      "reward" : {
+        "type" : "free_shipping",
+        "value" : 1.0
+      },
+      "i18n" : {
+        "en" : {
+          "name" : "Free Shipping"
+        }
+      },
+      "display" : {
+        "icon" : "ticket",
+        "color" : "#1F5C4A"
+      }
+    } ],
+    "gameplay_rules" : {
+      "share_bonus_draws" : 1,
+      "quiz_questions" : 5
+    },
+    "assumptions" : [ {
+      "path" : "time_window.timezone",
+      "value" : "Asia/Singapore",
+      "reason" : "需求未指定时区，使用 SG 站点默认时区 Asia/Singapore"
+    }, {
+      "path" : "tiers[*].probability",
+      "value" : "0.10 / 0.35",
+      "reason" : "需求未指定各档概率，按梯度分配并控制总中奖率为 45%"
+    } ],
+    "ruleSummary" : "【新加坡站 · 2026-12-08 至 2026-12-10】每位模拟用户整场可参与 1 次、不限中奖次数；奖池共 2 档，综合中奖率 45%（其余 55% 为未中奖），各档名额抢完即止、不回落。",
+    "h5_config" : {
+      "templateType" : "ootd_price_box",
+      "challengeTitle" : "新加坡站会员日穿搭 · 选 2 件单品并猜大促折后总价",
+      "challengeHint" : "挑选官方目录潮流单品完成 OOTD 搭配并猜折后价，即可解锁趣味称号并参与抽奖！",
+      "theme" : {
+        "primaryColor" : "#C9A227",
+        "secondaryColor" : "#1F5C4A",
+        "bgStyle" : "gradient-dark"
+      },
+      "pickCount" : 2,
+      "featuredItems" : [ {
+        "itemId" : "C004",
+        "nameZh" : "墨绿缎面衬衫",
+        "nameEn" : "Forest Green Satin Button-Up Shirt",
+        "category" : "女装",
+        "priceUsd" : 23.99,
+        "origPriceUsd" : 28.99,
+        "color" : "墨绿",
+        "imagePlaceholder" : "【占位图】墨绿·缎面衬衫·场景图，居家场景",
+        "tags" : [ "通勤", "派对", "四季", "送礼推荐", "大促爆款" ],
+        "rating" : 4.0,
+        "slot" : "TOP",
+        "colorHex" : "#1F5C4A"
+      }, {
+        "itemId" : "C006",
+        "nameZh" : "墨绿百褶半身长裙",
+        "nameEn" : "Forest Green Pleated Maxi Skirt",
+        "category" : "女装",
+        "priceUsd" : 17.99,
+        "origPriceUsd" : 26.99,
+        "color" : "墨绿",
+        "imagePlaceholder" : "【占位图】墨绿·百褶半身长裙·细节特写，户外街景",
+        "tags" : [ "长款", "通勤", "四季", "大促爆款" ],
+        "rating" : 4.7,
+        "slot" : "BOTTOM",
+        "colorHex" : "#1F5C4A"
+      }, {
+        "itemId" : "C009",
+        "nameZh" : "藏青亚麻度假套装",
+        "nameEn" : "Navy Linen Vacation Set",
+        "category" : "女装",
+        "priceUsd" : 27.99,
+        "origPriceUsd" : 41.99,
+        "color" : "藏青",
+        "imagePlaceholder" : "【占位图】藏青·亚麻度假套装·模特上身正面图，纯白背景",
+        "tags" : [ "度假", "海边", "春夏", "大促爆款", "送礼推荐" ],
+        "rating" : 4.4,
+        "slot" : "OTHER",
+        "colorHex" : "#1D2951"
+      }, {
+        "itemId" : "C013",
+        "nameZh" : "雾霾蓝牛津纺衬衫",
+        "nameEn" : "Dusty Blue Oxford Shirt",
+        "category" : "男装",
+        "priceUsd" : 17.99,
+        "origPriceUsd" : 23.99,
+        "color" : "雾霾蓝",
+        "imagePlaceholder" : "【占位图】雾霾蓝·牛津纺衬衫·平铺正面图，节日布景",
+        "tags" : [ "通勤", "商务休闲", "四季", "大促爆款" ],
+        "rating" : 4.3,
+        "slot" : "TOP",
+        "colorHex" : "#7393B3"
+      }, {
+        "itemId" : "C017",
+        "nameZh" : "浅粉宽松亚麻衬衫",
+        "nameEn" : "Blush Relaxed Linen Shirt",
+        "category" : "男装",
+        "priceUsd" : 30.99,
+        "origPriceUsd" : 40.99,
+        "color" : "浅粉",
+        "imagePlaceholder" : "【占位图】浅粉·宽松亚麻衬衫·平铺正面图，户外街景",
+        "tags" : [ "度假", "宽松", "春夏", "大促爆款" ],
+        "rating" : 3.9,
+        "slot" : "TOP",
+        "colorHex" : "#F4C2C2"
+      }, {
+        "itemId" : "C029",
+        "nameZh" : "薰衣草紫编织平底凉鞋",
+        "nameEn" : "Lavender Woven Flat Sandals",
+        "category" : "鞋履",
+        "priceUsd" : 16.99,
+        "origPriceUsd" : 20.99,
+        "color" : "薰衣草紫",
+        "imagePlaceholder" : "【占位图】薰衣草紫·编织平底凉鞋·细节特写，居家场景",
+        "tags" : [ "度假", "春夏", "海边", "新品", "大促爆款" ],
+        "rating" : 4.3,
+        "slot" : "SHOES",
+        "colorHex" : "#B59EDB"
+      } ],
+      "outfitSets" : [ {
+        "outfitId" : "OOTD_01",
+        "outfitName" : "质感通勤摩登套装",
+        "styleTags" : [ "通勤", "显瘦", "四季", "大促爆款" ],
+        "topItem" : {
+          "itemId" : "C004",
+          "nameZh" : "墨绿缎面衬衫",
+          "nameEn" : "Forest Green Satin Button-Up Shirt",
+          "category" : "女装",
+          "priceUsd" : 23.99,
+          "origPriceUsd" : 28.99,
+          "color" : "墨绿",
+          "imagePlaceholder" : "【占位图】墨绿·缎面衬衫·场景图，居家场景",
+          "tags" : [ "通勤", "派对", "四季", "送礼推荐", "大促爆款" ],
+          "rating" : 4.0,
+          "slot" : "TOP",
+          "colorHex" : "#1F5C4A"
+        },
+        "bottomItem" : {
+          "itemId" : "C002",
+          "nameZh" : "酒红高腰阔腿西装裤",
+          "nameEn" : "Burgundy High-Waist Wide-Leg Trousers",
+          "category" : "女装",
+          "priceUsd" : 22.99,
+          "origPriceUsd" : 29.99,
+          "color" : "酒红",
+          "imagePlaceholder" : "【占位图】酒红·高腰阔腿西装裤·场景图，居家场景",
+          "tags" : [ "通勤", "显瘦", "四季", "小众设计" ],
+          "rating" : 3.9,
+          "slot" : "BOTTOM",
+          "colorHex" : "#722F37"
+        },
+        "origTotalUsd" : 58.98,
+        "promoTotalUsd" : 46.98
+      }, {
+        "outfitId" : "OOTD_02",
+        "outfitName" : "派对闪耀星光套装",
+        "styleTags" : [ "派对", "节日", "长款", "大促爆款" ],
+        "topItem" : {
+          "itemId" : "C008",
+          "nameZh" : "焦糖亮片派对上衣",
+          "nameEn" : "Caramel Sequin Party Top",
+          "category" : "女装",
+          "priceUsd" : 16.99,
+          "origPriceUsd" : 22.99,
+          "color" : "焦糖",
+          "imagePlaceholder" : "【占位图】焦糖·亮片派对上衣·细节特写，户外街景",
+          "tags" : [ "派对", "节日", "夜晚", "可机洗", "限时低价" ],
+          "rating" : 4.1,
+          "slot" : "TOP",
+          "colorHex" : "#C67D3B"
+        },
+        "bottomItem" : {
+          "itemId" : "C006",
+          "nameZh" : "墨绿百褶半身长裙",
+          "nameEn" : "Forest Green Pleated Maxi Skirt",
+          "category" : "女装",
+          "priceUsd" : 17.99,
+          "origPriceUsd" : 26.99,
+          "color" : "墨绿",
+          "imagePlaceholder" : "【占位图】墨绿·百褶半身长裙·细节特写，户外街景",
+          "tags" : [ "长款", "通勤", "四季", "大促爆款" ],
+          "rating" : 4.7,
+          "slot" : "BOTTOM",
+          "colorHex" : "#1F5C4A"
+        },
+        "origTotalUsd" : 49.98,
+        "promoTotalUsd" : 34.98
+      }, {
+        "outfitId" : "OOTD_03",
+        "outfitName" : "法式优雅缎面长裙套装",
+        "styleTags" : [ "通勤", "派对", "长款", "大促爆款" ],
+        "topItem" : {
+          "itemId" : "C004",
+          "nameZh" : "墨绿缎面衬衫",
+          "nameEn" : "Forest Green Satin Button-Up Shirt",
+          "category" : "女装",
+          "priceUsd" : 23.99,
+          "origPriceUsd" : 28.99,
+          "color" : "墨绿",
+          "imagePlaceholder" : "【占位图】墨绿·缎面衬衫·场景图，居家场景",
+          "tags" : [ "通勤", "派对", "四季", "送礼推荐", "大促爆款" ],
+          "rating" : 4.0,
+          "slot" : "TOP",
+          "colorHex" : "#1F5C4A"
+        },
+        "bottomItem" : {
+          "itemId" : "C006",
+          "nameZh" : "墨绿百褶半身长裙",
+          "nameEn" : "Forest Green Pleated Maxi Skirt",
+          "category" : "女装",
+          "priceUsd" : 17.99,
+          "origPriceUsd" : 26.99,
+          "color" : "墨绿",
+          "imagePlaceholder" : "【占位图】墨绿·百褶半身长裙·细节特写，户外街景",
+          "tags" : [ "长款", "通勤", "四季", "大促爆款" ],
+          "rating" : 4.7,
+          "slot" : "BOTTOM",
+          "colorHex" : "#1F5C4A"
+        },
+        "origTotalUsd" : 55.98,
+        "promoTotalUsd" : 41.98
+      }, {
+        "outfitId" : "OOTD_04",
+        "outfitName" : "街头潮酷工装套装",
+        "styleTags" : [ "街头", "秋冬", "出行", "高评分" ],
+        "topItem" : {
+          "itemId" : "C014",
+          "nameZh" : "藏青连帽卫衣",
+          "nameEn" : "Navy Pullover Hoodie",
+          "category" : "男装",
+          "priceUsd" : 17.99,
+          "origPriceUsd" : 21.99,
+          "color" : "藏青",
+          "imagePlaceholder" : "【占位图】藏青·连帽卫衣·平铺正面图，浅米色背景",
+          "tags" : [ "街头", "秋冬", "百搭", "高评分" ],
+          "rating" : 4.8,
+          "slot" : "TOP",
+          "colorHex" : "#1D2951"
+        },
+        "bottomItem" : {
+          "itemId" : "C012",
+          "nameZh" : "藏青工装束脚裤",
+          "nameEn" : "Navy Cargo Jogger Pants",
+          "category" : "男装",
+          "priceUsd" : 18.99,
+          "origPriceUsd" : 18.99,
+          "color" : "藏青",
+          "imagePlaceholder" : "【占位图】藏青·工装束脚裤·平铺正面图，户外街景",
+          "tags" : [ "街头", "出行", "四季", "小众设计" ],
+          "rating" : 4.1,
+          "slot" : "BOTTOM",
+          "colorHex" : "#1D2951"
+        },
+        "origTotalUsd" : 40.98,
+        "promoTotalUsd" : 36.98
+      }, {
+        "outfitId" : "OOTD_05",
+        "outfitName" : "都市商务休闲套装",
+        "styleTags" : [ "通勤", "商务休闲", "百搭", "大促爆款" ],
+        "topItem" : {
+          "itemId" : "C013",
+          "nameZh" : "雾霾蓝牛津纺衬衫",
+          "nameEn" : "Dusty Blue Oxford Shirt",
+          "category" : "男装",
+          "priceUsd" : 17.99,
+          "origPriceUsd" : 23.99,
+          "color" : "雾霾蓝",
+          "imagePlaceholder" : "【占位图】雾霾蓝·牛津纺衬衫·平铺正面图，节日布景",
+          "tags" : [ "通勤", "商务休闲", "四季", "大促爆款" ],
+          "rating" : 4.3,
+          "slot" : "TOP",
+          "colorHex" : "#7393B3"
+        },
+        "bottomItem" : {
+          "itemId" : "C016",
+          "nameZh" : "焦糖直筒牛仔裤",
+          "nameEn" : "Caramel Straight-Fit Jeans",
+          "category" : "男装",
+          "priceUsd" : 26.99,
+          "origPriceUsd" : 40.99,
+          "color" : "焦糖",
+          "imagePlaceholder" : "【占位图】焦糖·直筒牛仔裤·场景图，节日布景",
+          "tags" : [ "百搭", "四季", "基础款", "送礼推荐" ],
+          "rating" : 4.9,
+          "slot" : "BOTTOM",
+          "colorHex" : "#C67D3B"
+        },
+        "origTotalUsd" : 64.98,
+        "promoTotalUsd" : 44.98
+      }, {
+        "outfitId" : "OOTD_06",
+        "outfitName" : "轻复古丹宁格调套装",
+        "styleTags" : [ "商务休闲", "质感", "百搭", "送礼推荐" ],
+        "topItem" : {
+          "itemId" : "C018",
+          "nameZh" : "象牙白针织Polo衫",
+          "nameEn" : "Ivory Knit Polo Shirt",
+          "category" : "男装",
+          "priceUsd" : 22.99,
+          "origPriceUsd" : 29.99,
+          "color" : "象牙白",
+          "imagePlaceholder" : "【占位图】象牙白·针织Polo衫·场景图，节日布景",
+          "tags" : [ "商务休闲", "春夏", "质感", "送礼推荐" ],
+          "rating" : 4.0,
+          "slot" : "TOP",
+          "colorHex" : "#FFFFF0"
+        },
+        "bottomItem" : {
+          "itemId" : "C016",
+          "nameZh" : "焦糖直筒牛仔裤",
+          "nameEn" : "Caramel Straight-Fit Jeans",
+          "category" : "男装",
+          "priceUsd" : 26.99,
+          "origPriceUsd" : 40.99,
+          "color" : "焦糖",
+          "imagePlaceholder" : "【占位图】焦糖·直筒牛仔裤·场景图，节日布景",
+          "tags" : [ "百搭", "四季", "基础款", "送礼推荐" ],
+          "rating" : 4.9,
+          "slot" : "BOTTOM",
+          "colorHex" : "#C67D3B"
+        },
+        "origTotalUsd" : 70.98,
+        "promoTotalUsd" : 49.98
+      }, {
+        "outfitId" : "OOTD_07",
+        "outfitName" : "轻运动活力瑜伽套装",
+        "styleTags" : [ "运动", "透气", "显瘦", "春夏" ],
+        "topItem" : {
+          "itemId" : "C040",
+          "nameZh" : "薰衣草紫速干运动T恤",
+          "nameEn" : "Lavender Quick-Dry Training Tee",
+          "category" : "运动户外",
+          "priceUsd" : 15.99,
+          "origPriceUsd" : 15.99,
+          "color" : "薰衣草紫",
+          "imagePlaceholder" : "【占位图】薰衣草紫·速干运动T恤·模特上身正面图，纯白背景",
+          "tags" : [ "运动", "透气", "春夏", "小众设计" ],
+          "rating" : 4.7,
+          "slot" : "TOP",
+          "colorHex" : "#B59EDB"
+        },
+        "bottomItem" : {
+          "itemId" : "C039",
+          "nameZh" : "浅灰高腰瑜伽裤",
+          "nameEn" : "Light Grey High-Rise Yoga Leggings",
+          "category" : "运动户外",
+          "priceUsd" : 17.99,
+          "origPriceUsd" : 21.99,
+          "color" : "浅灰",
+          "imagePlaceholder" : "【占位图】浅灰·高腰瑜伽裤·平铺正面图，户外街景",
+          "tags" : [ "运动", "显瘦", "四季", "新品" ],
+          "rating" : 4.3,
+          "slot" : "BOTTOM",
+          "colorHex" : "#D3D3D3"
+        },
+        "origTotalUsd" : 37.98,
+        "promoTotalUsd" : 33.98
+      } ]
+    }
+  },
+  "manual_edits" : [ ],
+  "log_ref" : "ai_log/G07.json"
+}

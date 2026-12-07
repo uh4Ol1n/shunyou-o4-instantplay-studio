@@ -1,0 +1,164 @@
+{
+  "items": {
+    "CX-E01": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E01.png",
+        "note": "首屏说明玩法"
+      }
+    ],
+    "CX-E02": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E02.png",
+        "note": "剩余次数"
+      }
+    ],
+    "CX-E03": [
+      {
+        "type": "video",
+        "ref": "00:20-00:28",
+        "note": "参与一次的完整过程"
+      }
+    ],
+    "CX-E04": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E04.png",
+        "note": "中奖结果页"
+      }
+    ],
+    "CX-E05": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E05.png",
+        "note": "未中奖结果页"
+      }
+    ],
+    "CX-E06": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E06.png",
+        "note": "规则页"
+      }
+    ],
+    "CX-E07": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E07.png",
+        "note": "奖品展示"
+      }
+    ],
+    "CX-E08": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E08.png",
+        "note": "活动未开始状态"
+      }
+    ],
+    "CX-E09": [
+      {
+        "type": "video",
+        "ref": "01:20-01:28",
+        "note": "断网后点击参与的提示，刷新后剩余次数不变"
+      }
+    ],
+    "CX-E10": [
+      {
+        "type": "video",
+        "ref": "01:30-01:38",
+        "note": "服务繁忙时的降级提示"
+      }
+    ],
+    "CX-E11": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E11.png",
+        "note": "双语切换"
+      }
+    ],
+    "CX-E12": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E12.png",
+        "note": "从右到左排版"
+      }
+    ],
+    "CX-CARD": [],
+    "CX-R": [],
+    "OPS-01": [
+      {
+        "type": "video",
+        "ref": "02:20-02:28",
+        "note": "预览后确认生效"
+      }
+    ],
+    "OPS-02": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-02.png",
+        "note": "非法配置被拦截"
+      }
+    ],
+    "OPS-03": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-03.png"
+      }
+    ],
+    "OPS-04": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-04.png",
+        "note": "修改前后的差异视图"
+      }
+    ],
+    "OPS-05": [
+      {
+        "type": "video",
+        "ref": "03:00-03:08",
+        "note": "进行中修改后已发放数据保留"
+      }
+    ],
+    "OPS-06": [
+      {
+        "type": "video",
+        "ref": "03:10-03:18",
+        "note": "回滚到上一版本"
+      }
+    ],
+    "OPS-07": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-07.png",
+        "note": "复用到其他站点"
+      }
+    ],
+    "OPS-08": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-08.png",
+        "note": "规则摘要"
+      }
+    ],
+    "ENG-03": [
+      {
+        "type": "code",
+        "path": "src/app.py",
+        "lines": "1",
+        "note": "原子扣减"
+      }
+    ],
+    "ENG-04": [],
+    "CR-01": [],
+    "CR-02": [
+      {
+        "type": "video",
+        "ref": "04:10-04:18",
+        "note": "与常见玩法的差异点"
+      }
+    ],
+    "CR-03": [],
+    "CR-04": []
+  }
+}

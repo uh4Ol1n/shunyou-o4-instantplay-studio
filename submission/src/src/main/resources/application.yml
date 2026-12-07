@@ -1,0 +1,22 @@
+server:
+  port: ${SERVER_PORT:8000}
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 32
+    accept-count: 1000
+    max-connections: 8192
+    max-keep-alive-requests: -1
+
+spring:
+  application:
+    name: ootd-game
+
+o4:
+  reset-token: ${O4_RESET_TOKEN:}
+  ai:
+    api-key: ${AI_API_KEY:}
+    base-url: ${AI_BASE_URL:https://api.deepseek.com/v1}
+    model: ${AI_MODEL:deepseek-chat}
+    timeout-ms: 15000
+  logs-dir: ${O4_LOGS_DIR:logs}

@@ -1,0 +1,14 @@
+{
+  "task_id" : "X02",
+  "input_text" : "加拿大和法国站都做一个黑五转盘，奖品和配置一模一样，每人 3 次机会，法语英语都要支持。",
+  "status" : "clarification_required",
+  "config" : null,
+  "manual_edits" : [ ],
+  "log_ref" : "ai_log/X02.json",
+  "issues" : [ {
+    "path" : "region",
+    "type" : "ambiguous",
+    "message" : "需求同时提及多个独立站点：加拿大站(CA)、法国站(FR)，单份活动配置仅允许绑定一个 region"
+  } ],
+  "questions" : [ "请问需要拆分为 加拿大站(CA)、法国站(FR) 多个独立活动分别配置，还是仅针对其中某一个站点创建？", "若分别创建，请确认各站点奖品面值、币种及活动起止时间是否完全一致。" ]
+}

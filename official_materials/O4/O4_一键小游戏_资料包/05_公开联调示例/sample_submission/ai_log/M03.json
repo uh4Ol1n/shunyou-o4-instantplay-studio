@@ -1,0 +1,17 @@
+{
+  "task_id": "M03",
+  "input_text": "文案太正式了，英文版改得轻松一点，阿语版不变。",
+  "calls": [
+    {
+      "called_at": "2026-11-21T20:05:05+08:00",
+      "model": "demo-llm-1.0（示例占位，实际填写所用模型的名称与版本）",
+      "raw_output": "{\"changes\": [{\"path\": \"copy.en.title\", \"before\": \"Year-End Lucky Wheel\", \"after\": \"Spin for Year-End Treats!\"}]}"
+    }
+  ],
+  "validation": {
+    "passed": true,
+    "errors": []
+  },
+  "output_file": "eval_outputs/M03.json",
+  "output_sha256": "6e743431827bfb663f5bd540c21bfe573556e8d09a9ccb58e3475c31dd2050f9"
+}

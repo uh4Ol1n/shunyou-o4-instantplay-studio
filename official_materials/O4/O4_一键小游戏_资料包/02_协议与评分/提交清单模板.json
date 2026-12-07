@@ -1,0 +1,45 @@
+{
+  "template_only": true,
+  "_field_notes": {
+    "说明": "复制本文件为 submission/submission.json，删除 template_only 和 _field_notes 两个键后逐项填写。字段含义见《执行与评分协议》6.1 节。",
+    "team": "队名，与报名信息一致",
+    "checker_version": "生成 checker_report.json 所用的 checker 版本，保持不变",
+    "service.start_command": "在 src/ 目录下启动服务的一条命令",
+    "service.start_notes": "启动说明：运行环境、依赖安装、需要设置的环境变量名（只写变量名）；不实现 /api/reset 时写清如何按场景配置分两次启动",
+    "service.base_url": "启动后服务的地址",
+    "service.implements_reset": "是否实现 POST /api/reset，true 或 false",
+    "service.reset_token_env": "reset 令牌的环境变量名；不启用令牌时写空字符串。不得写令牌值",
+    "checker_report": "checker 报告路径，相对 submission/；不实现 /api/reset、分两次运行 checker 时写成两个路径的数组，如 [\"chk/stock_report.json\", \"chk/prob_report.json\"]（协议 2.4 节）",
+    "deliverables.report": "方案报告的位置或链接",
+    "deliverables.video": "演示视频的位置或链接",
+    "deliverables.ai_collab_log": "AI 协作记录的位置或链接",
+    "ai_services": "作品中用到的 AI 模型或服务，每项写名称和用途",
+    "declarations.no_secrets": "确认提交内容不含密钥、令牌、.env 文件和真实个人信息后改为 true",
+    "declarations.no_checker_specific_logic": "确认没有识别 checker 流量的特殊逻辑后改为 true"
+  },
+  "team": "",
+  "checker_version": "O4-checker-1.3",
+  "service": {
+    "start_command": "",
+    "start_notes": "",
+    "base_url": "http://127.0.0.1:8000",
+    "implements_reset": true,
+    "reset_token_env": ""
+  },
+  "checker_report": "checker_report.json",
+  "deliverables": {
+    "report": "",
+    "video": "",
+    "ai_collab_log": ""
+  },
+  "ai_services": [
+    {
+      "name": "",
+      "usage": ""
+    }
+  ],
+  "declarations": {
+    "no_secrets": false,
+    "no_checker_specific_logic": false
+  }
+}

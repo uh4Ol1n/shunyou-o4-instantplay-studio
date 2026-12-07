@@ -1,0 +1,30 @@
+{
+  "task_id": "M01",
+  "taken_at": "2026-11-21T20:03:42+08:00",
+  "stats": {
+    "tiers": [
+      {
+        "prize_id": "T1_COUPON_50",
+        "stock_total": 50,
+        "issued": 2
+      },
+      {
+        "prize_id": "T2_COUPON_15",
+        "stock_total": 150,
+        "issued": 9
+      },
+      {
+        "prize_id": "T3_FREESHIP",
+        "stock_total": 800,
+        "issued": 39
+      },
+      {
+        "prize_id": "T4_POINTS_100",
+        "stock_total": 3000,
+        "issued": 58
+      }
+    ],
+    "total_draws": 341,
+    "unique_users": 120
+  }
+}

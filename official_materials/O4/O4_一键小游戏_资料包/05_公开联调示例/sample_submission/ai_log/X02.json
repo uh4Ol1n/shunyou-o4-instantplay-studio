@@ -1,0 +1,17 @@
+{
+  "task_id": "X02",
+  "input_text": "新加坡站会员日转盘，从周五开始，奖品和去年一样。",
+  "calls": [
+    {
+      "called_at": "2026-11-12T10:36:40+08:00",
+      "model": "demo-llm-1.0（示例占位，实际填写所用模型的名称与版本）",
+      "raw_output": "{\"status\": \"clarification_required\", \"issues\": [{\"path\": \"time_window.start\", \"type\": \"ambiguous\", \"message\": \"“从周五开始”没有说明是哪一个周五\"}, {\"path\": \"tiers\", \"type\": \"ambiguous\", \"message\": \"系统中没有新加坡站去年会员日活动的数据\"}], \"questions\": [\"活动从哪一天开始、到哪一天结束？\", \"去年的奖品分几档，每档的内容、概率和库存是多少？\"]}"
+    }
+  ],
+  "validation": {
+    "passed": true,
+    "errors": []
+  },
+  "output_file": "eval_outputs/X02.json",
+  "output_sha256": "4929ab9ec934a255a9ef42fe9e909b6cf4f8547ee8d65ebe74def084ebc101df"
+}

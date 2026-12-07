@@ -1,0 +1,6 @@
+mvnw text eol=lf
+*.cmd text eol=crlf
+submission/eval_outputs/*.json -text
+submission/ai_log/*.json -text
+submission/stats_snapshots/*.json -text
+

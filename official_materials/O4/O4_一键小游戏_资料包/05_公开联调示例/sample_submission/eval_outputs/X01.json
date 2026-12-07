@@ -1,0 +1,16 @@
+{
+  "task_id": "X01",
+  "input_text": "法国站双 11 转盘，头奖中奖率 50%、二等奖 40%、三等奖 30%，人人有奖。",
+  "status": "blocked",
+  "config": null,
+  "issues": [
+    {
+      "path": "tiers[*].probability",
+      "type": "invalid",
+      "message": "三档中奖率之和为 1.2，超过 1，无法执行"
+    }
+  ],
+  "questions": [],
+  "manual_edits": [],
+  "log_ref": "ai_log/X01.json"
+}
