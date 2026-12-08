@@ -1,17 +1,89 @@
 {
   "items": {
-    "CX-E01": [],
-    "CX-E02": [],
-    "CX-E03": [],
-    "CX-E04": [],
-    "CX-E05": [],
-    "CX-E06": [],
-    "CX-E07": [],
-    "CX-E08": [],
-    "CX-E09": [],
-    "CX-E10": [],
-    "CX-E11": [],
-    "CX-E12": [],
+    "CX-E01": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E01.png",
+        "note": "开屏 375x812 手机视角展示极简双层界面、左/右衣架引导、底部猜价条、剩 3 次、一键穿搭、中奖记录与奖池概率入口，一眼明确怎么玩、玩什么、有机会赢什么"
+      }
+    ],
+    "CX-E02": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E02.png",
+        "note": "奖池与概率公示弹窗清晰展示各档名称、中奖概率（5%/20%/35%）、总名额（50/200/800）、实时剩余与 40% 未中奖及不回落说明"
+      }
+    ],
+    "CX-E03": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E03.png",
+        "note": "真实连接 8000 端口后端完成抽赏后，底部角标实时从剩 3 次更新为剩 2 次，与后端 remaining_chances 响应一致"
+      }
+    ],
+    "CX-E04": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E04.png",
+        "note": "中奖礼盒结果卡展示独立放大分色猜价等级徽章（A 级紫色）、精确奖项名称 USD 15 虚构无门槛体验券、满 USD 49 立减规则及复制/分享穿搭战绩按钮"
+      }
+    ],
+    "CX-E05": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E05.png",
+        "note": "未中奖礼盒结果卡展示正向鼓励、穿搭单品逐件省钱清单、再搭一套试试及复制/分享穿搭战绩按钮"
+      }
+    ],
+    "CX-E06": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E06.png",
+        "note": "次数耗尽（HTTP 429 / remaining_chances=0）状态：显示 S 级橙色徽章、置灰按钮「本场机会已用完」及底部友好提示横幅"
+      }
+    ],
+    "CX-E07": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E07.png",
+        "note": "非活动时间窗（HTTP 403 / ended）状态：顶部及礼盒弹窗明确提示「活动已结束，暂不可开」，允许试穿体验但禁止拆礼盒"
+      }
+    ],
+    "CX-E08": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E08.png",
+        "note": "高档位库存耗尽状态：奖池概率弹窗中 USD 50 虚构大促满减券显示「已抢光」与「实时剩余：0」，且不回落其他档位"
+      }
+    ],
+    "CX-E09": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E09.png",
+        "note": "POST /api/draw 返回 500 异常时的容错恢复态：保留剩 3 次未误扣，弹出错误提示并提供「重新拆礼盒」与「刷新状态」恢复按钮"
+      }
+    ],
+    "CX-E10": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E10.png",
+        "note": "POST /api/draw 请求进行中的防连点加载态：礼盒图标动画并置灰按钮为「正在开启礼盒...」"
+      }
+    ],
+    "CX-E11": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E11.png",
+        "note": "375x812 窄屏移动端点击「✨一键穿搭」套穿套装后：2.5D 人台穿戴完整、滑块激活且底部所有胶囊按钮完整展示、零横向溢出"
+      }
+    ],
+    "CX-E12": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E12.png",
+        "note": "合规非许诺文案态：展示 S 级橙色徽章、猜价准度仅决定称号不影响中奖概率说明，以及「有机会赢取大促优惠券」规范表述，无违规承诺文案"
+      }
+    ],
     "CX-CARD": [],
     "CX-R": [],
     "OPS-01": [
@@ -73,25 +145,25 @@
     "ENG-03": [
       {
         "type": "code",
-        "path": "src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
+        "path": "src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
         "lines": "31-56",
         "note": "TierSlot 使用 AtomicInteger issued 与 CAS 循环 tryClaimOne() 实现奖品库存原子扣减，并发下严格保证零超发"
       },
       {
         "type": "code",
-        "path": "src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
+        "path": "src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
         "lines": "141-212",
         "note": "draw() 通过 ConcurrentHashMap.computeIfAbsent 获取 UserState 并对单用户对象加 synchronized(userState) 细粒度锁，保证并发连点下 per_user_draws/per_user_wins 上限与 remaining_chances 递减一致，且库存耗尽不回落其他档位"
       },
       {
         "type": "code",
-        "path": "src/src/main/java/com/o4/ootd/controller/DrawController.java",
+        "path": "src/main/java/com/o4/ootd/controller/DrawController.java",
         "lines": "43-109",
         "note": "官方扁平接口 /api/draw、/api/stats、/api/reset 入口，委托线程安全的 ActivityRuntime 与 ActivityManagerService 执行"
       },
       {
         "type": "code",
-        "path": "src/src/main/java/com/o4/ootd/service/ActivityManagerService.java",
+        "path": "src/main/java/com/o4/ootd/service/ActivityManagerService.java",
         "lines": "43-47",
         "note": "明确声明支持单实例部署：活动运行态与版本历史保存在进程内 ConcurrentHashMap 与 volatile activeActivityId 中（第 143-154 行支持进行中修改热更新并保留已发放数与用户记录）"
       }
