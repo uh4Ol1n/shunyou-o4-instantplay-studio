@@ -1,0 +1,1157 @@
+(function (globalScope) {
+  "use strict";
+
+  var DEFAULT_API_BASE = "http://127.0.0.1:8080";
+  var USER_ID_STORAGE_KEY = "ootd_user_id";
+  var CHANCES_KEY_PREFIX = "ootd_chances_";
+  var API_USER_STATE_PREFIX = "ootd_api_user_";
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  var DEFAULT_TIMEOUT_MS = 8000;
+
+  var VALID_SCENARIOS = {
+    normal: true,
+    exhaust_chances: true,
+    before_start: true,
+    ended: true,
+    tier_sold_out: true,
+    next_draw_error: true
+  };
+
+  var memoryStorage = Object.create(null);
+
+  function cloneDeep(value) {
+    if (value === null || typeof value !== "object") {
+      return value;
+    }
+    if (Array.isArray(value)) {
+      var arr = new Array(value.length);
+      for (var i = 0; i < value.length; i++) {
+        arr[i] = cloneDeep(value[i]);
+      }
+      return arr;
+    }
+    var out = {};
+    var keys = Object.keys(value);
+    for (var j = 0; j < keys.length; j++) {
+      var k = keys[j];
+      out[k] = cloneDeep(value[k]);
+    }
+    return out;
+  }
+
+  function getStorage() {
+    try {
+      if (typeof globalScope !== "undefined" && globalScope && globalScope.localStorage) {
+        return globalScope.localStorage;
+      }
+      if (typeof localStorage !== "undefined" && localStorage) {
+        return localStorage;
+      }
+    } catch (_err) {
+      return null;
+    }
+    return null;
+  }
+
+  function safeGetStorage(key) {
+    if (Object.prototype.hasOwnProperty.call(memoryStorage, key)) {
+      return memoryStorage[key];
+    }
+    var storage = getStorage();
+    if (storage) {
+      try {
+        var val = storage.getItem(key);
+        if (val !== null && val !== undefined) {
+          memoryStorage[key] = val;
+          return val;
+        }
+      } catch (_err) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  function safeSetStorage(key, value) {
+    var strVal = String(value);
+    memoryStorage[key] = strVal;
+    var storage = getStorage();
+    if (storage) {
+      try {
+        storage.setItem(key, strVal);
+      } catch (_err) {
+        // Ignore storage errors under restricted file:// or private browsing modes
+      }
+    }
+  }
+
+  function randomHex(length) {
+    var hex = "";
+    try {
+      var cryptoObj = (globalScope && globalScope.crypto) || (typeof crypto !== "undefined" ? crypto : null);
+      if (cryptoObj && typeof cryptoObj.getRandomValues === "function") {
+        var bytes = new Uint8Array(Math.ceil(length / 2));
+        cryptoObj.getRandomValues(bytes);
+        for (var i = 0; i < bytes.length; i++) {
+          var part = bytes[i].toString(16);
+          hex += part.length === 1 ? "0" + part : part;
+        }
+        return hex.slice(0, length);
+      }
+    } catch (_err) {
+      // Fallback to Math.random
+    }
+    while (hex.length < length) {
+      hex += Math.floor(Math.random() * 16).toString(16);
+    }
+    return hex.slice(0, length);
+  }
+
+  function parseUrlConfig() {
+    var search = "";
+    try {
+      if (globalScope && globalScope.location && typeof globalScope.location.search === "string") {
+        search = globalScope.location.search;
+      } else if (typeof location !== "undefined" && location && typeof location.search === "string") {
+        search = location.search;
+      }
+    } catch (_err) {
+      search = "";
+    }
+
+    var params = null;
+    try {
+      if (typeof URLSearchParams !== "undefined") {
+        params = new URLSearchParams(search);
+      }
+    } catch (_err2) {
+      params = null;
+    }
+
+    var rawMode = params ? params.get("mode") : null;
+    var mode = rawMode === "api" ? "api" : "mock";
+
+    var rawBase = params ? params.get("base") : null;
+    var apiBase = (rawBase && rawBase.trim() ? rawBase.trim() : DEFAULT_API_BASE).replace(/\/+$/, "");
+    if (!apiBase) {
+      apiBase = DEFAULT_API_BASE;
+    }
+
+    var rawGameId = params ? (params.get("gameId") || params.get("activityId") || "") : "";
+    var gameId = String(rawGameId).trim();
+
+    var debugEnabled = mode === "mock";
+    var debugExpanded = params ? params.get("debug") === "1" : false;
+
+    return {
+      mode: mode,
+      apiBase: apiBase,
+      gameId: gameId,
+      debugEnabled: debugEnabled,
+      debugExpanded: debugExpanded
+    };
+  }
+
+  function getAppNamespace() {
+    if (globalScope && globalScope.OOTDApp) {
+      return globalScope.OOTDApp;
+    }
+    if (typeof window !== "undefined" && window.OOTDApp) {
+      return window.OOTDApp;
+    }
+    return null;
+  }
+
+  function getActiveDefaultTimeWindow() {
+    var ns = getAppNamespace();
+    if (ns && ns.MockData && typeof ns.MockData.getDefaultTimeWindow === "function") {
+      return cloneDeep(ns.MockData.getDefaultTimeWindow());
+    }
+    var now = Date.now();
+    var bfStart = Date.parse("2026-11-27T00:00:00-05:00");
+    var bfEnd = Date.parse("2026-12-31T23:59:59-05:00");
+    if (Number.isFinite(bfStart) && Number.isFinite(bfEnd) && now >= bfStart && now <= bfEnd) {
+      return {
+        start: "2026-11-27T00:00:00-05:00",
+        end: "2026-12-31T23:59:59-05:00",
+        timezone: "America/New_York"
+      };
+    }
+    return {
+      start: new Date(now - 7 * DAY_MS).toISOString(),
+      end: new Date(now + 14 * DAY_MS).toISOString(),
+      timezone: "America/New_York"
+    };
+  }
+
+  function buildFallbackDefaultActivity() {
+    return {
+      activity_id: "demo_ootd_blackfriday_2026",
+      gameplay: "quiz",
+      region: "US",
+      locales: ["en"],
+      default_locale: "en",
+      time_window: getActiveDefaultTimeWindow(),
+      limits: {
+        per_user_draws: 3,
+        per_user_wins: 1,
+        reset_period: "none"
+      },
+      tiers: [
+        {
+          prize_id: "T1_COUPON_50",
+          probability: 0.05,
+          stock_total: 20,
+          issued: 3,
+          remaining: 17,
+          reward: { type: "coupon", value: 50, currency: "USD", min_spend: 99 },
+          i18n: { en: { name: "USD 50 虚构大促满减券" } }
+        },
+        {
+          prize_id: "T2_COUPON_15",
+          probability: 0.20,
+          stock_total: 150,
+          issued: 42,
+          remaining: 108,
+          reward: { type: "coupon", value: 15, currency: "USD", min_spend: 49 },
+          i18n: { en: { name: "USD 15 虚构无门槛体验券" } }
+        },
+        {
+          prize_id: "T3_FREESHIP",
+          probability: 0.35,
+          stock_total: 800,
+          issued: 120,
+          remaining: 680,
+          reward: { type: "free_shipping", value: 1 },
+          i18n: { en: { name: "虚构免邮权益一次" } }
+        }
+      ],
+      ruleSummary: "【美国站 · 黑五穿搭季】每位模拟用户整场可参与 3 次、最多中奖 1 次；奖池共 3 档，综合中奖率 60%（其余 40% 为未中奖），各档名额抢完即止、不回落。",
+      h5_config: {
+        templateType: "ootd_price_box",
+        challengeTitle: "黑五派对穿搭 · 选一套 OOTD 并猜大促折后总价",
+        challengeHint: "拖衣猜价有机会赢大促券",
+        theme: {
+          primaryColor: "#FF2D6F",
+          secondaryColor: "#1A1A2E",
+          bgStyle: "gradient-dark"
+        },
+        pickCount: 2,
+        featuredItems: [],
+        outfitSets: []
+      }
+    };
+  }
+
+  function createBaselineMockActivity() {
+    var ns = getAppNamespace();
+    var base = null;
+    if (ns && ns.MockData && ns.MockData.DEFAULT_ACTIVITY_DETAIL) {
+      base = cloneDeep(ns.MockData.DEFAULT_ACTIVITY_DETAIL);
+    } else {
+      base = buildFallbackDefaultActivity();
+    }
+    base.time_window = getActiveDefaultTimeWindow();
+    if (!base.limits || typeof base.limits !== "object") {
+      base.limits = { per_user_draws: 3, per_user_wins: 1, reset_period: "none" };
+    }
+    if (!Array.isArray(base.tiers)) {
+      base.tiers = [];
+    }
+    for (var i = 0; i < base.tiers.length; i++) {
+      var t = base.tiers[i];
+      if (!t) continue;
+      var total = Math.max(0, Number(t.stock_total || 0));
+      var issued = Math.max(0, Number(t.issued || 0));
+      t.stock_total = total;
+      t.issued = issued;
+      t.remaining = t.remaining != null ? Math.max(0, Number(t.remaining)) : Math.max(0, total - issued);
+    }
+    return base;
+  }
+
+  function resolveTierNameSafe(tier, defaultLocale) {
+    if (!tier) return "奖品";
+    var ns = getAppNamespace();
+    if (ns && ns.H5ConfigAdapter && typeof ns.H5ConfigAdapter.resolveTierName === "function") {
+      return ns.H5ConfigAdapter.resolveTierName(tier, defaultLocale);
+    }
+    if (typeof tier.prize_name === "string" && tier.prize_name.trim()) {
+      return tier.prize_name.trim();
+    }
+    if (tier.i18n && typeof tier.i18n === "object") {
+      if (defaultLocale && tier.i18n[defaultLocale] && tier.i18n[defaultLocale].name) {
+        return String(tier.i18n[defaultLocale].name);
+      }
+      if (tier.i18n.en && tier.i18n.en.name) {
+        return String(tier.i18n.en.name);
+      }
+      var locales = Object.keys(tier.i18n);
+      for (var i = 0; i < locales.length; i++) {
+        var entry = tier.i18n[locales[i]];
+        if (entry && entry.name) {
+          return String(entry.name);
+        }
+      }
+    }
+    return tier.prize_id ? String(tier.prize_id) : "奖品";
+  }
+
+  function normalizeActivityTiers(activity) {
+    if (!activity || !Array.isArray(activity.tiers)) return activity;
+    for (var i = 0; i < activity.tiers.length; i++) {
+      var tier = activity.tiers[i];
+      if (!tier) continue;
+      var stockTotal = Math.max(0, Number(tier.stock_total || 0));
+      var issued = tier.issued != null
+        ? Math.max(0, Number(tier.issued) || 0)
+        : (tier.remaining != null ? Math.max(0, stockTotal - (Number(tier.remaining) || 0)) : 0);
+      var remaining = tier.remaining != null
+        ? Math.max(0, Number(tier.remaining) || 0)
+        : Math.max(0, stockTotal - issued);
+      tier.stock_total = stockTotal;
+      tier.issued = issued;
+      tier.remaining = remaining;
+    }
+    return activity;
+  }
+
+  function reconcileActivityWithStats(activity, stats) {
+    if (!activity || !Array.isArray(activity.tiers)) return activity;
+    var statsTierMap = Object.create(null);
+    if (stats && Array.isArray(stats.tiers)) {
+      for (var i = 0; i < stats.tiers.length; i++) {
+        var st = stats.tiers[i];
+        if (st && st.prize_id) {
+          statsTierMap[st.prize_id] = st;
+        }
+      }
+    }
+    for (var j = 0; j < activity.tiers.length; j++) {
+      var tier = activity.tiers[j];
+      if (!tier) continue;
+      var matched = tier.prize_id ? statsTierMap[tier.prize_id] : null;
+      var stockTotal = Math.max(
+        0,
+        Number(matched && matched.stock_total != null ? matched.stock_total : tier.stock_total) || 0
+      );
+      var actIssued = tier.issued != null
+        ? Math.max(0, Number(tier.issued) || 0)
+        : (tier.remaining != null ? Math.max(0, stockTotal - (Number(tier.remaining) || 0)) : 0);
+      var statsIssued = Math.max(0, Number(matched && matched.issued != null ? matched.issued : 0));
+      var issued = Math.max(actIssued, statsIssued);
+      var remaining = Math.max(0, stockTotal - issued);
+      tier.stock_total = stockTotal;
+      tier.issued = issued;
+      tier.remaining = remaining;
+    }
+    return activity;
+  }
+
+  // Runtime state
+  var urlConfig = parseUrlConfig();
+  var currentActivity = null;
+  var currentActivityId = urlConfig.gameId || "";
+
+  // Mock engine state
+  var mockInitializedFromMockData = false;
+  var mockActivity = null;
+  var mockUsersById = Object.create(null);
+  var mockTotalDraws = 320;
+  var mockUniqueUsers = 140;
+  var mockScenario = "normal";
+  var mockStableScenario = "normal";
+  var mockNextDrawError = false;
+
+  // API local user state mirror (keyed by activityId + "_" + userId)
+  var apiUserRecords = Object.create(null);
+
+  function ensureMockInitialized() {
+    var ns = getAppNamespace();
+    var hasMockData = Boolean(ns && ns.MockData && ns.MockData.DEFAULT_ACTIVITY_DETAIL);
+    if (!mockActivity || (!mockInitializedFromMockData && hasMockData)) {
+      var prevWindow = mockActivity ? cloneDeep(mockActivity.time_window) : null;
+      var prevTiers = mockActivity ? cloneDeep(mockActivity.tiers) : null;
+      mockActivity = createBaselineMockActivity();
+      if (mockInitializedFromMockData === false && hasMockData && prevWindow && mockStableScenario !== "normal") {
+        mockActivity.time_window = prevWindow;
+        if (prevTiers) {
+          mockActivity.tiers = prevTiers;
+        }
+      }
+      mockInitializedFromMockData = hasMockData;
+      currentActivityId = mockActivity.activity_id || "demo_ootd_blackfriday_2026";
+    }
+    return mockActivity;
+  }
+
+  function getMockUserRecord(userId) {
+    if (!mockUsersById[userId]) {
+      mockUsersById[userId] = {
+        userId: userId,
+        drawsUsed: 0,
+        winsUsed: 0,
+        winHistory: []
+      };
+    }
+    return mockUsersById[userId];
+  }
+
+  function getMockStatsSnapshot() {
+    var act = ensureMockInitialized();
+    var tiers = [];
+    for (var i = 0; i < act.tiers.length; i++) {
+      var t = act.tiers[i];
+      tiers.push({
+        prize_id: t.prize_id,
+        stock_total: Number(t.stock_total || 0),
+        issued: Number(t.issued || 0)
+      });
+    }
+    return {
+      activity_id: act.activity_id,
+      tiers: tiers,
+      total_draws: mockTotalDraws,
+      unique_users: mockUniqueUsers
+    };
+  }
+
+  function getApiChancesKey(activityId, userId) {
+    var aid = activityId || currentActivityId || DataService.gameId || "active";
+    return CHANCES_KEY_PREFIX + aid + "_" + userId;
+  }
+
+  function getApiUserRecord(activityId, userId) {
+    var aid = activityId || currentActivityId || DataService.gameId || "active";
+    var key = API_USER_STATE_PREFIX + aid + "_" + userId;
+    if (!apiUserRecords[key]) {
+      var raw = safeGetStorage(key);
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            apiUserRecords[key] = {
+              drawsUsed: Math.max(0, Number(parsed.drawsUsed || 0)),
+              winsUsed: Math.max(0, Number(parsed.winsUsed || 0)),
+              winHistory: Array.isArray(parsed.winHistory) ? parsed.winHistory : []
+            };
+          }
+        } catch (_err) {
+          // Ignore malformed local JSON
+        }
+      }
+      if (!apiUserRecords[key]) {
+        apiUserRecords[key] = {
+          drawsUsed: 0,
+          winsUsed: 0,
+          winHistory: []
+        };
+      }
+    }
+    return apiUserRecords[key];
+  }
+
+  function persistApiUserRecord(activityId, userId, record) {
+    var aid = activityId || currentActivityId || DataService.gameId || "active";
+    var key = API_USER_STATE_PREFIX + aid + "_" + userId;
+    apiUserRecords[key] = record;
+    try {
+      safeSetStorage(key, JSON.stringify(record));
+    } catch (_err) {
+      // Ignore serialization failures
+    }
+  }
+
+  function readStoredApiChances(activityId, userId) {
+    var key = getApiChancesKey(activityId, userId);
+    var raw = safeGetStorage(key);
+    if (raw === null || raw === undefined || raw === "") {
+      return null;
+    }
+    var num = Number(raw);
+    if (Number.isFinite(num) && num >= 0) {
+      return Math.floor(num);
+    }
+    return null;
+  }
+
+  function writeStoredApiChances(activityId, userId, chances) {
+    var key = getApiChancesKey(activityId, userId);
+    var safeChances = Math.max(0, Math.floor(Number(chances) || 0));
+    safeSetStorage(key, String(safeChances));
+    return safeChances;
+  }
+
+  function initApiChancesIfMissing(activity, userId) {
+    if (!activity) return;
+    var aid = activity.activity_id || currentActivityId || DataService.gameId || "active";
+    var existing = readStoredApiChances(aid, userId);
+    if (existing === null) {
+      var defaultDraws = activity.limits && activity.limits.per_user_draws != null
+        ? Number(activity.limits.per_user_draws)
+        : 3;
+      if (!Number.isFinite(defaultDraws) || defaultDraws < 0) {
+        defaultDraws = 3;
+      }
+      writeStoredApiChances(aid, userId, defaultDraws);
+    }
+  }
+
+  var DataService = {
+    mode: urlConfig.mode,
+    apiBase: urlConfig.apiBase,
+    gameId: urlConfig.gameId,
+    debugEnabled: urlConfig.debugEnabled,
+    debugExpanded: urlConfig.debugExpanded,
+
+    getConfig: function () {
+      return {
+        mode: this.mode,
+        apiBase: this.apiBase,
+        gameId: this.gameId,
+        debugEnabled: this.debugEnabled,
+        debugExpanded: this.debugExpanded
+      };
+    },
+
+    getOrCreateUserId: function () {
+      var existing = safeGetStorage(USER_ID_STORAGE_KEY);
+      if (typeof existing === "string" && existing.length >= 1 && existing.length <= 128) {
+        return existing;
+      }
+      var generated = "ootd_guest_" + randomHex(8);
+      safeSetStorage(USER_ID_STORAGE_KEY, generated);
+      return generated;
+    },
+
+    getTimeWindowStatus: function (timeWindow) {
+      if (!timeWindow || typeof timeWindow !== "object") {
+        return "active";
+      }
+      var now = Date.now();
+      var startMs = timeWindow.start ? Date.parse(timeWindow.start) : NaN;
+      var endMs = timeWindow.end ? Date.parse(timeWindow.end) : NaN;
+
+      if (Number.isFinite(startMs) && now < startMs) {
+        return "before_start";
+      }
+      if (Number.isFinite(endMs) && now > endMs) {
+        return "ended";
+      }
+      return "active";
+    },
+
+    fetchWithTimeout: function (url, options, timeoutMs) {
+      var effectiveTimeout = Number.isFinite(Number(timeoutMs)) && Number(timeoutMs) > 0
+        ? Number(timeoutMs)
+        : DEFAULT_TIMEOUT_MS;
+      var fetchFn = (globalScope && globalScope.fetch) || (typeof fetch === "function" ? fetch : null);
+      if (!fetchFn) {
+        return Promise.reject(new Error("fetch is not available in this environment"));
+      }
+
+      var opts = options ? Object.assign({}, options) : {};
+      var AbortCtrl = (globalScope && globalScope.AbortController) ||
+        (typeof AbortController !== "undefined" ? AbortController : null);
+      var controller = AbortCtrl ? new AbortCtrl() : null;
+      var timerId = null;
+
+      if (controller) {
+        opts.signal = controller.signal;
+        timerId = setTimeout(function () {
+          try {
+            controller.abort();
+          } catch (_err) {
+            // Ignore abort errors
+          }
+        }, effectiveTimeout);
+      }
+
+      return fetchFn(url, opts).finally(function () {
+        if (timerId !== null) {
+          clearTimeout(timerId);
+        }
+      });
+    },
+
+    loadActivity: function (gameId) {
+      var self = this;
+      var targetId = typeof gameId === "string" && gameId.trim() ? gameId.trim() : self.gameId;
+
+      if (self.mode !== "api") {
+        var act = ensureMockInitialized();
+        currentActivity = cloneDeep(act);
+        currentActivityId = currentActivity.activity_id || "demo_ootd_blackfriday_2026";
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          activity: cloneDeep(act),
+          statsSnapshot: getMockStatsSnapshot(),
+          timeWindowStatus: self.getTimeWindowStatus(act.time_window)
+        });
+      }
+
+      var path = targetId
+        ? "/api/activities/" + encodeURIComponent(targetId)
+        : "/api/activities/active";
+      var url = self.apiBase + path;
+
+      return self.fetchWithTimeout(url, {
+        method: "GET",
+        headers: {
+          Accept: "application/json"
+        }
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          return res.text().then(function (text) {
+            var body = null;
+            if (text) {
+              try {
+                body = JSON.parse(text);
+              } catch (_err) {
+                body = null;
+              }
+            }
+
+            if (!res.ok || !body || body.code !== 0 || !body.data) {
+              var code = body && body.code != null ? body.code : null;
+              if (code === 40003 || res.status === 404) {
+                return {
+                  ok: false,
+                  status: res.status || 404,
+                  code: code || 40003,
+                  error: "activity_not_found",
+                  message: (body && body.message) || "活动不存在或尚未发布生效"
+                };
+              }
+              if (code === 40001) {
+                return {
+                  ok: false,
+                  status: res.status || 400,
+                  code: 40001,
+                  error: "invalid_param",
+                  message: (body && body.message) || "请求参数非法"
+                };
+              }
+              return {
+                ok: false,
+                status: res.status || 500,
+                code: code,
+                error: res.status >= 500 ? "network_or_server" : "api_error",
+                message: (body && body.message) || ("活动加载失败（HTTP " + res.status + "）")
+              };
+            }
+
+            var activity = normalizeActivityTiers(cloneDeep(body.data));
+            currentActivity = cloneDeep(activity);
+            currentActivityId = activity.activity_id || targetId || "active";
+
+            var uid = self.getOrCreateUserId();
+            initApiChancesIfMissing(activity, uid);
+
+            return {
+              ok: true,
+              status: res.status,
+              activity: activity,
+              timeWindowStatus: self.getTimeWindowStatus(activity.time_window)
+            };
+          });
+        })
+        .catch(function (err) {
+          var isTimeout = Boolean(err && err.name === "AbortError");
+          return {
+            ok: false,
+            status: 0,
+            error: "network_or_server",
+            message: isTimeout
+              ? "连接服务器超时，请确认后端服务已启动后重试"
+              : "无法连接活动服务器，请检查网络或切换离线体验模式"
+          };
+        });
+    },
+
+    draw: function (userId) {
+      var self = this;
+      var uid = userId !== undefined && userId !== null ? userId : self.getOrCreateUserId();
+
+      if (self.mode !== "api") {
+        return self._mockDraw(uid);
+      }
+
+      if (typeof uid !== "string" || uid.trim().length === 0 || uid.length > 128) {
+        return Promise.resolve({
+          ok: false,
+          status: 400,
+          error: "invalid_request",
+          message: "user_id 必须为 1-128 位字符串"
+        });
+      }
+
+      var url = self.apiBase + "/api/draw";
+      return self.fetchWithTimeout(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({ user_id: uid })
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          return res.text().then(function (text) {
+            var data = null;
+            if (text) {
+              try {
+                data = JSON.parse(text);
+              } catch (_err) {
+                data = null;
+              }
+            }
+
+            if (res.status === 200 && data && typeof data.won === "boolean") {
+              var rem = data.remaining_chances != null && Number.isFinite(Number(data.remaining_chances))
+                ? Math.max(0, Math.floor(Number(data.remaining_chances)))
+                : Math.max(0, self.getCurrentRemainingChances(uid) - 1);
+
+              writeStoredApiChances(currentActivityId, uid, rem);
+
+              var userRec = getApiUserRecord(currentActivityId, uid);
+              userRec.drawsUsed += 1;
+              if (data.won) {
+                userRec.winsUsed += 1;
+                userRec.winHistory.push({
+                  prize_id: data.prize_id || null,
+                  prize_name: data.prize_name || null,
+                  won_at: new Date().toISOString()
+                });
+                if (currentActivity && Array.isArray(currentActivity.tiers) && data.prize_id) {
+                  for (var i = 0; i < currentActivity.tiers.length; i++) {
+                    var t = currentActivity.tiers[i];
+                    if (t && t.prize_id === data.prize_id) {
+                      t.issued = Number(t.issued || 0) + 1;
+                      t.remaining = Math.max(0, Number(t.stock_total || 0) - t.issued);
+                      break;
+                    }
+                  }
+                }
+              }
+              persistApiUserRecord(currentActivityId, uid, userRec);
+
+              return {
+                ok: true,
+                status: 200,
+                prize_id: data.prize_id !== undefined ? data.prize_id : null,
+                remaining_chances: rem,
+                won: Boolean(data.won),
+                prize_name: data.prize_name !== undefined ? data.prize_name : null
+              };
+            }
+
+            if (res.status === 400) {
+              return {
+                ok: false,
+                status: 400,
+                error: (data && data.error) || "invalid_request",
+                message: (data && data.message) || "user_id 必须为 1-128 位字符串"
+              };
+            }
+
+            if (res.status === 403) {
+              return {
+                ok: false,
+                status: 403,
+                error: (data && data.error) || "activity_not_active",
+                message: (data && data.message) || "活动未开始或已结束"
+              };
+            }
+
+            if (res.status === 429) {
+              var zeroRem = data && data.remaining_chances != null && Number.isFinite(Number(data.remaining_chances))
+                ? Math.max(0, Math.floor(Number(data.remaining_chances)))
+                : 0;
+              writeStoredApiChances(currentActivityId, uid, zeroRem);
+              return {
+                ok: false,
+                status: 429,
+                error: (data && data.error) || "no_chances_left",
+                remaining_chances: zeroRem,
+                message: (data && data.message) || "本场参与机会已用完"
+              };
+            }
+
+            // 5xx or malformed response: never deduct chances or fabricate a win
+            return {
+              ok: false,
+              status: res.status || 500,
+              error: "network_or_server",
+              message: "网络开小差了，请点击重试（不会误扣次数或虚报中奖）"
+            };
+          });
+        })
+        .catch(function (_err) {
+          // Network failure or AbortController timeout: never deduct chances or fabricate a win
+          return {
+            ok: false,
+            status: 0,
+            error: "network_or_server",
+            message: "网络开小差了，请点击重试（不会误扣次数或虚报中奖）"
+          };
+        });
+    },
+
+    _mockDraw: function (userId) {
+      var self = this;
+      var act = ensureMockInitialized();
+
+      if (mockNextDrawError) {
+        mockNextDrawError = false;
+        mockScenario = mockStableScenario;
+        return Promise.resolve({
+          ok: false,
+          status: 503,
+          error: "network_or_server",
+          message: "网络开小差了，请点击重试（不会误扣次数或虚报中奖）"
+        });
+      }
+
+      if (typeof userId !== "string" || userId.trim().length === 0 || userId.length > 128) {
+        return Promise.resolve({
+          ok: false,
+          status: 400,
+          error: "invalid_request",
+          message: "user_id 必须为 1-128 位字符串"
+        });
+      }
+
+      var windowStatus = self.getTimeWindowStatus(act.time_window);
+      if (windowStatus !== "active") {
+        return Promise.resolve({
+          ok: false,
+          status: 403,
+          error: "activity_not_active",
+          message: windowStatus === "before_start" ? "活动未开始，暂不可拆礼盒" : "活动已结束"
+        });
+      }
+
+      var perUserDraws = act.limits && act.limits.per_user_draws != null
+        ? Math.max(0, Number(act.limits.per_user_draws))
+        : 3;
+      var perUserWins = act.limits && act.limits.per_user_wins != null
+        ? Number(act.limits.per_user_wins)
+        : null;
+
+      var userRec = getMockUserRecord(userId);
+      if (userRec.drawsUsed >= perUserDraws) {
+        return Promise.resolve({
+          ok: false,
+          status: 429,
+          error: "no_chances_left",
+          remaining_chances: 0,
+          message: "本场参与机会已用完"
+        });
+      }
+
+      if (userRec.drawsUsed === 0) {
+        mockUniqueUsers += 1;
+      }
+      userRec.drawsUsed += 1;
+      mockTotalDraws += 1;
+
+      var remainingChances = Math.max(0, perUserDraws - userRec.drawsUsed);
+
+      // Single uniform [0, 1) roll over cumulative tier probabilities (strictly no normalization)
+      var roll = Math.random();
+      var cumulative = 0;
+      var hitTier = null;
+      for (var i = 0; i < act.tiers.length; i++) {
+        var tier = act.tiers[i];
+        if (!tier) continue;
+        cumulative += Number(tier.probability || 0);
+        if (roll < cumulative) {
+          hitTier = tier;
+          break;
+        }
+      }
+
+      var reachedWinCap = perUserWins !== null && Number.isFinite(perUserWins) && userRec.winsUsed >= perUserWins;
+      if (!hitTier || Number(hitTier.remaining) <= 0 || reachedWinCap) {
+        // Strictly no fallback to lower tiers
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          prize_id: null,
+          remaining_chances: remainingChances,
+          won: false,
+          prize_name: null
+        });
+      }
+
+      // Atomic stock & win update
+      hitTier.remaining = Math.max(0, Number(hitTier.remaining) - 1);
+      hitTier.issued = Number(hitTier.issued || 0) + 1;
+      userRec.winsUsed += 1;
+
+      var prizeName = resolveTierNameSafe(hitTier, act.default_locale);
+      userRec.winHistory.push({
+        prize_id: hitTier.prize_id,
+        prize_name: prizeName,
+        won_at: new Date().toISOString()
+      });
+
+      currentActivity = cloneDeep(act);
+
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        prize_id: hitTier.prize_id,
+        remaining_chances: remainingChances,
+        won: true,
+        prize_name: prizeName
+      });
+    },
+
+    getStats: function () {
+      var self = this;
+      if (self.mode !== "api") {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          stats: getMockStatsSnapshot()
+        });
+      }
+
+      var url = self.apiBase + "/api/stats";
+      return self.fetchWithTimeout(url, {
+        method: "GET",
+        headers: {
+          Accept: "application/json"
+        }
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          return res.text().then(function (text) {
+            var data = null;
+            if (text) {
+              try {
+                data = JSON.parse(text);
+              } catch (_err) {
+                data = null;
+              }
+            }
+            if (!res.ok || !data || typeof data !== "object") {
+              return {
+                ok: false,
+                status: res.status || 500,
+                error: "network_or_server",
+                message: "获取实时统计失败"
+              };
+            }
+            return {
+              ok: true,
+              status: res.status,
+              stats: data
+            };
+          });
+        })
+        .catch(function (_err) {
+          return {
+            ok: false,
+            status: 0,
+            error: "network_or_server",
+            message: "获取实时统计失败，请检查网络连接"
+          };
+        });
+    },
+
+    refreshState: function (gameId) {
+      var self = this;
+
+      if (self.mode !== "api") {
+        // Clear any armed next_draw_error fault while preserving active edge scenarios
+        mockNextDrawError = false;
+        mockScenario = mockStableScenario;
+      }
+
+      return Promise.all([self.loadActivity(gameId), self.getStats()]).then(function (results) {
+        var actRes = results[0];
+        var statsRes = results[1];
+        var stats = statsRes && statsRes.ok ? statsRes.stats : null;
+
+        if (!actRes || !actRes.ok) {
+          if (currentActivity && stats && stats.activity_id === currentActivity.activity_id) {
+            reconcileActivityWithStats(currentActivity, stats);
+          }
+          return {
+            ok: false,
+            status: actRes ? actRes.status : 0,
+            error: actRes ? actRes.error : "network_or_server",
+            message: actRes ? actRes.message : "刷新状态失败",
+            activity: currentActivity ? cloneDeep(currentActivity) : null,
+            stats: stats,
+            timeWindowStatus: currentActivity ? self.getTimeWindowStatus(currentActivity.time_window) : "active",
+            userState: self.getUserState()
+          };
+        }
+
+        var activity = reconcileActivityWithStats(actRes.activity, stats);
+        currentActivity = cloneDeep(activity);
+        currentActivityId = activity.activity_id || currentActivityId;
+
+        return {
+          ok: true,
+          status: 200,
+          activity: activity,
+          stats: stats,
+          timeWindowStatus: self.getTimeWindowStatus(activity.time_window),
+          userState: self.getUserState()
+        };
+      });
+    },
+
+    setMockScenario: function (scenarioName) {
+      if (!VALID_SCENARIOS[scenarioName]) {
+        return {
+          ok: false,
+          scenario: mockScenario,
+          message: "未知的模拟场景: " + String(scenarioName)
+        };
+      }
+
+      var act = ensureMockInitialized();
+      var uid = this.getOrCreateUserId();
+      var userRec = getMockUserRecord(uid);
+      var perUserDraws = act.limits && act.limits.per_user_draws != null
+        ? Math.max(0, Number(act.limits.per_user_draws))
+        : 3;
+      var now = Date.now();
+      var tz = (act.time_window && act.time_window.timezone) || "America/New_York";
+
+      if (scenarioName === "normal") {
+        mockActivity = createBaselineMockActivity();
+        mockUsersById[uid] = {
+          userId: uid,
+          drawsUsed: 0,
+          winsUsed: 0,
+          winHistory: []
+        };
+        mockNextDrawError = false;
+        mockStableScenario = "normal";
+        mockScenario = "normal";
+      } else if (scenarioName === "exhaust_chances") {
+        act.time_window = getActiveDefaultTimeWindow();
+        userRec.drawsUsed = perUserDraws;
+        mockNextDrawError = false;
+        mockStableScenario = "exhaust_chances";
+        mockScenario = "exhaust_chances";
+      } else if (scenarioName === "before_start") {
+        act.time_window = {
+          start: new Date(now + 2 * DAY_MS).toISOString(),
+          end: new Date(now + 9 * DAY_MS).toISOString(),
+          timezone: tz
+        };
+        mockNextDrawError = false;
+        mockStableScenario = "before_start";
+        mockScenario = "before_start";
+      } else if (scenarioName === "ended") {
+        act.time_window = {
+          start: new Date(now - 10 * DAY_MS).toISOString(),
+          end: new Date(now - 3 * DAY_MS).toISOString(),
+          timezone: tz
+        };
+        mockNextDrawError = false;
+        mockStableScenario = "ended";
+        mockScenario = "ended";
+      } else if (scenarioName === "tier_sold_out") {
+        act.time_window = getActiveDefaultTimeWindow();
+        var targetTier = null;
+        for (var i = 0; i < act.tiers.length; i++) {
+          if (act.tiers[i] && act.tiers[i].prize_id === "T1_COUPON_50") {
+            targetTier = act.tiers[i];
+            break;
+          }
+        }
+        if (!targetTier && act.tiers.length > 0) {
+          targetTier = act.tiers[0];
+        }
+        if (targetTier) {
+          targetTier.issued = Number(targetTier.stock_total || 0);
+          targetTier.remaining = 0;
+        }
+        mockNextDrawError = false;
+        mockStableScenario = "tier_sold_out";
+        mockScenario = "tier_sold_out";
+      } else if (scenarioName === "next_draw_error") {
+        if (this.getTimeWindowStatus(act.time_window) !== "active") {
+          act.time_window = getActiveDefaultTimeWindow();
+          mockStableScenario = "normal";
+        }
+        mockNextDrawError = true;
+        mockScenario = "next_draw_error";
+      }
+
+      currentActivity = cloneDeep(mockActivity);
+
+      return {
+        ok: true,
+        scenario: mockScenario,
+        remainingChances: this.getCurrentRemainingChances(uid),
+        timeWindowStatus: this.getTimeWindowStatus(mockActivity.time_window)
+      };
+    },
+
+    getMockScenario: function () {
+      return mockScenario;
+    },
+
+    getCurrentRemainingChances: function (userId) {
+      var uid = userId || this.getOrCreateUserId();
+      if (this.mode !== "api") {
+        var act = ensureMockInitialized();
+        var perUserDraws = act.limits && act.limits.per_user_draws != null
+          ? Math.max(0, Number(act.limits.per_user_draws))
+          : 3;
+        var userRec = getMockUserRecord(uid);
+        return Math.max(0, perUserDraws - userRec.drawsUsed);
+      }
+
+      var stored = readStoredApiChances(currentActivityId, uid);
+      if (stored !== null) {
+        return stored;
+      }
+      if (currentActivity && currentActivity.limits && currentActivity.limits.per_user_draws != null) {
+        return Math.max(0, Math.floor(Number(currentActivity.limits.per_user_draws) || 0));
+      }
+      return 3;
+    },
+
+    getUserState: function (userId) {
+      var uid = userId || this.getOrCreateUserId();
+      if (this.mode !== "api") {
+        var rec = getMockUserRecord(uid);
+        return {
+          userId: uid,
+          remainingChances: this.getCurrentRemainingChances(uid),
+          drawsUsed: rec.drawsUsed,
+          winsUsed: rec.winsUsed,
+          winHistory: cloneDeep(rec.winHistory)
+        };
+      }
+
+      var apiRec = getApiUserRecord(currentActivityId, uid);
+      return {
+        userId: uid,
+        remainingChances: this.getCurrentRemainingChances(uid),
+        drawsUsed: apiRec.drawsUsed,
+        winsUsed: apiRec.winsUsed,
+        winHistory: cloneDeep(apiRec.winHistory)
+      };
+    }
+  };
+
+  if (globalScope) {
+    globalScope.OOTDApp = globalScope.OOTDApp || {};
+    globalScope.OOTDApp.DataService = DataService;
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = DataService;
+  }
+})(typeof window !== "undefined" ? window : globalThis);
