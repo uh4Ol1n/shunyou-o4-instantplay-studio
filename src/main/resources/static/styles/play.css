@@ -535,6 +535,21 @@ input {
   display: block;
 }
 
+.rack-card-thumb .rack-thumb-img {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: #FFFFFF;
+  border-radius: 8px;
+  padding: 2px;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .rack-card-title,
 .rack-card-name {
   flex: 0 0 auto;
@@ -665,6 +680,7 @@ input {
 .mannequin-3d-card {
   width: 100%;
   height: 100%;
+  container-type: size;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -672,6 +688,79 @@ input {
   transform: rotateY(var(--tilt-y, 0deg)) rotateX(var(--tilt-x, 0deg));
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+
+.mannequin-stage[data-gender="female"]:not([data-tryon-fallback="true"]) #mannequin-svg {
+  display: none;
+}
+
+.mannequin-stage[data-gender="male"] .tryon-photo-stage,
+.mannequin-stage[data-tryon-fallback="true"] .tryon-photo-stage {
+  display: none;
+}
+
+.tryon-photo-stage {
+  position: relative;
+  width: min(98cqw, calc(98cqh * 299 / 1080));
+  height: min(98cqh, calc(98cqw * 1080 / 299));
+  max-width: 100%;
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.tryon-floor-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 0.5%;
+  transform: translateX(-50%);
+  width: 68%;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.36) 0%, rgba(15, 23, 42, 0.14) 52%, transparent 76%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tryon-photo-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  z-index: 1;
+  transition: opacity 0.22s ease;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: drop-shadow(0 10px 20px rgba(15, 23, 42, 0.26));
+}
+
+.tryon-photo-layer.is-active {
+  opacity: 1;
+}
+
+.tryon-hit-zone {
+  position: absolute;
+  left: 8%;
+  width: 84%;
+  z-index: 2;
+  cursor: pointer;
+  background: transparent;
+}
+
+.tryon-hit-zone--top {
+  top: 17%;
+  height: 32%;
+}
+
+.tryon-hit-zone--bottom {
+  top: 49%;
+  height: 44%;
 }
 
 #mannequin-svg {
@@ -1054,6 +1143,18 @@ input {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.drag-ghost .rack-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #FFFFFF;
+  border-radius: 8px;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* ==========================================================================
@@ -1792,5 +1893,9 @@ input {
   #mannequin-svg .variant-male,
   #mannequin-svg[data-gender="male"] .variant-female {
     transform: none;
+  }
+
+  .tryon-photo-layer {
+    transition: none;
   }
 }

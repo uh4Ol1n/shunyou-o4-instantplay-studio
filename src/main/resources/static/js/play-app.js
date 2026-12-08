@@ -342,6 +342,55 @@
     dom.guessReadoutAmount.textContent = formatUsd(val);
   }
 
+  function getActiveGenderCatalog() {
+    var cfg = state.h5Config || {};
+    if (
+      state.mannequinGender === "female" &&
+      Array.isArray(cfg.femaleTopItems) &&
+      cfg.femaleTopItems.length > 0
+    ) {
+      return {
+        topItems: cfg.femaleTopItems,
+        bottomItems: cfg.femaleBottomItems || [],
+        outfitSets: Array.isArray(cfg.femaleOutfitSets) ? cfg.femaleOutfitSets : [],
+        itemsById: cfg.femaleItemsById || cfg.itemsById || {}
+      };
+    }
+    return {
+      topItems: Array.isArray(cfg.topItems) ? cfg.topItems : [],
+      bottomItems: Array.isArray(cfg.bottomItems) ? cfg.bottomItems : [],
+      outfitSets: Array.isArray(cfg.outfitSets) ? cfg.outfitSets : [],
+      itemsById: cfg.itemsById || {}
+    };
+  }
+
+  function buildGarmentThumbElement(item) {
+    if (state.mannequinGender === "female" && item && item.thumbUrl) {
+      var img = document.createElement("img");
+      img.className = "rack-thumb-img";
+      img.src = item.thumbUrl;
+      img.alt = item.nameZh || item.itemId || "服装单品";
+      img.draggable = false;
+      img.decoding = "async";
+      return img;
+    }
+    if (root.MannequinEngine && typeof root.MannequinEngine.buildGarmentThumbnailSvg === "function") {
+      return root.MannequinEngine.buildGarmentThumbnailSvg(item);
+    }
+    return null;
+  }
+
+  function syncFeedCategoryTab(gender) {
+    if (typeof document === "undefined" || !document.querySelectorAll) return;
+    var tabs = document.querySelectorAll(".feed-category-tabs .feed-tab");
+    var targetLabel = gender === "male" ? "男装" : "女装";
+    for (var i = 0; i < tabs.length; i += 1) {
+      var tab = tabs[i];
+      var txt = tab.textContent ? tab.textContent.trim() : "";
+      tab.classList.toggle("is-active", txt === targetLabel);
+    }
+  }
+
   function syncGenderSwitchUI() {
     if (dom.btnGenderMale) {
       dom.btnGenderMale.setAttribute("aria-pressed", state.mannequinGender === "male" ? "true" : "false");
@@ -351,17 +400,43 @@
     }
   }
 
+  function reconcileEquippedForGender(gender) {
+    if (!root.MannequinEngine || typeof root.MannequinEngine.getEquippedState !== "function") return;
+    var eq = root.MannequinEngine.getEquippedState();
+    var catalog = getActiveGenderCatalog();
+    var allowedMap = catalog.itemsById || {};
+
+    if (gender === "female") {
+      if (eq.dress) root.MannequinEngine.unequipSlot("dress");
+      if (eq.outerwear) root.MannequinEngine.unequipSlot("outerwear");
+    }
+    var slots = ["top", "bottom"];
+    for (var i = 0; i < slots.length; i += 1) {
+      var s = slots[i];
+      var cur = eq[s];
+      if (cur && (!allowedMap[cur.itemId] || allowedMap[cur.itemId].slot !== s)) {
+        root.MannequinEngine.unequipSlot(s);
+      }
+    }
+  }
+
   function setMannequinGender(gender) {
     if (gender !== "male" && gender !== "female") return;
     if (gender === state.mannequinGender) return;
     state.mannequinGender = gender;
+    state.outfitCycleIndex = -1;
     if (root.MannequinEngine && typeof root.MannequinEngine.setGender === "function") {
       root.MannequinEngine.setGender(gender);
     }
+    reconcileEquippedForGender(gender);
     try {
       global.localStorage.setItem("ootd_mannequin_gender", gender);
     } catch (_e) {}
     syncGenderSwitchUI();
+    syncFeedCategoryTab(gender);
+    renderRacks();
+    renderCornerMeta();
+    onOutfitMutated();
   }
 
   function syncBottomGuessBar() {
@@ -414,7 +489,7 @@
       dom.chancesPill.classList.toggle("is-empty", chances <= 0);
     }
     if (dom.btnQuickOutfit) {
-      var sets = state.h5Config && Array.isArray(state.h5Config.outfitSets) ? state.h5Config.outfitSets : [];
+      var sets = getActiveGenderCatalog().outfitSets;
       dom.btnQuickOutfit.disabled = sets.length === 0;
     }
     if (dom.cornerSlogan && state.h5Config && typeof state.h5Config.challengeHint === "string") {
@@ -487,11 +562,9 @@
     card.setAttribute("aria-label", item.nameZh + " 吊牌原价 " + formatUsd(item.origPriceUsd));
 
     var thumb = el("div", "rack-card-thumb");
-    if (root.MannequinEngine && typeof root.MannequinEngine.buildGarmentThumbnailSvg === "function") {
-      var svg = root.MannequinEngine.buildGarmentThumbnailSvg(item);
-      if (svg) {
-        thumb.appendChild(svg);
-      }
+    var thumbEl = buildGarmentThumbElement(item);
+    if (thumbEl) {
+      thumb.appendChild(thumbEl);
     }
 
     var title = el("div", "rack-card-title", item.nameZh);
@@ -517,8 +590,9 @@
 
   function renderRacks() {
     if (!state.h5Config) return;
-    renderRackList(dom.rackTopList, state.h5Config.topItems || []);
-    renderRackList(dom.rackBottomList, state.h5Config.bottomItems || []);
+    var catalog = getActiveGenderCatalog();
+    renderRackList(dom.rackTopList, catalog.topItems);
+    renderRackList(dom.rackBottomList, catalog.bottomItems);
     syncAllRackSelections();
     updateAllRackHints();
     if (typeof global.requestAnimationFrame === "function") {
@@ -572,14 +646,15 @@
     if (!root.MannequinEngine || typeof root.MannequinEngine.equipSet !== "function") {
       return null;
     }
-    var sets = state.h5Config && Array.isArray(state.h5Config.outfitSets) ? state.h5Config.outfitSets : [];
+    var catalog = getActiveGenderCatalog();
+    var sets = catalog.outfitSets;
     if (sets.length === 0) {
       return null;
     }
     var nextIdx = (state.outfitCycleIndex + 1) % sets.length;
     state.outfitCycleIndex = nextIdx;
     var chosenSet = sets[nextIdx];
-    root.MannequinEngine.equipSet(chosenSet, state.h5Config.itemsById || {});
+    root.MannequinEngine.equipSet(chosenSet, catalog.itemsById);
     onOutfitMutated();
     return chosenSet;
   }
@@ -623,11 +698,9 @@
   function showDragGhost(item, clientX, clientY) {
     if (!dom.dragGhost) return;
     clearChildren(dom.dragGhost);
-    if (root.MannequinEngine && typeof root.MannequinEngine.buildGarmentThumbnailSvg === "function") {
-      var svg = root.MannequinEngine.buildGarmentThumbnailSvg(item);
-      if (svg) {
-        dom.dragGhost.appendChild(svg);
-      }
+    var ghostEl = buildGarmentThumbElement(item);
+    if (ghostEl) {
+      dom.dragGhost.appendChild(ghostEl);
     }
     dom.dragGhost.style.left = clientX + "px";
     dom.dragGhost.style.top = clientY + "px";
@@ -2088,6 +2161,7 @@
       }
       root.MannequinEngine.setGender(state.mannequinGender);
       syncGenderSwitchUI();
+      syncFeedCategoryTab(state.mannequinGender);
     }
 
     if (root.DataService) {

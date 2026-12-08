@@ -4,7 +4,7 @@
       {
         "type": "screenshot",
         "path": "screenshots/CX-E01.png",
-        "note": "开屏 375x812 手机视角展示极简双层界面、左/右衣架引导、底部猜价条、剩 3 次、一键穿搭、中奖记录与奖池概率入口，一眼明确怎么玩、玩什么、有机会赢什么"
+        "note": "开屏 375x812 手机视角展示双层沉浸式界面、透明真人女模素体、左右 6 张白底独立单品衣架、男/女模切换开关、底部猜价条及剩 3 次/一键穿搭/中奖记录/奖池概率入口"
       }
     ],
     "CX-E02": [
@@ -74,7 +74,7 @@
       {
         "type": "screenshot",
         "path": "screenshots/CX-E11.png",
-        "note": "375x812 窄屏移动端点击「✨一键穿搭」套穿套装后：2.5D 人台穿戴完整、滑块激活且底部所有胶囊按钮完整展示、零横向溢出"
+        "note": "375x812 窄屏移动端点击「✨一键穿搭」套穿女模实拍套装后：透明真人模特换装完整无灰边、左右单品标出已穿徽章、滑块激活且底部所有胶囊按钮完整展示、零横向溢出"
       }
     ],
     "CX-E12": [
@@ -86,36 +86,84 @@
     ],
     "CX-CARD": [],
     "CX-R": [],
-    "OPS-01": [],
-    "OPS-02": [],
-    "OPS-03": [],
-    "OPS-04": [],
-    "OPS-05": [],
-    "OPS-06": [],
-    "OPS-07": [],
-    "OPS-08": [],
+    "OPS-01": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-01_generate_preview_confirm.png",
+        "note": "输入一句话需求生成活动草稿，预览规则摘要、假设补全与奖池明细后点击“确认发布并生效”实时上线"
+      }
+    ],
+    "OPS-02": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-02_blocked_violation.png",
+        "note": "官方 X01 概率之和 110% 非法需求触发校验拦截（blocked），前端高亮阻断原因并禁用“确认发布并生效”按钮"
+      }
+    ],
+    "OPS-03": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-03_assumptions_list.png",
+        "note": "官方 G01 场景在 config.assumptions 中清晰列出默认语言、默认时区、梯度概率及反比库存 4 项自动补全与原因"
+      }
+    ],
+    "OPS-04": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-04_modify_diff.png",
+        "note": "自然语言修改参与次数与头奖库存后，修改前后差异对比面板清晰展示 limits.per_user_draws (3→5) 与 tiers[0].stock_total (50→80)"
+      }
+    ],
+    "OPS-05": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-05_in_progress_preserve.png",
+        "note": "勾选进行中修改(inProgress)追加库存并提高次数上限并确认发布后，快照对比面板与试抽区显示 total_draws=2、T3_FREESHIP issued=1 及用户 ops_trial_user_1 已抽 2 次/中奖 1 次完整保留"
+      }
+    ],
+    "OPS-06": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-06_version_rollback.png",
+        "note": "活动版本历史面板完整记录各次发布摘要并支持一键回滚至历史版本 v1（回滚后 v1 标为当前版本）"
+      }
+    ],
+    "OPS-07": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-07_cross_site_reuse.png",
+        "note": "US 活动跨站复用至沙特阿拉伯站 SA，跨站对比表与 changes[] 清晰呈现站点(US→SA)、币种(USD→SAR)、时区(America/New_York→Asia/Riyadh)与语言(en→ar,en)联动替换"
+      }
+    ],
+    "OPS-08": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/OPS-08_rule_summary.png",
+        "note": "面向消费者的通俗中文规则摘要横幅清晰说明站点、活动日期、参与与中奖上限、各档综合中奖率及名额不回落原则"
+      }
+    ],
     "ENG-03": [
       {
         "type": "code",
-        "path": "src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
+        "path": "src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
         "lines": "31-56",
         "note": "TierSlot 使用 AtomicInteger issued 与 CAS 循环 tryClaimOne() 实现奖品库存原子扣减，并发下严格保证零超发"
       },
       {
         "type": "code",
-        "path": "src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
+        "path": "src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
         "lines": "141-212",
         "note": "draw() 通过 ConcurrentHashMap.computeIfAbsent 获取 UserState 并对单用户对象加 synchronized(userState) 细粒度锁，保证并发连点下 per_user_draws/per_user_wins 上限与 remaining_chances 递减一致，且库存耗尽不回落其他档位"
       },
       {
         "type": "code",
-        "path": "src/main/java/com/o4/ootd/controller/DrawController.java",
+        "path": "src/src/main/java/com/o4/ootd/controller/DrawController.java",
         "lines": "43-109",
         "note": "官方扁平接口 /api/draw、/api/stats、/api/reset 入口，委托线程安全的 ActivityRuntime 与 ActivityManagerService 执行"
       },
       {
         "type": "code",
-        "path": "src/main/java/com/o4/ootd/service/ActivityManagerService.java",
+        "path": "src/src/main/java/com/o4/ootd/service/ActivityManagerService.java",
         "lines": "43-47",
         "note": "明确声明支持单实例部署：活动运行态与版本历史保存在进程内 ConcurrentHashMap 与 volatile activeActivityId 中（第 143-154 行支持进行中修改热更新并保留已发放数与用户记录）"
       }

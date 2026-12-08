@@ -10,9 +10,9 @@
   },
   "checker_report": "checker_report.json",
   "deliverables": {
-    "report": "待同学 B 补充：团队方案报告链接/文件（含前两页作品说明单）",
-    "video": "待同学 B 补充：演示视频链接/文件（5 分钟以内）",
-    "ai_collab_log": "待同学 B 汇总补充：AI 协作记录文件（docs/03 与后端日志 logs/ai-generation.jsonl 已就绪）"
+    "report": "方案报告_瞬游工坊.pdf（Markdown 源文件：report.md，含第 1-2 页作品说明单）",
+    "video": "待同学 B 补充：演示视频链接/文件（5 分钟以内，分镜脚本见 docs/06_演示视频5分钟分镜脚本.md）",
+    "ai_collab_log": "ai_collab_log.md"
   },
   "ai_services": [
     {

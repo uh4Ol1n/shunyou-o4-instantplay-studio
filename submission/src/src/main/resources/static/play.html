@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>OOTD 穿搭猜价拆礼盒 · 时尚大促体验</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FF2D6F'/%3E%3Cpath d='M10 11L16 8L22 11L24 16L21 17V24H11V17L8 16Z' fill='%23FFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles/play.css">
+</head>
+<body>
+  <!-- Layer 0: Non-interactive e-commerce light feed background -->
+  <div id="bg-feed-layer" class="bg-feed-layer" aria-hidden="true">
+    <header class="feed-top-bar">
+      <div class="feed-search-bar">
+        <svg class="feed-search-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="9" r="6"></circle>
+          <line x1="13.5" y1="13.5" x2="17.5" y2="17.5"></line>
+        </svg>
+        <span class="feed-search-text">秋冬潮流穿搭 / 针织卫衣</span>
+      </div>
+      <nav class="feed-category-tabs" aria-label="商品分类">
+        <span class="feed-tab">推荐</span>
+        <span class="feed-tab is-active">女装</span>
+        <span class="feed-tab">男装</span>
+        <span class="feed-tab">外套</span>
+        <span class="feed-tab">鞋包</span>
+        <span class="feed-tab">百货</span>
+      </nav>
+    </header>
+
+    <div id="feed-grid" class="feed-product-grid"></div>
+
+    <footer class="feed-bottom-nav">
+      <div class="feed-nav-item is-active">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9.5L10 3.5L17 9.5V16.5H12.5V12H7.5V16.5H3V9.5Z"></path>
+        </svg>
+        <span>首页</span>
+      </div>
+      <div class="feed-nav-item">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="4.5" width="15" height="11" rx="2.5"></rect>
+          <polygon points="8.5,7.5 13,10 8.5,12.5" fill="currentColor" stroke="none"></polygon>
+        </svg>
+        <span>穿搭视频</span>
+      </div>
+      <div class="feed-nav-item">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="8" width="14" height="9" rx="1.5"></rect>
+          <path d="M2.5 6H17.5V8.5H2.5Z"></path>
+          <line x1="10" y1="6" x2="10" y2="17"></line>
+        </svg>
+        <span>大促领券</span>
+      </div>
+      <div class="feed-nav-item">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3.5 5.5H16.5V14H8L4.5 16.5V14H3.5V5.5Z"></path>
+        </svg>
+        <span>聊天</span>
+      </div>
+      <div class="feed-nav-item">
+        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10" cy="7" r="3.2"></circle>
+          <path d="M4 16.5C4.8 13.5 7 12 10 12C13 12 15.2 13.5 16 16.5"></path>
+        </svg>
+        <span>个人中心</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Layer 1: Translucent neutral-gray locked 100dvh game overlay -->
+  <main id="game-overlay-layer" class="game-overlay-layer">
+    <div id="status-banner-region" class="floating-status-region" aria-live="polite" hidden></div>
+
+    <div class="top-open-spacer" aria-hidden="true"></div>
+
+    <section class="main-stage" aria-label="拖拽换装舞台">
+      <aside class="rack-column rack-column--left" aria-label="上衣衣架">
+        <div class="rack-window">
+          <button type="button" id="left-rack-prev" class="rack-scroll-hint is-top is-hidden-hint" aria-label="向上查看上衣">▲ 更多上衣</button>
+          <div id="rack-top-list" class="rack-scroll-list" role="list" aria-label="上衣单品列表"></div>
+          <button type="button" id="left-rack-next" class="rack-scroll-hint is-bottom" aria-label="向下查看上衣">▼ 更多上衣</button>
+        </div>
+      </aside>
+
+      <div class="mannequin-column">
+        <div id="mannequin-stage" class="mannequin-stage" data-angle="0" data-bare="true"></div>
+        <div id="mannequin-drop-prompt" class="mannequin-drop-prompt">拖入左右衣品换装</div>
+      </div>
+
+      <aside class="rack-column rack-column--right" aria-label="下装衣架">
+        <div class="rack-window">
+          <button type="button" id="right-rack-prev" class="rack-scroll-hint is-top is-hidden-hint" aria-label="向上查看下装">▲ 更多下装</button>
+          <div id="rack-bottom-list" class="rack-scroll-list" role="list" aria-label="下装单品列表"></div>
+          <button type="button" id="right-rack-next" class="rack-scroll-hint is-bottom" aria-label="向下查看下装">▼ 更多下装</button>
+        </div>
+      </aside>
+    </section>
+
+    <div class="gender-switch-row">
+      <div class="gender-switch" role="group" aria-label="模特性别切换">
+        <button type="button" id="btn-gender-male" class="gender-switch-btn" aria-pressed="false">男</button>
+        <span class="gender-switch-divider" aria-hidden="true"></span>
+        <button type="button" id="btn-gender-female" class="gender-switch-btn" aria-pressed="true">女</button>
+      </div>
+    </div>
+
+    <footer id="bottom-guess-bar" class="bottom-guess-bar">
+      <div class="guess-bar-main">
+        <div id="guess-unready-msg" class="guess-unready-msg">请先从左右拖入 1 件上衣 + 1 件下装</div>
+        <div id="guess-controls-wrap" class="guess-controls-wrap">
+          <div class="guess-prices-row">
+            <span>原价合计 <strong id="guess-orig-total">$0.00</strong></span>
+            <span>猜折后价：<strong id="guess-readout-amount">$0.00</strong></span>
+          </div>
+          <label class="sr-only" for="guess-slider">拖动猜测折后总价</label>
+          <input type="range" id="guess-slider" class="guess-slider" min="1" max="100" step="0.5" value="50" disabled>
+        </div>
+        <button type="button" id="btn-confirm-guess" class="btn-confirm-guess" disabled>确认</button>
+      </div>
+      <div class="guess-bar-corners">
+        <span class="corner-slogan">拖衣猜价有机会赢大促券</span>
+        <div class="corner-right-cluster">
+          <span id="chances-pill" class="corner-chances" aria-live="polite">剩 3 次</span>
+          <button type="button" id="btn-quick-outfit" class="corner-capsule-btn">✨一键穿搭</button>
+          <button type="button" id="btn-open-history" class="corner-capsule-btn" aria-haspopup="dialog" aria-controls="win-history-modal">🎁中奖记录</button>
+          <button type="button" id="btn-open-pool" class="corner-pool-btn" aria-haspopup="dialog" aria-controls="prize-pool-modal">?奖池概率</button>
+          <button type="button" id="btn-toggle-debug" class="corner-debug-btn" aria-expanded="false" aria-controls="debug-popover" aria-label="调试场景开关" hidden>⚙</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Floating Drag Ghost -->
+  <div id="drag-ghost" class="drag-ghost" hidden aria-hidden="true"></div>
+
+  <!-- Gift Box Modal -->
+  <div id="gift-box-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gift-price-summary" hidden>
+    <div class="modal-dialog gift-modal-dialog">
+      <button type="button" id="btn-close-gift-modal" class="modal-close-x" aria-label="关闭礼盒弹窗">×</button>
+      <div id="gift-price-summary" class="gift-price-summary"></div>
+      <div id="gift-grade-badge" class="gift-grade-badge" hidden></div>
+      <div class="gift-fairness-note">猜价准度仅决定称号，不影响礼盒真实中奖概率</div>
+      <div id="gift-box-stage" class="gift-box-stage">
+        <button type="button" id="gift-box-emblem-btn" class="gift-box-emblem-btn" aria-label="点击礼盒拆开">
+          <svg class="gift-box-svg" viewBox="0 0 120 120" width="96" height="96" aria-hidden="true">
+            <defs>
+              <linearGradient id="gift-box-body-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FF477E"></stop>
+                <stop offset="55%" stop-color="#FF2D6F"></stop>
+                <stop offset="100%" stop-color="#C9184A"></stop>
+              </linearGradient>
+              <linearGradient id="gift-box-lid-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FF6B98"></stop>
+                <stop offset="100%" stop-color="#E01E5A"></stop>
+              </linearGradient>
+              <linearGradient id="gift-ribbon-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFE17D"></stop>
+                <stop offset="55%" stop-color="#F5C451"></stop>
+                <stop offset="100%" stop-color="#D99B26"></stop>
+              </linearGradient>
+            </defs>
+            <ellipse cx="60" cy="108" rx="38" ry="6" fill="rgba(24, 27, 34, 0.22)"></ellipse>
+            <!-- Box base -->
+            <rect x="24" y="48" width="72" height="56" rx="8" fill="url(#gift-box-body-grad)"></rect>
+            <rect x="60" y="48" width="36" height="56" rx="4" fill="rgba(0, 0, 0, 0.1)"></rect>
+            <!-- Vertical ribbon on base -->
+            <rect x="53" y="48" width="14" height="56" fill="url(#gift-ribbon-grad)"></rect>
+            <!-- Lid shadow -->
+            <rect x="24" y="48" width="72" height="7" fill="rgba(0, 0, 0, 0.14)"></rect>
+            <!-- Lid -->
+            <rect x="18" y="33" width="84" height="19" rx="6" fill="url(#gift-box-lid-grad)"></rect>
+            <!-- Ribbon on lid -->
+            <rect x="53" y="33" width="14" height="19" fill="url(#gift-ribbon-grad)"></rect>
+            <!-- Bow -->
+            <path d="M58 34 C44 16, 26 20, 32 33 C36 39, 50 37, 58 34 Z" fill="url(#gift-ribbon-grad)"></path>
+            <path d="M62 34 C76 16, 94 20, 88 33 C84 39, 70 37, 62 34 Z" fill="url(#gift-ribbon-grad)"></path>
+            <circle cx="60" cy="34" r="6" fill="#FFE694" stroke="#D99B26" stroke-width="1.5"></circle>
+            <!-- Sparkles -->
+            <path d="M16 24 L18 28 L22 30 L18 32 L16 36 L14 32 L10 30 L14 28 Z" fill="#F5C451"></path>
+            <path d="M104 20 L105.5 23 L108.5 24.5 L105.5 26 L104 29 L102.5 26 L99.5 24.5 L102.5 23 Z" fill="#FF477E"></path>
+          </svg>
+        </button>
+        <div id="gift-box-subtitle" class="gift-box-subtitle">点击礼盒拆开，有机会赢取大促优惠券</div>
+        <button type="button" id="gift-box-btn" class="gift-box-btn">打开礼盒</button>
+      </div>
+      <div id="gift-error-region" class="gift-error-region" aria-live="polite" hidden></div>
+      <div id="draw-result-container" aria-live="polite" hidden></div>
+    </div>
+  </div>
+
+  <!-- Prize Pool & Probability Modal -->
+  <div id="prize-pool-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pool-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="pool-modal-title">奖池与概率公示</h2>
+        <button type="button" class="btn-secondary" id="btn-close-pool" aria-label="关闭奖池弹窗">关闭</button>
+      </div>
+      <div id="pool-rule-summary" class="pool-rule-summary"></div>
+      <ul class="pool-tier-list" id="pool-tier-list"></ul>
+      <div id="pool-no-prize-note" class="pool-no-prize-note"></div>
+    </div>
+  </div>
+
+  <!-- Win History Modal -->
+  <div id="win-history-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="history-modal-title">我的中奖记录</h2>
+        <button type="button" class="btn-secondary" id="btn-close-history" aria-label="关闭中奖记录弹窗">关闭</button>
+      </div>
+      <div id="win-history-empty" class="win-history-empty" hidden>暂无中奖记录，快去拖衣猜价拆礼盒赢取大促优惠券吧！</div>
+      <ul class="win-history-list" id="win-history-list"></ul>
+    </div>
+  </div>
+
+  <!-- Hidden Mock Debug Popover (interactive ONLY when ?debug=1 in mock mode) -->
+  <div id="debug-popover" class="debug-popover" role="region" aria-label="Mock 边界状态调试面板" hidden>
+    <div id="debug-status-note" class="debug-status-note">当前状态：正常活动</div>
+    <div class="debug-drawer-grid">
+      <button type="button" class="btn-secondary" data-scenario="normal">正常状态</button>
+      <button type="button" class="btn-secondary" data-scenario="exhaust_chances">次数用完 (E06)</button>
+      <button type="button" class="btn-secondary" data-scenario="before_start">未开始 (E07)</button>
+      <button type="button" class="btn-secondary" data-scenario="ended">已结束 (E07)</button>
+      <button type="button" class="btn-secondary" data-scenario="tier_sold_out">头奖抢光 (E08)</button>
+      <button type="button" class="btn-secondary" data-scenario="next_draw_error">断网/500 (E09)</button>
+    </div>
+  </div>
+
+  <script defer src="js/mock-data.js"></script>
+  <script defer src="js/adapter.js"></script>
+  <script defer src="js/mannequin.js"></script>
+  <script defer src="js/data-service.js"></script>
+  <script defer src="js/play-app.js"></script>
+</body>
+</html>
