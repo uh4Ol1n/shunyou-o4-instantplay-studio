@@ -1228,13 +1228,19 @@
         existingBox = document.createElement("textarea");
         existingBox.className = "share-fallback-box";
         existingBox.readOnly = true;
+        existingBox.rows = 5;
         existingBox.setAttribute("aria-label", "可手动复制的穿搭战绩文本");
         cardEl.appendChild(existingBox);
       }
       existingBox.value = shareText;
+      existingBox.style.height = "auto";
+      existingBox.style.height = Math.max(existingBox.scrollHeight + 2, 104) + "px";
+      existingBox.scrollTop = 0;
       try {
         existingBox.focus();
         existingBox.select();
+        existingBox.scrollTop = 0;
+        existingBox.scrollIntoView({ block: "nearest" });
       } catch (_err) {
         // Ignore selection failures
       }

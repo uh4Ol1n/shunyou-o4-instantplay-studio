@@ -97,25 +97,25 @@
     "ENG-03": [
       {
         "type": "code",
-        "path": "src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
+        "path": "src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
         "lines": "31-56",
         "note": "TierSlot 使用 AtomicInteger issued 与 CAS 循环 tryClaimOne() 实现奖品库存原子扣减，并发下严格保证零超发"
       },
       {
         "type": "code",
-        "path": "src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
+        "path": "src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
         "lines": "141-212",
         "note": "draw() 通过 ConcurrentHashMap.computeIfAbsent 获取 UserState 并对单用户对象加 synchronized(userState) 细粒度锁，保证并发连点下 per_user_draws/per_user_wins 上限与 remaining_chances 递减一致，且库存耗尽不回落其他档位"
       },
       {
         "type": "code",
-        "path": "src/src/main/java/com/o4/ootd/controller/DrawController.java",
+        "path": "src/main/java/com/o4/ootd/controller/DrawController.java",
         "lines": "43-109",
         "note": "官方扁平接口 /api/draw、/api/stats、/api/reset 入口，委托线程安全的 ActivityRuntime 与 ActivityManagerService 执行"
       },
       {
         "type": "code",
-        "path": "src/src/main/java/com/o4/ootd/service/ActivityManagerService.java",
+        "path": "src/main/java/com/o4/ootd/service/ActivityManagerService.java",
         "lines": "43-47",
         "note": "明确声明支持单实例部署：活动运行态与版本历史保存在进程内 ConcurrentHashMap 与 volatile activeActivityId 中（第 143-154 行支持进行中修改热更新并保留已发放数与用户记录）"
       }
