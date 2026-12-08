@@ -4,7 +4,7 @@
       {
         "type": "screenshot",
         "path": "screenshots/CX-E01.png",
-        "note": "开屏 375x812 手机视角展示极简双层界面、左/右衣架引导、底部猜价条、剩 3 次、一键穿搭、中奖记录与奖池概率入口，一眼明确怎么玩、玩什么、有机会赢什么"
+        "note": "开屏 375x812 手机视角展示双层沉浸式界面、透明真人女模素体、左右 6 张白底独立单品衣架、男/女模切换开关、底部猜价条及剩 3 次/一键穿搭/中奖记录/奖池概率入口"
       }
     ],
     "CX-E02": [
@@ -74,7 +74,7 @@
       {
         "type": "screenshot",
         "path": "screenshots/CX-E11.png",
-        "note": "375x812 窄屏移动端点击「✨一键穿搭」套穿套装后：2.5D 人台穿戴完整、滑块激活且底部所有胶囊按钮完整展示、零横向溢出"
+        "note": "375x812 窄屏移动端点击「✨一键穿搭」套穿女模实拍套装后：透明真人模特换装完整无灰边、左右单品标出已穿徽章、滑块激活且底部所有胶囊按钮完整展示、零横向溢出"
       }
     ],
     "CX-E12": [
@@ -145,25 +145,25 @@
     "ENG-03": [
       {
         "type": "code",
-        "path": "src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
+        "path": "src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
         "lines": "31-56",
         "note": "TierSlot 使用 AtomicInteger issued 与 CAS 循环 tryClaimOne() 实现奖品库存原子扣减，并发下严格保证零超发"
       },
       {
         "type": "code",
-        "path": "src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
+        "path": "src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java",
         "lines": "141-212",
         "note": "draw() 通过 ConcurrentHashMap.computeIfAbsent 获取 UserState 并对单用户对象加 synchronized(userState) 细粒度锁，保证并发连点下 per_user_draws/per_user_wins 上限与 remaining_chances 递减一致，且库存耗尽不回落其他档位"
       },
       {
         "type": "code",
-        "path": "src/main/java/com/o4/ootd/controller/DrawController.java",
+        "path": "src/src/main/java/com/o4/ootd/controller/DrawController.java",
         "lines": "43-109",
         "note": "官方扁平接口 /api/draw、/api/stats、/api/reset 入口，委托线程安全的 ActivityRuntime 与 ActivityManagerService 执行"
       },
       {
         "type": "code",
-        "path": "src/main/java/com/o4/ootd/service/ActivityManagerService.java",
+        "path": "src/src/main/java/com/o4/ootd/service/ActivityManagerService.java",
         "lines": "43-47",
         "note": "明确声明支持单实例部署：活动运行态与版本历史保存在进程内 ConcurrentHashMap 与 volatile activeActivityId 中（第 143-154 行支持进行中修改热更新并保留已发放数与用户记录）"
       }
