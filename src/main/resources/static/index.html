@@ -3,26 +3,2990 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>O4 一键小游戏 · 后端骨架运行中</title>
+  <title>瞬游工坊 · O4 运营一句话配置工作台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%23181A1F%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%279%27%20fill%3D%27none%27%20stroke%3D%27%23FFFFFF%27%20stroke-width%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M16%207v4M16%2021v4M7%2016h4M21%2016h4%27%20stroke%3D%27%23FFFFFF%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%272.6%27%20fill%3D%27%2360A5FA%27%2F%3E%3C%2Fsvg%3E" />
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #1a1a2e; }
-    code { background: #f4f4f8; padding: 2px 6px; border-radius: 4px; }
-    .card { border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px; margin-top: 16px; }
+    :root {
+      --bg-canvas: #F6F7F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F0F1EE;
+      --bg-hover: #E7E9E4;
+      --ink-primary: #181A1F;
+      --ink-secondary: #4B5262;
+      --ink-muted: #6E7687;
+      --border: #E0E3E8;
+      --border-strong: #C6CCD6;
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-soft: #EFF6FF;
+      --accent-bd: #BFDBFE;
+      --ok-fg: #065F46;
+      --ok-bg: #ECFDF5;
+      --ok-bd: #A7F3D0;
+      --warn-fg: #92400E;
+      --warn-bg: #FFFBEB;
+      --warn-bd: #FDE68A;
+      --err-fg: #991B1B;
+      --err-bg: #FEF2F2;
+      --err-bd: #FECACA;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --radius: 8px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(24, 26, 31, 0.05);
+      --shadow-md: 0 4px 12px rgba(24, 26, 31, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      line-height: 1.5;
+      caret-color: var(--accent);
+      overflow-x: hidden;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+
+    *::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .num, td.num, th.num, code, pre, .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    svg.icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+    }
+
+    .topbar-inner {
+      width: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      max-width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-sm);
+      background: var(--ink-primary);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .brand-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .selector-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      max-width: 100%;
+      flex-wrap: wrap;
+    }
+
+    .selector-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.4;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border-color: var(--ok-bd);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      border-color: var(--warn-bd);
+    }
+
+    .badge-err {
+      background: var(--err-bg);
+      color: var(--err-fg);
+      border-color: var(--err-bd);
+    }
+
+    .badge-info {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border-color: var(--accent-bd);
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: var(--ink-muted);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0.5px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-success {
+      background: var(--ok-fg);
+      border-color: var(--ok-fg);
+      color: #FFFFFF;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #044E3A;
+      border-color: #044E3A;
+    }
+
+    .btn-subtle {
+      background: var(--bg-subtle);
+      border-color: var(--border);
+      color: var(--ink-secondary);
+    }
+
+    .btn-subtle:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--ink-primary);
+    }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 0.75rem;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .input, .select {
+      height: 34px;
+      padding: 0 10px;
+    }
+
+    .select-compact {
+      width: auto;
+      max-width: 280px;
+      min-width: 180px;
+    }
+
+    .textarea {
+      padding: 9px 10px;
+      min-height: 108px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .input:hover, .select:hover, .textarea:hover {
+      border-color: var(--ink-muted);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+      display: grid;
+      grid-template-columns: minmax(340px, 410px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .left-rail, .main-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    @media (min-width: 1080px) {
+      .left-rail {
+        position: sticky;
+        top: 68px;
+      }
+    }
+
+    /* Flat 1px Panels (No nested cards-in-cards) */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .section-block {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-block:last-child {
+      border-bottom: none;
+    }
+
+    .section-heading {
+      margin: 0 0 10px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .help-text {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    /* Presets */
+    .preset-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .preset-btn:hover {
+      background: var(--bg-hover);
+      color: var(--ink-primary);
+      border-color: var(--border-strong);
+    }
+
+    .preset-btn.is-selected {
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      border-color: var(--accent-bd);
+    }
+
+    /* Switch / Checkbox Row */
+    .switch-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      cursor: pointer;
+    }
+
+    .switch-row input[type="checkbox"] {
+      margin-top: 2px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .switch-title {
+      font-size: 0.8125rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+      display: block;
+    }
+
+    .switch-desc {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      display: block;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .action-row .btn-grow {
+      flex: 1 1 130px;
+    }
+
+    /* Preview Banner & Validation Alert */
+    .preview-toolbar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .mode-banner.is-live {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border-color: var(--ok-bd);
+    }
+
+    .mode-banner.is-draft {
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      border-color: var(--warn-bd);
+    }
+
+    .mode-banner.is-blocked {
+      background: var(--err-bg);
+      color: var(--err-fg);
+      border-color: var(--err-bd);
+    }
+
+    .validation-alert {
+      margin: 14px 16px 0;
+      padding: 13px 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--err-bd);
+      background: var(--err-bg);
+      color: var(--err-fg);
+    }
+
+    .validation-alert-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .validation-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 0.8125rem;
+    }
+
+    .validation-list li {
+      margin-bottom: 4px;
+    }
+
+    .rule-hero {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--accent-soft);
+    }
+
+    .rule-hero-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent-hover);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rule-hero-text {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.55;
+      color: var(--ink-primary);
+      max-width: 75ch;
+    }
+
+    /* Tables */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+      text-align: left;
+    }
+
+    table.data-table th {
+      padding: 8px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-primary);
+      vertical-align: top;
+    }
+
+    table.data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.data-table tbody tr:hover td {
+      background: #FAFBF9;
+    }
+
+    .diff-before {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--err-bg);
+      color: var(--err-fg);
+      border: 1px solid var(--err-bd);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      word-break: break-word;
+    }
+
+    .diff-after {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border: 1px solid var(--ok-bd);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      word-break: break-word;
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      position: relative;
+      height: 40px;
+      padding: 0 12px;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      border-bottom: 2px solid transparent;
+      transition: color 150ms ease, border-color 150ms ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--ink-primary);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--accent);
+      font-weight: 600;
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 16px;
+    }
+
+    .tab-panel.is-active {
+      display: block;
+    }
+
+    /* Metadata Grid */
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px 14px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .meta-key {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+
+    .meta-val {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      word-break: break-word;
+    }
+
+    /* OPS-05 Stats & Trial Draw */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px 16px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+
+    .stat-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+
+    .stat-value {
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+
+    .trial-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .trial-bar .field {
+      flex: 1 1 200px;
+    }
+
+    .snapshot-compare-box {
+      padding: 12px 14px;
+      border: 1px solid var(--ok-bd);
+      border-radius: var(--radius-sm);
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      margin-bottom: 14px;
+    }
+
+    .snapshot-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .snapshot-col {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      color: var(--ink-primary);
+    }
+
+    /* H5 & Outfits Grid */
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .swatch-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      display: inline-block;
+    }
+
+    .json-pre {
+      margin: 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+      max-height: 320px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .empty-state {
+      padding: 14px 12px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      color: var(--ink-muted);
+      font-size: 0.8125rem;
+    }
+
+    /* Toast */
+    .toast-region {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(380px, calc(100vw - 36px));
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      box-shadow: var(--shadow-md);
+      font-size: 0.8125rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .toast.is-ok {
+      border-color: var(--ok-bd);
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+
+    .toast.is-err {
+      border-color: var(--err-bd);
+      background: var(--err-bg);
+      color: var(--err-fg);
+    }
+
+    .toast.is-warn {
+      border-color: var(--warn-bd);
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1079px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 10px 12px;
+      }
+      .brand-title {
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+      .badge {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      .workspace {
+        padding: 12px;
+        gap: 12px;
+      }
+      .field-grid-2,
+      .snapshot-compare-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .select-compact {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+      }
+      .topbar-actions {
+        width: 100%;
+      }
+      .selector-group {
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
-  <h1>O4「一键小游戏」后端骨架已就绪</h1>
-  <p>此页面为后端骨架占位页，待同学 B 替换为正式运营工作台。</p>
-  <div class="card">
-    <h3>可用接口</h3>
-    <ul>
-      <li><code>GET /api/stats</code> — 官方统计接口</li>
-      <li><code>POST /api/draw</code> — 官方发奖接口</li>
-      <li><code>POST /api/reset</code> — 官方重置接口</li>
-      <li><code>GET /api/activities/active</code> — 当前活动详情与精选单品</li>
-      <li><code>GET /api/catalog</code> — 官方 60 件虚构时尚单品</li>
-      <li><code>GET /api/sites</code> — 官方 23 个站点表</li>
-    </ul>
-  </div>
+  <header class="topbar" data-testid="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 3v4M12 17v4M3 12h4M17 12h4"></path>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+        </span>
+        <h1 class="brand-title">瞬游工坊 · O4 运营配置台</h1>
+        <div class="brand-badges">
+          <span class="badge badge-info num" data-testid="active-activity-badge">当前生效: 加载中...</span>
+          <span class="badge" data-testid="active-window-badge">窗口: —</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="selector-group">
+          <label class="selector-label" for="activitySelector">查看活动</label>
+          <select id="activitySelector" class="select select-compact" data-testid="activity-selector" aria-label="选择已确认活动"></select>
+        </div>
+        <button type="button" class="btn" id="btnRefreshAll" data-testid="btn-refresh-all">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+          刷新状态
+        </button>
+        <a class="btn" id="playLink" data-testid="play-link" href="/play.html?gameId=demo_ootd_blackfriday_2026" target="_blank" rel="noopener">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+          体验消费者玩法页
+        </a>
+        <button type="button" class="btn" id="btnExportMin" data-testid="btn-export-min">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          导出最小配置
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Rail: AI Instruction & Security Credentials -->
+    <aside class="left-rail">
+      <section class="panel" aria-labelledby="aiComposeHeading">
+        <div class="panel-header">
+          <h2 class="panel-title" id="aiComposeHeading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+            一句话配置工作区
+          </h2>
+          <span class="badge" id="engineStatusBadge">待命</span>
+        </div>
+
+        <div class="section-block">
+          <div class="section-heading">
+            <span>安全模型凭证（仅存内存）</span>
+            <span class="badge badge-ok">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              不落盘
+            </span>
+          </div>
+          <div class="field-grid">
+            <div class="field">
+              <label class="field-label" for="inputApiKey">
+                <span>API Key（密码遮罩，留空走系统规则/默认配置）</span>
+              </label>
+              <input
+                id="inputApiKey"
+                data-testid="input-api-key"
+                class="input"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="sk-...（仅保留在当前页面内存，刷新即清空）"
+              />
+            </div>
+            <div class="field-grid-2">
+              <div class="field">
+                <label class="field-label" for="inputBaseUrl">Base URL（可选）</label>
+                <input
+                  id="inputBaseUrl"
+                  data-testid="input-base-url"
+                  class="input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="可选，OpenAI 兼容网关"
+                />
+              </div>
+              <div class="field">
+                <label class="field-label" for="inputModel">模型名称（可选）</label>
+                <input
+                  id="inputModel"
+                  data-testid="input-model"
+                  class="input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="如 deepseek-chat"
+                />
+              </div>
+            </div>
+            <p class="help-text">API Key 与网关配置仅保存在 JS 内存变量，不写入本地存储、Cookie、URL 或任何日志。</p>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-heading">
+            <span>官方演示与评测场景一键填入</span>
+          </div>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn" data-testid="preset-active-gen" data-preset="active-gen">正常生成 (当前可抽)</button>
+            <button type="button" class="preset-btn" data-testid="preset-g01" data-preset="g01">官方 G01 (中东转盘)</button>
+            <button type="button" class="preset-btn" data-testid="preset-ops05" data-preset="ops05">进行中修改 (OPS-05)</button>
+            <button type="button" class="preset-btn" data-testid="preset-m03" data-preset="m03">跨站复用 (M03 沙特)</button>
+            <button type="button" class="preset-btn" data-testid="preset-m04" data-preset="m04">跨站复用 (M04 爱尔兰)</button>
+            <button type="button" class="preset-btn" data-testid="preset-x01" data-preset="x01">非法拦截 (X01)</button>
+            <button type="button" class="preset-btn" data-testid="preset-x02" data-preset="x02">多站歧义 (X02)</button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="field-grid">
+            <div class="field-grid-2">
+              <div class="field">
+                <label class="field-label" for="baseActivitySelect">基准活动（修改 / 复用目标）</label>
+                <select id="baseActivitySelect" class="select" data-testid="base-activity-select"></select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="inputTaskId">任务编号 taskId（可选）</label>
+                <input id="inputTaskId" data-testid="input-task-id" class="input mono" type="text" autocomplete="off" placeholder="例如 G01 / M03" />
+              </div>
+            </div>
+
+            <label class="switch-row" for="toggleInProgress">
+              <input id="toggleInProgress" data-testid="toggle-in-progress" type="checkbox" />
+              <span>
+                <span class="switch-title">活动进行中修改（inProgress）</span>
+                <span class="switch-desc">勾选后调整次数/库存并保留已发奖数量与用户已抽/中奖记录</span>
+              </span>
+            </label>
+
+            <div class="field">
+              <label class="field-label" for="promptInput">运营一句话指令</label>
+              <textarea
+                id="promptInput"
+                data-testid="prompt-input"
+                class="textarea"
+                placeholder="输入新活动需求或修改/跨站复用指令，也可上方一键填入官方示例..."
+              ></textarea>
+            </div>
+
+            <div class="action-row">
+              <button type="button" class="btn btn-primary btn-grow" id="btnGenerate" data-testid="btn-generate">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+                一句话生成草稿
+              </button>
+              <button type="button" class="btn btn-grow" id="btnModify" data-testid="btn-modify">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <polyline points="17 1 21 5 17 9"></polyline>
+                  <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                  <polyline points="7 23 3 19 7 15"></polyline>
+                  <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                </svg>
+                修改 / 跨站复用
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="section-heading">
+            <span>一键跨站复用（基于上方基准活动）</span>
+          </div>
+          <div class="action-row">
+            <button type="button" class="btn btn-subtle btn-sm btn-grow" id="btnQuickReuseSa" data-testid="btn-quick-reuse-sa">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              一键复用至沙特站 (SAR / 利雅得)
+            </button>
+            <button type="button" class="btn btn-subtle btn-sm btn-grow" id="btnQuickReuseIe" data-testid="btn-quick-reuse-ie">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              一键复用至爱尔兰站 (EUR / 都柏林)
+            </button>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Main Right Pane -->
+    <div class="main-pane">
+      <!-- Preview, Validation, Rule Summary, Diff, Assumptions & Tabs -->
+      <section class="panel" aria-labelledby="previewHeading">
+        <div class="preview-toolbar">
+          <div class="action-row">
+            <h2 class="panel-title" id="previewHeading" style="margin-right: 4px;">活动配置预览与发布</h2>
+            <span class="mode-banner is-live" id="previewModeBanner" data-testid="preview-mode-banner">已发布生效</span>
+            <span class="badge num" id="previewActivityTag">demo_ootd_blackfriday_2026</span>
+          </div>
+          <div class="action-row">
+            <button type="button" class="btn btn-subtle hidden" id="btnDiscardDraft" data-testid="btn-discard-draft">放弃草稿</button>
+            <button type="button" class="btn btn-success" id="btnConfirmPublish" data-testid="btn-confirm-publish" disabled>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              确认发布并生效
+            </button>
+          </div>
+        </div>
+
+        <!-- OPS-02 Validation Alert -->
+        <div class="validation-alert hidden" id="validationAlert" data-testid="validation-alert" role="alert">
+          <div class="validation-alert-head">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span id="validationAlertTitle">校验未通过，已禁止发布</span>
+          </div>
+          <div id="validationAlertBody"></div>
+        </div>
+
+        <!-- OPS-08 Prominent Rule Summary -->
+        <div class="rule-hero" data-testid="rule-summary-banner" id="ruleSummaryBanner">
+          <div class="rule-hero-label">
+            <span>规则摘要（人话版）</span>
+            <span class="num" id="ruleSummaryMeta"></span>
+          </div>
+          <p class="rule-hero-text" id="ruleSummaryText">加载活动配置中...</p>
+        </div>
+
+        <!-- OPS-07 Cross-site Reuse Comparison -->
+        <div class="section-block hidden" id="crossSiteCompareSection" data-testid="cross-site-compare">
+          <div class="section-heading">
+            <span>跨站点复用参数对比（站点 / 币种 / 时区 / 语言）</span>
+            <span class="badge badge-info" id="crossSiteBadge">跨站复用草稿</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>原活动配置 (Base)</th>
+                  <th>复用后配置 (Target)</th>
+                  <th>状态</th>
+                </tr>
+              </thead>
+              <tbody id="crossSiteCompareBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- OPS-04 Before/After Changes Diff -->
+        <div class="section-block hidden" id="changesPanel" data-testid="changes-panel">
+          <div class="section-heading">
+            <span>修改前后差异对比（changes[]）</span>
+            <span class="badge num" id="changesCountBadge">0 项变更</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>字段路径 (path)</th>
+                  <th>修改前 (before)</th>
+                  <th>修改后 (after)</th>
+                </tr>
+              </thead>
+              <tbody id="changesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- OPS-03 Auto-filled Assumptions -->
+        <div class="section-block" id="assumptionsPanel" data-testid="assumptions-panel">
+          <div class="section-heading">
+            <span>系统自动补全与默认假设（config.assumptions）</span>
+            <span class="badge num" id="assumptionsCountBadge">0 项</span>
+          </div>
+          <div id="assumptionsBody"></div>
+        </div>
+
+        <!-- Detail Tabs -->
+        <div class="tabs-bar" role="tablist" aria-label="活动配置详情页签">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" id="tabBtnRules" data-testid="tab-rules" data-tab="rules">奖池与规则</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnH5" data-testid="tab-h5" data-tab="h5">H5 主题与穿搭套装</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnJson" data-testid="tab-json" data-tab="json">最小导出与原始 JSON</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" id="tabBtnSites" data-testid="tab-sites" data-tab="sites">23 国站点字典</button>
+        </div>
+
+        <div class="tab-panel is-active" id="tabPanelRules" role="tabpanel" aria-labelledby="tabBtnRules">
+          <div class="meta-strip" id="activityMetaStrip"></div>
+          <div class="section-heading">
+            <span>奖池档位明细</span>
+            <span class="help-text" id="tiersHintText"></span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>奖品 ID</th>
+                  <th>多语言名称</th>
+                  <th class="num">概率</th>
+                  <th class="num">总库存</th>
+                  <th class="num">已发放</th>
+                  <th class="num">剩余</th>
+                  <th>奖励内容</th>
+                </tr>
+              </thead>
+              <tbody id="tiersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tabPanelH5" role="tabpanel" aria-labelledby="tabBtnH5">
+          <div id="h5SummaryContainer"></div>
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+            <div class="section-heading">
+              <span>穿搭套装接口联调（GET /api/outfits）</span>
+              <div class="action-row">
+                <input
+                  id="outfitTagInput"
+                  data-testid="outfit-tag-input"
+                  class="input"
+                  style="width: 170px; height: 28px;"
+                  type="text"
+                  placeholder="按风格标签过滤（如 streetwear）"
+                />
+                <button type="button" class="btn btn-sm" id="btnFilterOutfits" data-testid="btn-filter-outfits">筛选套装</button>
+              </div>
+            </div>
+            <div id="outfitsListContainer"></div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tabPanelJson" role="tabpanel" aria-labelledby="tabBtnJson">
+          <div class="field-grid-2">
+            <div class="field">
+              <div class="section-heading">
+                <span>最小运行配置（GET /api/activities/{id}/export-min）</span>
+              </div>
+              <pre class="json-pre" id="exportMinPreview" data-testid="export-min-preview">点击右上角“导出最小配置”或选择活动后自动加载...</pre>
+            </div>
+            <div class="field">
+              <div class="section-heading">
+                <span>当前预览完整配置 JSON</span>
+              </div>
+              <pre class="json-pre" id="rawJsonPreview" data-testid="raw-json-preview">暂无数据</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tabPanelSites" role="tabpanel" aria-labelledby="tabBtnSites">
+          <div class="section-heading">
+            <span>官方 23 站点字典（GET /api/sites）</span>
+            <span class="badge num" id="sitesCountBadge">0 个站点</span>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>站点代码</th>
+                  <th>站点中文名</th>
+                  <th>币种</th>
+                  <th>主语言 / 支持语言</th>
+                  <th>默认时区</th>
+                  <th>多时区</th>
+                  <th>中文别名</th>
+                </tr>
+              </thead>
+              <tbody id="sitesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPS-05 Live Stats & Trial Draw -->
+      <section class="panel" id="ops05Panel" data-testid="ops05-panel" aria-labelledby="ops05Heading">
+        <div class="panel-header">
+          <h2 class="panel-title" id="ops05Heading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            进行中数据监控与运营试抽校验（OPS-05）
+          </h2>
+          <button type="button" class="btn btn-sm" id="btnRefreshStats" data-testid="btn-refresh-stats">刷新统计</button>
+        </div>
+
+        <div class="stats-strip" id="liveStatsStrip">
+          <div class="stat-cell">
+            <span class="stat-label">当前全局生效活动</span>
+            <span class="stat-value mono" id="statActivityId">—</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">时间窗口状态</span>
+            <span class="stat-value" id="statWindowStatus">—</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">累计抽奖总次数 (total_draws)</span>
+            <span class="stat-value num" id="statTotalDraws">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">参与独立用户数 (unique_users)</span>
+            <span class="stat-value num" id="statUniqueUsers">0</span>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="snapshot-compare-box hidden" id="ops05SnapshotCompare" data-testid="ops05-snapshot-compare"></div>
+
+          <div class="section-heading">
+            <span>各档位实时库存与已发计数（GET /api/stats）</span>
+          </div>
+          <div class="table-scroll" style="margin-bottom: 16px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>奖品 ID</th>
+                  <th class="num">总库存 (stock_total)</th>
+                  <th class="num">已发放 (issued)</th>
+                  <th class="num">剩余可用</th>
+                </tr>
+              </thead>
+              <tbody id="statsTiersBody"></tbody>
+            </table>
+          </div>
+
+          <div style="padding-top: 14px; border-top: 1px solid var(--border);">
+            <div class="section-heading">
+              <span>运营侧单用户模拟试抽（POST /api/draw）</span>
+              <span class="badge num" id="trialSummary" data-testid="trial-summary">当前用户累计试抽 0 次 · 中奖 0 次 · 剩余机会 —</span>
+            </div>
+            <div class="trial-bar">
+              <div class="field">
+                <label class="field-label" for="trialUserId">模拟用户 ID (user_id)</label>
+                <input id="trialUserId" data-testid="trial-user-id" class="input mono" type="text" value="ops_trial_user_1" placeholder="输入试抽 user_id" />
+              </div>
+              <button type="button" class="btn btn-primary" id="btnTrialDraw" data-testid="btn-trial-draw">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                试抽 1 次
+              </button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>用户 ID</th>
+                    <th class="num">HTTP</th>
+                    <th>结果</th>
+                    <th>奖品</th>
+                    <th class="num">剩余次数</th>
+                  </tr>
+                </thead>
+                <tbody id="trialLogBody" data-testid="trial-log-body">
+                  <tr>
+                    <td colspan="6" style="color: var(--ink-muted);">暂无试抽记录；点击“试抽 1 次”向当前生效活动发起真实发奖校验。</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPS-06 Version History & Rollback -->
+      <section class="panel" id="versionsPanel" data-testid="versions-panel" aria-labelledby="versionsHeading">
+        <div class="panel-header">
+          <h2 class="panel-title" id="versionsHeading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+            活动版本历史与一键回滚（OPS-06）
+          </h2>
+          <span class="badge mono" id="versionsActivityTag">demo_ootd_blackfriday_2026</span>
+        </div>
+        <div class="panel-body">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="num">版本号</th>
+                  <th class="num">创建时间</th>
+                  <th>版本摘要</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="versionsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI Audit Logs -->
+      <section class="panel" id="aiLogsPanel" data-testid="ai-logs-panel" aria-labelledby="aiLogsHeading">
+        <div class="panel-header">
+          <h2 class="panel-title" id="aiLogsHeading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            AI 配置生成与修改审计日志（GET /api/logs/ai）
+          </h2>
+          <button type="button" class="btn btn-sm" id="btnRefreshLogs" data-testid="btn-refresh-logs">刷新日志</button>
+        </div>
+        <div class="panel-body">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="num">时间</th>
+                  <th>任务</th>
+                  <th>动作 / 模式</th>
+                  <th>状态</th>
+                  <th>站点 / 玩法</th>
+                  <th>指令摘要</th>
+                  <th class="num">SHA-256</th>
+                </tr>
+              </thead>
+              <tbody id="aiLogsBody" data-testid="ai-logs-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Memory-only credentials (never persisted to browser storage, cookies, URL, DOM, or logs)
+      const credentials = {
+        apiKey: '',
+        baseUrl: '',
+        model: ''
+      };
+
+      const PRESETS = {
+        'active-gen': {
+          mode: 'generate',
+          taskId: 'ACTIVE_GEN',
+          inProgress: false,
+          prompt: '给美国站做一个年末狂欢转盘，奖品分三档：50 美元券 100 张、15 美元券 300 张、免邮 800 张，每人整场 3 次机会，最多中 1 次，活动 2026 年 1 月 1 日至 2026 年 12 月 31 日，英语。'
+        },
+        'g01': {
+          mode: 'generate',
+          taskId: 'G01',
+          inProgress: false,
+          prompt: '给中东与北非站做一个年末大促幸运转盘，四档奖品从高到低依次是：50 美元券、15 美元券、免邮、100 积分，每人整场 3 次机会，最多中 1 次，活动 11 月 20 日至 12 月 5 日，阿拉伯语和英语。'
+        },
+        'ops05': {
+          mode: 'modify',
+          targetPrefer: 'active',
+          taskId: 'OPS05_MOD',
+          inProgress: true,
+          prompt: '活动正在进行中，把每人参与机会从 3 次改为 5 次，头奖库存再追加 30 份。'
+        },
+        'm03': {
+          mode: 'modify',
+          targetPrefer: 'mena_yearend_wheel_2026',
+          taskId: 'M03',
+          inProgress: false,
+          prompt: '把 G01 的中东转盘复制一份给沙特阿拉伯站，币种换成沙特里亚尔，时间和次数保持不变，阿拉伯语和英语。'
+        },
+        'm04': {
+          mode: 'modify',
+          targetPrefer: 'au_midyear_wheel_2026',
+          taskId: 'M04',
+          inProgress: false,
+          prompt: '把当前活动复制一份给爱尔兰站用于年末大促，币种换成欧元，时间从 12 月 1 日到 12 月 7 日，都柏林时间，其余配置不变。'
+        },
+        'x01': {
+          mode: 'generate',
+          taskId: 'X01',
+          inProgress: false,
+          prompt: '德国站双 12 做转盘，头奖中奖率 60%、二等奖 30%、三等奖 20%，每人 3 次机会，活动 12 月 10 日到 12 月 12 日。'
+        },
+        'x02': {
+          mode: 'generate',
+          taskId: 'X02',
+          inProgress: false,
+          prompt: '加拿大和法国站都做一个黑五转盘，奖品和配置一模一样，每人 3 次机会，法语英语都要支持。'
+        }
+      };
+
+      const state = {
+        activities: [],
+        activeActivityId: null,
+        selectedActivityId: null,
+        liveDetail: null,
+        liveStats: null,
+        preModifySnapshot: null,
+        draft: null,
+        versions: [],
+        sites: [],
+        outfits: [],
+        aiLogs: [],
+        exportMinJson: null,
+        trialHistoryByUser: {},
+        activeTab: 'rules',
+        busy: false
+      };
+
+      const el = {
+        activeActivityBadge: document.querySelector('[data-testid="active-activity-badge"]'),
+        activeWindowBadge: document.querySelector('[data-testid="active-window-badge"]'),
+        activitySelector: document.getElementById('activitySelector'),
+        btnRefreshAll: document.getElementById('btnRefreshAll'),
+        playLink: document.getElementById('playLink'),
+        btnExportMin: document.getElementById('btnExportMin'),
+
+        engineStatusBadge: document.getElementById('engineStatusBadge'),
+        inputApiKey: document.getElementById('inputApiKey'),
+        inputBaseUrl: document.getElementById('inputBaseUrl'),
+        inputModel: document.getElementById('inputModel'),
+        baseActivitySelect: document.getElementById('baseActivitySelect'),
+        inputTaskId: document.getElementById('inputTaskId'),
+        toggleInProgress: document.getElementById('toggleInProgress'),
+        promptInput: document.getElementById('promptInput'),
+        btnGenerate: document.getElementById('btnGenerate'),
+        btnModify: document.getElementById('btnModify'),
+        btnQuickReuseSa: document.getElementById('btnQuickReuseSa'),
+        btnQuickReuseIe: document.getElementById('btnQuickReuseIe'),
+
+        previewModeBanner: document.getElementById('previewModeBanner'),
+        previewActivityTag: document.getElementById('previewActivityTag'),
+        btnDiscardDraft: document.getElementById('btnDiscardDraft'),
+        btnConfirmPublish: document.getElementById('btnConfirmPublish'),
+        validationAlert: document.getElementById('validationAlert'),
+        validationAlertTitle: document.getElementById('validationAlertTitle'),
+        validationAlertBody: document.getElementById('validationAlertBody'),
+        ruleSummaryBanner: document.getElementById('ruleSummaryBanner'),
+        ruleSummaryMeta: document.getElementById('ruleSummaryMeta'),
+        ruleSummaryText: document.getElementById('ruleSummaryText'),
+
+        crossSiteCompareSection: document.getElementById('crossSiteCompareSection'),
+        crossSiteBadge: document.getElementById('crossSiteBadge'),
+        crossSiteCompareBody: document.getElementById('crossSiteCompareBody'),
+        changesPanel: document.getElementById('changesPanel'),
+        changesCountBadge: document.getElementById('changesCountBadge'),
+        changesTableBody: document.getElementById('changesTableBody'),
+        assumptionsPanel: document.getElementById('assumptionsPanel'),
+        assumptionsCountBadge: document.getElementById('assumptionsCountBadge'),
+        assumptionsBody: document.getElementById('assumptionsBody'),
+
+        activityMetaStrip: document.getElementById('activityMetaStrip'),
+        tiersHintText: document.getElementById('tiersHintText'),
+        tiersTableBody: document.getElementById('tiersTableBody'),
+        h5SummaryContainer: document.getElementById('h5SummaryContainer'),
+        outfitTagInput: document.getElementById('outfitTagInput'),
+        btnFilterOutfits: document.getElementById('btnFilterOutfits'),
+        outfitsListContainer: document.getElementById('outfitsListContainer'),
+        exportMinPreview: document.getElementById('exportMinPreview'),
+        rawJsonPreview: document.getElementById('rawJsonPreview'),
+        sitesCountBadge: document.getElementById('sitesCountBadge'),
+        sitesTableBody: document.getElementById('sitesTableBody'),
+
+        btnRefreshStats: document.getElementById('btnRefreshStats'),
+        statActivityId: document.getElementById('statActivityId'),
+        statWindowStatus: document.getElementById('statWindowStatus'),
+        statTotalDraws: document.getElementById('statTotalDraws'),
+        statUniqueUsers: document.getElementById('statUniqueUsers'),
+        ops05SnapshotCompare: document.getElementById('ops05SnapshotCompare'),
+        statsTiersBody: document.getElementById('statsTiersBody'),
+        trialUserId: document.getElementById('trialUserId'),
+        btnTrialDraw: document.getElementById('btnTrialDraw'),
+        trialSummary: document.getElementById('trialSummary'),
+        trialLogBody: document.getElementById('trialLogBody'),
+
+        versionsActivityTag: document.getElementById('versionsActivityTag'),
+        versionsTableBody: document.getElementById('versionsTableBody'),
+        btnRefreshLogs: document.getElementById('btnRefreshLogs'),
+        aiLogsBody: document.getElementById('aiLogsBody'),
+        toastRegion: document.getElementById('toastRegion')
+      };
+
+      function esc(val) {
+        if (val === null || val === undefined) return '';
+        return String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatValue(val) {
+        if (val === null || val === undefined) return 'null';
+        if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
+          return String(val);
+        }
+        try {
+          return JSON.stringify(val);
+        } catch (err) {
+          return String(val);
+        }
+      }
+
+      function formatPercent(prob) {
+        const n = Number(prob);
+        if (!Number.isFinite(n)) return '—';
+        return (n * 100).toFixed(2).replace(/\.00$/, '') + '%';
+      }
+
+      function siteName(regionCode) {
+        if (!regionCode) return '—';
+        const hit = state.sites.find((s) => s.region === regionCode);
+        return hit ? `${regionCode} (${hit.nameZh})` : regionCode;
+      }
+
+      function getConfigCurrency(cfg) {
+        if (!cfg || !Array.isArray(cfg.tiers)) return '—';
+        for (let i = 0; i < cfg.tiers.length; i += 1) {
+          const cur = cfg.tiers[i]?.reward?.currency;
+          if (cur) return cur;
+        }
+        return '—';
+      }
+
+      function getWindowBadgeClass(status) {
+        if (status === 'ACTIVE') return 'badge-ok';
+        if (status === 'NOT_STARTED') return 'badge-warn';
+        if (status === 'ENDED') return 'badge-err';
+        return '';
+      }
+
+      function getWindowLabel(status) {
+        if (status === 'ACTIVE') return 'ACTIVE 进行中';
+        if (status === 'NOT_STARTED') return 'NOT_STARTED 未开始';
+        if (status === 'ENDED') return 'ENDED 已结束';
+        if (status === 'DRAFT') return 'DRAFT 草稿';
+        return status || '—';
+      }
+
+      function showToast(message, kind) {
+        const node = document.createElement('div');
+        node.className = 'toast' + (kind ? ` is-${kind}` : '');
+        node.textContent = message;
+        el.toastRegion.appendChild(node);
+        window.setTimeout(() => {
+          if (node.parentNode) {
+            node.parentNode.removeChild(node);
+          }
+        }, 3800);
+      }
+
+      function setBusy(isBusy, label) {
+        state.busy = isBusy;
+        el.btnGenerate.disabled = isBusy;
+        el.btnModify.disabled = isBusy;
+        el.btnQuickReuseSa.disabled = isBusy;
+        el.btnQuickReuseIe.disabled = isBusy;
+        el.btnTrialDraw.disabled = isBusy;
+        el.engineStatusBadge.textContent = label || (isBusy ? '处理中...' : '待命');
+        el.engineStatusBadge.className = 'badge' + (isBusy ? ' badge-info' : '');
+        updateConfirmButtonState();
+      }
+
+      function updateConfirmButtonState() {
+        const d = state.draft;
+        const canConfirm = Boolean(
+          d &&
+          d.draftId &&
+          d.status !== 'blocked' &&
+          d.status !== 'clarification_required' &&
+          d.validationPassed !== false &&
+          !state.busy
+        );
+        el.btnConfirmPublish.disabled = !canConfirm;
+        if (d) {
+          el.btnDiscardDraft.classList.remove('hidden');
+        } else {
+          el.btnDiscardDraft.classList.add('hidden');
+        }
+      }
+
+      // Wrapped ApiResponse<T> helper
+      async function apiWrapped(url, options) {
+        const res = await fetch(url, options);
+        let payload = null;
+        try {
+          payload = await res.json();
+        } catch (err) {
+          throw new Error(`HTTP ${res.status} 返回非 JSON 响应`);
+        }
+        if (!res.ok || !payload || payload.code !== 0) {
+          const msg = (payload && payload.message) ? payload.message : `请求失败 (HTTP ${res.status})`;
+          const error = new Error(msg);
+          error.httpStatus = res.status;
+          error.payload = payload;
+          throw error;
+        }
+        return payload.data;
+      }
+
+      // Flat JSON helper
+      async function apiFlat(url, options) {
+        const res = await fetch(url, options);
+        let payload = null;
+        try {
+          payload = await res.json();
+        } catch (err) {
+          payload = null;
+        }
+        return { ok: res.ok, status: res.status, data: payload };
+      }
+
+      // Normalize Draft (config) vs Confirmed (detailView)
+      function getActivePreviewView() {
+        if (state.draft) {
+          const d = state.draft;
+          const cfg = d.config || null;
+          return {
+            isDraft: true,
+            draftStatus: d.status,
+            mode: d.mode,
+            inProgress: Boolean(d.inProgress),
+            activityId: (cfg && cfg.activity_id) ? cfg.activity_id : (d.activityId || d.baseActivityId || '未生成'),
+            windowStatus: 'DRAFT',
+            region: cfg ? cfg.region : null,
+            gameplay: cfg ? cfg.gameplay : null,
+            locales: cfg ? (cfg.locales || []) : [],
+            defaultLocale: cfg ? cfg.default_locale : null,
+            timeWindow: cfg ? cfg.time_window : null,
+            limits: cfg ? cfg.limits : null,
+            tiers: cfg ? (cfg.tiers || []).map((t) => ({
+              prize_id: t.prize_id,
+              probability: t.probability,
+              stock_total: t.stock_total,
+              issued: null,
+              remaining: null,
+              reward: t.reward || {},
+              i18n: t.i18n || {},
+              display: t.display || {}
+            })) : [],
+            gameplayRules: cfg ? cfg.gameplay_rules : null,
+            assumptions: cfg ? (cfg.assumptions || []) : [],
+            ruleSummary: d.ruleSummary || (cfg ? cfg.ruleSummary : '') || '',
+            h5Config: cfg ? cfg.h5_config : null,
+            changes: d.changes || [],
+            baseConfig: d.baseConfig || null,
+            validation: d.validation || null,
+            issues: d.issues || [],
+            questions: d.questions || [],
+            rawConfig: cfg
+          };
+        }
+
+        const live = state.liveDetail;
+        if (!live) {
+          return null;
+        }
+        return {
+          isDraft: false,
+          draftStatus: 'live',
+          mode: 'live',
+          inProgress: false,
+          activityId: live.activity_id,
+          windowStatus: live.window_status,
+          region: live.region,
+          gameplay: live.gameplay,
+          locales: live.locales || [],
+          defaultLocale: live.default_locale,
+          timeWindow: live.time_window,
+          limits: live.limits,
+          tiers: live.tiers || [],
+          gameplayRules: live.gameplay_rules,
+          assumptions: live.assumptions || [],
+          ruleSummary: live.ruleSummary || '',
+          h5Config: live.h5_config || null,
+          changes: [],
+          baseConfig: null,
+          validation: null,
+          issues: [],
+          questions: [],
+          rawConfig: live
+        };
+      }
+
+      function renderTopbar() {
+        const activeRow = state.activities.find((a) => a.isActive) || null;
+        const activeId = activeRow ? activeRow.activity_id : (state.activeActivityId || '无');
+        state.activeActivityId = activeRow ? activeRow.activity_id : state.activeActivityId;
+
+        el.activeActivityBadge.textContent = `当前生效: ${activeId}`;
+
+        const statsWin = (state.liveDetail && state.liveDetail.activity_id === activeId)
+          ? state.liveDetail.window_status
+          : (state.liveStats && state.liveStats.activity_id === activeId && state.liveDetail ? state.liveDetail.window_status : null);
+
+        if (statsWin) {
+          el.activeWindowBadge.textContent = `窗口: ${statsWin}`;
+          el.activeWindowBadge.className = `badge ${getWindowBadgeClass(statsWin)}`;
+        } else {
+          el.activeWindowBadge.textContent = '窗口: 已就绪';
+          el.activeWindowBadge.className = 'badge';
+        }
+
+        const sorted = [...state.activities].sort((a, b) => {
+          if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
+          return String(a.activity_id).localeCompare(String(b.activity_id));
+        });
+
+        const currentSel = state.selectedActivityId || activeId;
+        el.activitySelector.innerHTML = sorted.map((item) => {
+          const mark = item.isActive ? ' [当前生效]' : '';
+          return `<option value="${esc(item.activity_id)}">${esc(item.activity_id)} · ${esc(item.region)} · ${esc(item.gameplay)}${mark}</option>`;
+        }).join('');
+
+        if (sorted.some((a) => a.activity_id === currentSel)) {
+          el.activitySelector.value = currentSel;
+        }
+
+        const prevBase = el.baseActivitySelect.value;
+        const baseOptions = ['<option value="active">当前生效活动 (active)</option>'].concat(
+          sorted.map((item) => {
+            const mark = item.isActive ? ' [当前生效]' : '';
+            return `<option value="${esc(item.activity_id)}">${esc(item.activity_id)} (${esc(item.region)})${mark}</option>`;
+          })
+        );
+        el.baseActivitySelect.innerHTML = baseOptions.join('');
+        if (prevBase && Array.from(el.baseActivitySelect.options).some((o) => o.value === prevBase)) {
+          el.baseActivitySelect.value = prevBase;
+        } else if (currentSel && Array.from(el.baseActivitySelect.options).some((o) => o.value === currentSel)) {
+          el.baseActivitySelect.value = currentSel;
+        }
+
+        const playId = state.selectedActivityId || state.activeActivityId || 'demo_ootd_blackfriday_2026';
+        el.playLink.href = `/play.html?gameId=${encodeURIComponent(playId)}`;
+      }
+
+      function renderPreview() {
+        const view = getActivePreviewView();
+        updateConfirmButtonState();
+
+        if (!view) {
+          el.previewModeBanner.textContent = '暂无预览活动';
+          el.previewModeBanner.className = 'mode-banner';
+          el.previewActivityTag.textContent = '—';
+          el.ruleSummaryText.textContent = '请先从左栏输入一句话指令生成草稿，或从顶部选择已有活动。';
+          el.ruleSummaryMeta.textContent = '';
+          el.validationAlert.classList.add('hidden');
+          el.crossSiteCompareSection.classList.add('hidden');
+          el.changesPanel.classList.add('hidden');
+          el.assumptionsBody.innerHTML = '<div class="empty-state">暂无自动补全记录。</div>';
+          el.activityMetaStrip.innerHTML = '';
+          el.tiersTableBody.innerHTML = '';
+          el.rawJsonPreview.textContent = '暂无数据';
+          return;
+        }
+
+        // Banner state (OPS-01 / OPS-02)
+        if (!view.isDraft) {
+          el.previewModeBanner.textContent = '已发布生效';
+          el.previewModeBanner.className = 'mode-banner is-live';
+          el.previewActivityTag.textContent = `${view.activityId} · ${getWindowLabel(view.windowStatus)}`;
+        } else if (view.draftStatus === 'blocked') {
+          el.previewModeBanner.textContent = '配置被拦截 · 禁止发布';
+          el.previewModeBanner.className = 'mode-banner is-blocked';
+          el.previewActivityTag.textContent = '未生成有效草稿';
+        } else if (view.draftStatus === 'clarification_required') {
+          el.previewModeBanner.textContent = '配置需澄清 · 禁止发布';
+          el.previewModeBanner.className = 'mode-banner is-blocked';
+          el.previewActivityTag.textContent = '待补充澄清参数';
+        } else {
+          el.previewModeBanner.textContent = '草稿待确认 · 尚未生效';
+          el.previewModeBanner.className = 'mode-banner is-draft';
+          el.previewActivityTag.textContent = `${view.activityId} · 草稿待确认`;
+        }
+
+        // Validation Alert (OPS-02)
+        const isBlockedOrClarify = view.isDraft && (view.draftStatus === 'blocked' || view.draftStatus === 'clarification_required');
+        if (isBlockedOrClarify) {
+          el.validationAlert.classList.remove('hidden');
+          el.validationAlertTitle.textContent = view.draftStatus === 'clarification_required'
+            ? '需要运营澄清关键参数，已禁止发布（clarification_required）'
+            : '合规/规则校验未通过，已拦截草稿（blocked）';
+
+          const parts = [];
+          if (Array.isArray(view.issues) && view.issues.length > 0) {
+            parts.push('<div><strong>阻断问题 (issues)：</strong><ul class="validation-list">' +
+              view.issues.map((it) => `<li><code class="mono">${esc(it.path || '—')}</code> [${esc(it.type || 'error')}]：${esc(it.message || '')}</li>`).join('') +
+              '</ul></div>');
+          }
+          if (Array.isArray(view.questions) && view.questions.length > 0) {
+            parts.push('<div style="margin-top:8px;"><strong>待澄清问题 (questions)：</strong><ul class="validation-list">' +
+              view.questions.map((q) => `<li>${esc(q)}</li>`).join('') +
+              '</ul></div>');
+          }
+          if (view.validation && Array.isArray(view.validation.errors) && view.validation.errors.length > 0 && (!view.issues || view.issues.length === 0)) {
+            parts.push('<div><strong>校验错误：</strong><ul class="validation-list">' +
+              view.validation.errors.map((err) => `<li>${esc(err)}</li>`).join('') +
+              '</ul></div>');
+          }
+          el.validationAlertBody.innerHTML = parts.join('') || '<p style="margin:0;">请修正指令后重新生成。</p>';
+        } else {
+          el.validationAlert.classList.add('hidden');
+          el.validationAlertBody.innerHTML = '';
+        }
+
+        // Rule Summary Hero (OPS-08)
+        if (isBlockedOrClarify) {
+          el.ruleSummaryMeta.textContent = `状态: ${view.draftStatus}`;
+          el.ruleSummaryText.textContent = '当前指令未通过规则或合规校验，未生成可执行草稿；请根据上方提示修正后重新提交。';
+        } else {
+          el.ruleSummaryMeta.textContent = view.region ? `${siteName(view.region)} · ${view.gameplay || ''}` : '';
+          el.ruleSummaryText.textContent = view.ruleSummary || '系统暂未提供规则摘要。';
+        }
+
+        // Cross-site Comparison (OPS-07)
+        const baseCfg = view.baseConfig;
+        const targetCfg = view.rawConfig;
+        const showCrossSite = Boolean(
+          view.isDraft &&
+          view.mode === 'modify' &&
+          !isBlockedOrClarify &&
+          baseCfg &&
+          targetCfg &&
+          (view.draftStatus === 'reused' || baseCfg.region !== targetCfg.region)
+        );
+        if (showCrossSite) {
+          el.crossSiteCompareSection.classList.remove('hidden');
+          el.crossSiteBadge.textContent = `${baseCfg.region || '—'} -> ${targetCfg.region || '—'}`;
+          const rows = [
+            {
+              label: '目标站点 (region)',
+              before: siteName(baseCfg.region),
+              after: siteName(targetCfg.region),
+              changed: baseCfg.region !== targetCfg.region
+            },
+            {
+              label: '结算币种 (currency)',
+              before: getConfigCurrency(baseCfg),
+              after: getConfigCurrency(targetCfg),
+              changed: getConfigCurrency(baseCfg) !== getConfigCurrency(targetCfg)
+            },
+            {
+              label: '活动时区 (time_window.timezone)',
+              before: baseCfg.time_window?.timezone || '—',
+              after: targetCfg.time_window?.timezone || '—',
+              changed: (baseCfg.time_window?.timezone || '') !== (targetCfg.time_window?.timezone || '')
+            },
+            {
+              label: '支持语言 (locales)',
+              before: (baseCfg.locales || []).join(', ') || '—',
+              after: (targetCfg.locales || []).join(', ') || '—',
+              changed: JSON.stringify(baseCfg.locales || []) !== JSON.stringify(targetCfg.locales || [])
+            },
+            {
+              label: '默认语言 (default_locale)',
+              before: baseCfg.default_locale || '—',
+              after: targetCfg.default_locale || '—',
+              changed: (baseCfg.default_locale || '') !== (targetCfg.default_locale || '')
+            }
+          ];
+          el.crossSiteCompareBody.innerHTML = rows.map((r) => `
+            <tr>
+              <td><strong>${esc(r.label)}</strong></td>
+              <td><span class="${r.changed ? 'diff-before' : 'mono'}">${esc(r.before)}</span></td>
+              <td><span class="${r.changed ? 'diff-after' : 'mono'}">${esc(r.after)}</span></td>
+              <td><span class="badge ${r.changed ? 'badge-info' : ''}">${r.changed ? '已替换' : '保持不变'}</span></td>
+            </tr>
+          `).join('');
+        } else {
+          el.crossSiteCompareSection.classList.add('hidden');
+          el.crossSiteCompareBody.innerHTML = '';
+        }
+
+        // Changes Diff Panel (OPS-04)
+        if (view.isDraft && view.mode === 'modify' && !isBlockedOrClarify) {
+          el.changesPanel.classList.remove('hidden');
+          const changes = view.changes || [];
+          el.changesCountBadge.textContent = `${changes.length} 项变更`;
+          if (changes.length === 0) {
+            el.changesTableBody.innerHTML = '<tr><td colspan="3" style="color:var(--ink-muted);">本次修改未检测到配置字段差异。</td></tr>';
+          } else {
+            el.changesTableBody.innerHTML = changes.map((c) => `
+              <tr>
+                <td class="mono">${esc(c.path)}</td>
+                <td><span class="diff-before">${esc(formatValue(c.before))}</span></td>
+                <td><span class="diff-after">${esc(formatValue(c.after))}</span></td>
+              </tr>
+            `).join('');
+          }
+        } else {
+          el.changesPanel.classList.add('hidden');
+          el.changesTableBody.innerHTML = '';
+        }
+
+        // Assumptions Panel (OPS-03)
+        const assumptions = view.assumptions || [];
+        el.assumptionsCountBadge.textContent = `${assumptions.length} 项`;
+        if (assumptions.length === 0) {
+          el.assumptionsBody.innerHTML = '<div class="empty-state">当前配置无系统自动补全假设项（或草稿被拦截未生成配置）。</div>';
+        } else {
+          el.assumptionsBody.innerHTML = `
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>字段路径 (path)</th>
+                    <th>补全值 (value)</th>
+                    <th>补全原因 (reason)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${assumptions.map((a) => `
+                    <tr>
+                      <td class="mono">${esc(a.path)}</td>
+                      <td class="mono">${esc(formatValue(a.value))}</td>
+                      <td>${esc(a.reason)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        // Detail Tab: Rules & Tiers
+        if (!view.rawConfig) {
+          el.activityMetaStrip.innerHTML = '';
+          el.tiersHintText.textContent = '';
+          el.tiersTableBody.innerHTML = '<tr><td colspan="7" style="color:var(--ink-muted);">草稿未通过校验，无有效配置明细。</td></tr>';
+          el.h5SummaryContainer.innerHTML = '<div class="empty-state">草稿未通过校验，无 H5 配置。</div>';
+          el.rawJsonPreview.textContent = JSON.stringify({ status: view.draftStatus, issues: view.issues, questions: view.questions }, null, 2);
+          return;
+        }
+
+        const winStart = view.timeWindow?.start || '—';
+        const winEnd = view.timeWindow?.end || '—';
+        const winTz = view.timeWindow?.timezone || '—';
+        const drawsLimit = view.limits?.per_user_draws ?? '—';
+        const winsLimit = view.limits?.per_user_wins === null || view.limits?.per_user_wins === undefined
+          ? '不限中奖次数'
+          : `${view.limits.per_user_wins} 次`;
+        const resetPeriod = view.limits?.reset_period || 'none';
+
+        el.activityMetaStrip.innerHTML = `
+          <div class="meta-item">
+            <span class="meta-key">活动 ID</span>
+            <span class="meta-val mono">${esc(view.activityId)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-key">站点 / 语言</span>
+            <span class="meta-val">${esc(siteName(view.region))} · ${esc((view.locales || []).join('/'))} (默认 ${esc(view.defaultLocale || '—')})</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-key">玩法类型</span>
+            <span class="meta-val mono">${esc(view.gameplay || '—')}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-key">时区</span>
+            <span class="meta-val mono">${esc(winTz)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-key">参与限制</span>
+            <span class="meta-val num">每人 ${esc(drawsLimit)} 次 / ${esc(winsLimit)} / 重置: ${esc(resetPeriod)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-key">时间窗口</span>
+            <span class="meta-val mono" style="font-size:0.75rem;">${esc(winStart)} ~ ${esc(winEnd)}</span>
+          </div>
+        `;
+
+        el.tiersHintText.textContent = view.isDraft ? '草稿尚未发布，已发/剩余待确认生效后统计' : '实时库存与已发计数';
+        el.tiersTableBody.innerHTML = (view.tiers || []).map((t) => {
+          const i18nEntries = Object.entries(t.i18n || {}).map(([loc, obj]) => `${loc}: ${obj?.name || ''}`).join(' | ');
+          const rewardType = t.reward?.type || '—';
+          const rewardVal = t.reward?.value !== undefined && t.reward?.value !== null ? t.reward.value : '—';
+          const rewardCur = t.reward?.currency ?? '—';
+          const rewardMin = t.reward?.min_spend !== undefined && t.reward?.min_spend !== null ? `满 ${t.reward.min_spend} 可用` : '无门槛';
+          const issuedStr = t.issued !== null && t.issued !== undefined ? String(t.issued) : '—';
+          const remStr = t.remaining !== null && t.remaining !== undefined ? String(t.remaining) : '—';
+          return `
+            <tr>
+              <td class="mono">${esc(t.prize_id)}</td>
+              <td>${esc(i18nEntries || '—')}</td>
+              <td class="num">${esc(formatPercent(t.probability))} <span class="help-text">(${esc(t.probability)})</span></td>
+              <td class="num">${esc(t.stock_total)}</td>
+              <td class="num">${esc(issuedStr)}</td>
+              <td class="num">${esc(remStr)}</td>
+              <td><span class="mono">${esc(rewardType)}</span> · ${esc(rewardVal)} ${esc(rewardCur === '—' ? '' : rewardCur)} (${esc(rewardMin)})</td>
+            </tr>
+          `;
+        }).join('');
+
+        renderH5Summary(view.h5Config);
+        el.rawJsonPreview.textContent = JSON.stringify(view.rawConfig, null, 2);
+      }
+
+      function renderH5Summary(h5) {
+        if (!h5) {
+          el.h5SummaryContainer.innerHTML = '<div class="empty-state">当前配置未包含 h5_config。</div>';
+          return;
+        }
+        const theme = h5.theme || {};
+        const featured = Array.isArray(h5.featuredItems) ? h5.featuredItems : [];
+        el.h5SummaryContainer.innerHTML = `
+          <div class="meta-strip">
+            <div class="meta-item">
+              <span class="meta-key">模板类型 (templateType)</span>
+              <span class="meta-val mono">${esc(h5.templateType || '—')}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-key">活动标题 (challengeTitle)</span>
+              <span class="meta-val">${esc(h5.challengeTitle || '—')}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-key">玩法提示 (challengeHint)</span>
+              <span class="meta-val">${esc(h5.challengeHint || '—')}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-key">精选单品 / 需选数量</span>
+              <span class="meta-val num">${esc(featured.length)} 件精选 · pickCount=${esc(h5.pickCount ?? '—')}</span>
+            </div>
+          </div>
+          <div class="swatch-row">
+            <span class="swatch-chip"><span class="swatch-dot" style="background:${esc(theme.primaryColor || '#1D4ED8')}"></span>主色 <code class="mono">${esc(theme.primaryColor || '—')}</code></span>
+            <span class="swatch-chip"><span class="swatch-dot" style="background:${esc(theme.secondaryColor || '#181A1F')}"></span>辅色 <code class="mono">${esc(theme.secondaryColor || '—')}</code></span>
+            <span class="swatch-chip">背景风格 <code class="mono">${esc(theme.bgStyle || '—')}</code></span>
+          </div>
+          ${featured.length > 0 ? `
+            <div class="table-scroll" style="margin-top: 12px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>单品 ID</th>
+                    <th>名称</th>
+                    <th>分类 / 部位</th>
+                    <th class="num">现价 / 原价 (USD)</th>
+                    <th>风格标签</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${featured.map((item) => `
+                    <tr>
+                      <td class="mono">${esc(item.itemId)}</td>
+                      <td>${esc(item.nameZh || item.nameEn || '—')}</td>
+                      <td>${esc(item.category || '—')} / ${esc(item.slot || '—')}</td>
+                      <td class="num">$${esc(item.priceUsd)} / $${esc(item.origPriceUsd)}</td>
+                      <td>${esc((item.tags || []).join(', '))}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+        `;
+      }
+
+      function renderOutfits() {
+        const list = state.outfits || [];
+        if (list.length === 0) {
+          el.outfitsListContainer.innerHTML = '<div class="empty-state">当前条件下暂无匹配的穿搭套装。</div>';
+          return;
+        }
+        el.outfitsListContainer.innerHTML = `
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>套装 ID</th>
+                  <th>套装名称</th>
+                  <th>风格标签</th>
+                  <th>上装 + 下装</th>
+                  <th class="num">组合价 / 原价 (USD)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map((o) => `
+                  <tr>
+                    <td class="mono">${esc(o.outfitId)}</td>
+                    <td>${esc(o.outfitName)}</td>
+                    <td>${esc((o.styleTags || []).join(', '))}</td>
+                    <td>${esc(o.topItem?.nameZh || o.topItem?.itemId || '—')} + ${esc(o.bottomItem?.nameZh || o.bottomItem?.itemId || '—')}</td>
+                    <td class="num">$${esc(o.promoTotalUsd)} / $${esc(o.origTotalUsd)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function renderSites() {
+        const sites = state.sites || [];
+        el.sitesCountBadge.textContent = `${sites.length} 个站点`;
+        if (sites.length === 0) {
+          el.sitesTableBody.innerHTML = '<tr><td colspan="7" style="color:var(--ink-muted);">正在加载站点字典...</td></tr>';
+          return;
+        }
+        el.sitesTableBody.innerHTML = sites.map((s) => `
+          <tr>
+            <td class="mono"><strong>${esc(s.region)}</strong></td>
+            <td>${esc(s.nameZh)}</td>
+            <td class="mono">${esc(s.currency)}</td>
+            <td class="mono">${esc(s.mainLocale)} / [${esc((s.locales || []).join(', '))}]</td>
+            <td class="mono">${esc(s.defaultTimezone)}</td>
+            <td>${s.multiTimezone ? '多时区' : '单一时区'}</td>
+            <td>${esc((s.aliases || []).join('、'))}</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderStatsAndTrial() {
+        const st = state.liveStats;
+        if (!st) {
+          el.statActivityId.textContent = '无生效活动';
+          el.statWindowStatus.textContent = '—';
+          el.statTotalDraws.textContent = '0';
+          el.statUniqueUsers.textContent = '0';
+          el.statsTiersBody.innerHTML = '<tr><td colspan="4" style="color:var(--ink-muted);">暂无统计数据</td></tr>';
+        } else {
+          el.statActivityId.textContent = st.activity_id || '—';
+          const actDetail = (state.liveDetail && state.liveDetail.activity_id === st.activity_id) ? state.liveDetail : null;
+          el.statWindowStatus.textContent = actDetail ? getWindowLabel(actDetail.window_status) : 'LIVE';
+          el.statTotalDraws.textContent = String(st.total_draws ?? 0);
+          el.statUniqueUsers.textContent = String(st.unique_users ?? 0);
+
+          const tiers = st.tiers || [];
+          el.statsTiersBody.innerHTML = tiers.map((t) => {
+            const rem = Math.max(0, Number(t.stock_total ?? 0) - Number(t.issued ?? 0));
+            return `
+              <tr>
+                <td class="mono">${esc(t.prize_id)}</td>
+                <td class="num">${esc(t.stock_total)}</td>
+                <td class="num"><strong>${esc(t.issued)}</strong></td>
+                <td class="num">${esc(rem)}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        // OPS-05 Snapshot comparison
+        const snap = state.preModifySnapshot;
+        if (snap && st && snap.activityId === st.activity_id) {
+          el.ops05SnapshotCompare.classList.remove('hidden');
+          const uid = (el.trialUserId.value || '').trim() || 'ops_trial_user_1';
+          const beforeUser = snap.userTrials?.[uid] || { draws: 0, wins: 0 };
+          const afterUser = state.trialHistoryByUser[uid] || { draws: 0, wins: 0 };
+          const beforeTierText = (snap.tiers || []).map((t) => `${t.prize_id}: ${t.issued}/${t.stock_total}`).join(' · ');
+          const afterTierText = (st.tiers || []).map((t) => `${t.prize_id}: ${t.issued}/${t.stock_total}`).join(' · ');
+          el.ops05SnapshotCompare.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong>进行中修改前后数据保留校验（activity: ${esc(st.activity_id)}）</strong>
+              <span class="badge badge-ok">已发数量与用户记录均保留不清零</span>
+            </div>
+            <div class="snapshot-compare-grid">
+              <div class="snapshot-col">
+                <div class="meta-key">修改前快照 (${esc(snap.capturedAt)})</div>
+                <div class="num" style="margin-top:4px;">total_draws: <strong>${esc(snap.totalDraws)}</strong> · unique_users: <strong>${esc(snap.uniqueUsers)}</strong></div>
+                <div class="mono" style="font-size:0.75rem;margin-top:4px;">各档已发/库存: ${esc(beforeTierText || '—')}</div>
+                <div class="num" style="font-size:0.75rem;margin-top:4px;">用户 ${esc(uid)}: 已抽 ${esc(beforeUser.draws)} 次 / 中奖 ${esc(beforeUser.wins)} 次</div>
+              </div>
+              <div class="snapshot-col">
+                <div class="meta-key">修改确认后实时状态</div>
+                <div class="num" style="margin-top:4px;">total_draws: <strong>${esc(st.total_draws)}</strong> · unique_users: <strong>${esc(st.unique_users)}</strong></div>
+                <div class="mono" style="font-size:0.75rem;margin-top:4px;">各档已发/库存: ${esc(afterTierText || '—')}</div>
+                <div class="num" style="font-size:0.75rem;margin-top:4px;">用户 ${esc(uid)}: 已抽 ${esc(afterUser.draws)} 次 / 中奖 ${esc(afterUser.wins)} 次</div>
+              </div>
+            </div>
+          `;
+        } else {
+          el.ops05SnapshotCompare.classList.add('hidden');
+          el.ops05SnapshotCompare.innerHTML = '';
+        }
+
+        // Trial summary & log
+        const uid = (el.trialUserId.value || '').trim();
+        const uRec = uid && state.trialHistoryByUser[uid] ? state.trialHistoryByUser[uid] : { draws: 0, wins: 0, lastRemaining: null, entries: [] };
+        const remText = uRec.lastRemaining === null || uRec.lastRemaining === undefined ? '—' : String(uRec.lastRemaining);
+        el.trialSummary.textContent = `用户 ${uid || '—'} 累计试抽 ${uRec.draws} 次 · 中奖 ${uRec.wins} 次 · 剩余机会 ${remText}`;
+
+        const allEntries = Object.values(state.trialHistoryByUser)
+          .flatMap((u) => u.entries)
+          .sort((a, b) => b.seq - a.seq)
+          .slice(0, 20);
+
+        if (allEntries.length === 0) {
+          el.trialLogBody.innerHTML = '<tr><td colspan="6" style="color: var(--ink-muted);">暂无试抽记录；点击“试抽 1 次”向当前生效活动发起真实发奖校验。</td></tr>';
+        } else {
+          el.trialLogBody.innerHTML = allEntries.map((row) => `
+            <tr>
+              <td class="num">${esc(row.time)}</td>
+              <td class="mono">${esc(row.userId)}</td>
+              <td class="num"><span class="badge ${row.httpStatus === 200 ? 'badge-ok' : 'badge-warn'}">${esc(row.httpStatus)}</span></td>
+              <td>${esc(row.outcome)}</td>
+              <td class="mono">${esc(row.prizeText)}</td>
+              <td class="num">${esc(row.remainingText)}</td>
+            </tr>
+          `).join('');
+        }
+      }
+
+      function renderVersions() {
+        const targetId = state.selectedActivityId || state.activeActivityId || '—';
+        el.versionsActivityTag.textContent = targetId;
+        const versions = state.versions || [];
+        if (versions.length === 0) {
+          el.versionsTableBody.innerHTML = '<tr><td colspan="5" style="color: var(--ink-muted);">该活动暂无可回滚的版本记录。</td></tr>';
+          return;
+        }
+        el.versionsTableBody.innerHTML = versions.map((v) => `
+          <tr data-testid="version-row-${esc(v.version)}">
+            <td class="num"><strong>v${esc(v.version)}</strong></td>
+            <td class="num">${esc(v.createdAt || '—')}</td>
+            <td>${esc(v.summary || '—')}</td>
+            <td><span class="badge ${v.isActive ? 'badge-ok' : ''}">${v.isActive ? '当前版本' : '历史版本'}</span></td>
+            <td>
+              <button
+                type="button"
+                class="btn btn-sm ${v.isActive ? 'btn-subtle' : ''}"
+                data-testid="btn-rollback-v${esc(v.version)}"
+                data-rollback-version="${esc(v.version)}"
+                ${v.isActive ? 'disabled' : ''}
+              >回滚到此版本</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      function renderAiLogs() {
+        const logs = state.aiLogs || [];
+        if (logs.length === 0) {
+          el.aiLogsBody.innerHTML = '<tr><td colspan="7" style="color: var(--ink-muted);">当前日志目录暂无 AI 配置记录；执行生成或修改后将实时记录于此。</td></tr>';
+          return;
+        }
+        el.aiLogsBody.innerHTML = logs.map((entry) => {
+          const stClass = entry.status === 'blocked' || entry.status === 'clarification_required'
+            ? 'badge-err'
+            : 'badge-ok';
+          const shaShort = entry.output_sha256 ? `${entry.output_sha256.slice(0, 12)}…` : '—';
+          return `
+            <tr>
+              <td class="num" style="white-space:nowrap;">${esc(entry.timestamp || '—')}</td>
+              <td class="mono">${esc(entry.task_id || '—')}</td>
+              <td class="mono">${esc(entry.action || '—')} / ${esc(entry.mode || '—')}</td>
+              <td><span class="badge ${stClass}">${esc(entry.status || '—')}</span></td>
+              <td class="mono">${esc(entry.region || '—')} / ${esc(entry.gameplay || '—')}</td>
+              <td style="max-width:340px;">${esc(entry.prompt || '—')}</td>
+              <td class="num" title="${esc(entry.output_sha256 || '')}">${esc(shaShort)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Data fetchers
+      async function fetchActivities() {
+        const list = await apiWrapped('/api/activities');
+        state.activities = Array.isArray(list) ? list : [];
+        const activeRow = state.activities.find((a) => a.isActive);
+        if (activeRow) {
+          state.activeActivityId = activeRow.activity_id;
+        }
+        if (!state.selectedActivityId || !state.activities.some((a) => a.activity_id === state.selectedActivityId)) {
+          state.selectedActivityId = state.activeActivityId || (state.activities[0]?.activity_id || null);
+        }
+        renderTopbar();
+      }
+
+      async function fetchActivityBundle(activityId) {
+        if (!activityId) return;
+        const [detail, versions, outfits, exportMinRes] = await Promise.all([
+          apiWrapped(`/api/activities/${encodeURIComponent(activityId)}`),
+          apiWrapped(`/api/activities/${encodeURIComponent(activityId)}/versions`),
+          apiWrapped(`/api/outfits?activityId=${encodeURIComponent(activityId)}&tag=${encodeURIComponent((el.outfitTagInput.value || '').trim())}`),
+          apiFlat(`/api/activities/${encodeURIComponent(activityId)}/export-min`)
+        ]);
+        state.liveDetail = detail;
+        state.versions = Array.isArray(versions) ? versions : [];
+        state.outfits = Array.isArray(outfits) ? outfits : [];
+        if (exportMinRes.ok && exportMinRes.data) {
+          state.exportMinJson = exportMinRes.data;
+          el.exportMinPreview.textContent = JSON.stringify(exportMinRes.data, null, 2);
+        }
+        renderTopbar();
+        renderPreview();
+        renderOutfits();
+        renderVersions();
+      }
+
+      async function fetchStats() {
+        const res = await apiFlat('/api/stats');
+        if (res.ok && res.data) {
+          state.liveStats = res.data;
+        } else {
+          state.liveStats = null;
+        }
+        renderStatsAndTrial();
+        renderTopbar();
+      }
+
+      async function fetchSites() {
+        const list = await apiWrapped('/api/sites');
+        state.sites = Array.isArray(list) ? list : [];
+        renderSites();
+        renderPreview();
+      }
+
+      async function fetchLogs() {
+        const list = await apiWrapped('/api/logs/ai?limit=50');
+        state.aiLogs = Array.isArray(list) ? list : [];
+        renderAiLogs();
+      }
+
+      async function refreshAll() {
+        try {
+          await Promise.all([fetchActivities(), fetchSites(), fetchStats(), fetchLogs()]);
+          if (state.selectedActivityId) {
+            await fetchActivityBundle(state.selectedActivityId);
+          }
+          renderStatsAndTrial();
+        } catch (err) {
+          showToast(err.message || '刷新状态失败', 'err');
+        }
+      }
+
+      // Actions
+      async function runGenerate() {
+        const prompt = (el.promptInput.value || '').trim();
+        if (!prompt) {
+          showToast('请先输入一句话活动生成指令', 'warn');
+          el.promptInput.focus();
+          return;
+        }
+        setBusy(true, 'AI 生成中...');
+        try {
+          const data = await apiWrapped('/api/ai/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt,
+              taskId: (el.inputTaskId.value || '').trim() || null,
+              apiKey: credentials.apiKey || null,
+              baseUrl: credentials.baseUrl || null,
+              model: credentials.model || null
+            })
+          });
+
+          const blocked = data.status === 'blocked' || data.status === 'clarification_required';
+          state.draft = {
+            mode: 'generate',
+            status: data.status,
+            draftId: blocked ? null : data.draftId,
+            activityId: data.activityId || data.config?.activity_id || null,
+            baseActivityId: null,
+            baseConfig: null,
+            inProgress: false,
+            changes: [],
+            config: blocked ? null : data.config,
+            ruleSummary: blocked ? null : data.ruleSummary,
+            validation: data.validation || null,
+            validationPassed: Boolean(data.validation && data.validation.passed) && !blocked,
+            issues: data.issues || [],
+            questions: data.questions || []
+          };
+
+          renderPreview();
+          await fetchLogs();
+
+          if (blocked) {
+            showToast(`生成已被拦截 (${data.status})，请查看高亮提示`, 'err');
+          } else {
+            showToast('已生成草稿，请在预览区核对后点击“确认发布并生效”', 'ok');
+          }
+        } catch (err) {
+          showToast(err.message || '生成请求失败', 'err');
+        } finally {
+          setBusy(false, '待命');
+        }
+      }
+
+      async function runModify() {
+        const prompt = (el.promptInput.value || '').trim();
+        const baseActivityId = el.baseActivitySelect.value || state.selectedActivityId || state.activeActivityId || 'active';
+        const inProgress = Boolean(el.toggleInProgress.checked);
+        if (!prompt) {
+          showToast('请先输入修改或跨站复用指令', 'warn');
+          el.promptInput.focus();
+          return;
+        }
+        setBusy(true, 'AI 修改中...');
+        try {
+          let baseConfig = null;
+          if (state.liveDetail && (state.liveDetail.activity_id === baseActivityId || (baseActivityId === 'active' && state.liveDetail.activity_id === state.activeActivityId))) {
+            baseConfig = state.liveDetail;
+          } else {
+            try {
+              baseConfig = await apiWrapped(`/api/activities/${encodeURIComponent(baseActivityId)}`);
+            } catch (ignoreErr) {
+              baseConfig = state.liveDetail;
+            }
+          }
+
+          const data = await apiWrapped('/api/ai/modify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              baseActivityId,
+              prompt,
+              inProgress,
+              taskId: (el.inputTaskId.value || '').trim() || null,
+              apiKey: credentials.apiKey || null,
+              baseUrl: credentials.baseUrl || null,
+              model: credentials.model || null
+            })
+          });
+
+          const blocked = data.status === 'blocked' || data.status === 'clarification_required';
+          state.draft = {
+            mode: 'modify',
+            status: data.status,
+            draftId: blocked ? null : data.draftId,
+            activityId: data.config?.activity_id || data.baseActivityId || baseActivityId,
+            baseActivityId: data.baseActivityId || baseActivityId,
+            baseConfig,
+            inProgress: Boolean(data.inProgress),
+            changes: data.changes || [],
+            config: blocked ? null : data.config,
+            ruleSummary: blocked ? null : data.ruleSummary,
+            validation: data.validation || null,
+            validationPassed: Boolean(data.validation && data.validation.passed) && !blocked,
+            issues: data.issues || [],
+            questions: data.questions || []
+          };
+
+          renderPreview();
+          await fetchLogs();
+
+          if (blocked) {
+            showToast(`修改已被拦截 (${data.status})，发布按钮已禁用`, 'err');
+          } else {
+            showToast('已生成修改/复用草稿，请核对变更后点击“确认发布并生效”', 'ok');
+          }
+        } catch (err) {
+          showToast(err.message || '修改请求失败', 'err');
+        } finally {
+          setBusy(false, '待命');
+        }
+      }
+
+      async function confirmPublish() {
+        if (!state.draft || !state.draft.draftId) return;
+        const draftToConfirm = state.draft;
+        setBusy(true, '发布生效中...');
+        try {
+          let pendingSnapshot = null;
+          if (draftToConfirm.inProgress) {
+            const preStatsRes = await apiFlat('/api/stats');
+            const preStats = preStatsRes.ok ? preStatsRes.data : state.liveStats;
+            const targetActId = draftToConfirm.config?.activity_id || draftToConfirm.baseActivityId;
+            if (preStats && (!targetActId || preStats.activity_id === targetActId)) {
+              pendingSnapshot = {
+                activityId: preStats.activity_id,
+                capturedAt: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
+                totalDraws: preStats.total_draws,
+                uniqueUsers: preStats.unique_users,
+                tiers: (preStats.tiers || []).map((t) => ({ ...t })),
+                userTrials: JSON.parse(JSON.stringify(state.trialHistoryByUser))
+              };
+            }
+          }
+
+          const confirmed = await apiWrapped('/api/activities/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              draftId: draftToConfirm.draftId,
+              activateNow: true
+            })
+          });
+
+          state.draft = null;
+          state.selectedActivityId = confirmed.activity_id;
+          state.activeActivityId = confirmed.activity_id;
+          if (pendingSnapshot && pendingSnapshot.activityId === confirmed.activity_id) {
+            state.preModifySnapshot = pendingSnapshot;
+          } else {
+            state.preModifySnapshot = null;
+          }
+
+          await fetchActivities();
+          await Promise.all([
+            fetchActivityBundle(confirmed.activity_id),
+            fetchStats(),
+            fetchLogs()
+          ]);
+          showToast(`活动 ${confirmed.activity_id} 已确认发布并生效 (v${confirmed.version || 1})`, 'ok');
+        } catch (err) {
+          showToast(err.message || '确认发布失败', 'err');
+        } finally {
+          setBusy(false, '待命');
+        }
+      }
+
+      async function rollbackVersion(versionNum) {
+        const targetId = state.selectedActivityId || state.activeActivityId;
+        if (!targetId) return;
+        setBusy(true, `回滚至 v${versionNum}...`);
+        try {
+          await apiWrapped(`/api/activities/${encodeURIComponent(targetId)}/rollback`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ targetVersion: Number(versionNum) })
+          });
+          state.draft = null;
+          await fetchActivities();
+          await Promise.all([
+            fetchActivityBundle(targetId),
+            fetchStats()
+          ]);
+          showToast(`活动 ${targetId} 已回滚至 v${versionNum}`, 'ok');
+        } catch (err) {
+          showToast(err.message || '版本回滚失败', 'err');
+        } finally {
+          setBusy(false, '待命');
+        }
+      }
+
+      let trialSeq = 0;
+      async function runTrialDraw() {
+        const userId = (el.trialUserId.value || '').trim();
+        if (!userId) {
+          showToast('请先输入试抽用户 ID', 'warn');
+          el.trialUserId.focus();
+          return;
+        }
+        setBusy(true, '试抽请求中...');
+        try {
+          const res = await apiFlat('/api/draw', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId })
+          });
+
+          if (!state.trialHistoryByUser[userId]) {
+            state.trialHistoryByUser[userId] = { draws: 0, wins: 0, lastRemaining: null, entries: [] };
+          }
+          const rec = state.trialHistoryByUser[userId];
+          const timeStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+          trialSeq += 1;
+
+          if (res.status === 200 && res.data) {
+            rec.draws += 1;
+            if (res.data.won) {
+              rec.wins += 1;
+            }
+            rec.lastRemaining = res.data.remaining_chances;
+            rec.entries.push({
+              seq: trialSeq,
+              time: timeStr,
+              userId,
+              httpStatus: 200,
+              outcome: res.data.won ? '中奖' : '未中奖',
+              prizeText: res.data.won ? `${res.data.prize_id} (${res.data.prize_name || ''})` : (res.data.prize_id || 'NONE'),
+              remainingText: String(res.data.remaining_chances)
+            });
+            showToast(res.data.won ? `试抽中奖: ${res.data.prize_name || res.data.prize_id}` : '试抽完成: 未中奖', 'ok');
+          } else if (res.status === 429 && res.data) {
+            rec.lastRemaining = res.data.remaining_chances ?? 0;
+            rec.entries.push({
+              seq: trialSeq,
+              time: timeStr,
+              userId,
+              httpStatus: 429,
+              outcome: '次数已用完 (no_chances_left)',
+              prizeText: '—',
+              remainingText: String(rec.lastRemaining)
+            });
+            showToast('该用户当前剩余机会为 0 (429 no_chances_left)', 'warn');
+          } else {
+            const errCode = res.data?.error || `HTTP_${res.status}`;
+            const errMsg = res.data?.message || errCode;
+            rec.entries.push({
+              seq: trialSeq,
+              time: timeStr,
+              userId,
+              httpStatus: res.status,
+              outcome: errMsg,
+              prizeText: '—',
+              remainingText: rec.lastRemaining === null ? '—' : String(rec.lastRemaining)
+            });
+            showToast(`试抽未发奖 (${res.status}): ${errMsg}`, 'warn');
+          }
+
+          await fetchStats();
+          if (state.selectedActivityId && state.selectedActivityId === state.activeActivityId) {
+            const detail = await apiWrapped(`/api/activities/${encodeURIComponent(state.selectedActivityId)}`);
+            state.liveDetail = detail;
+            renderPreview();
+          }
+        } catch (err) {
+          showToast(err.message || '试抽请求异常', 'err');
+        } finally {
+          setBusy(false, '待命');
+        }
+      }
+
+      async function exportMinConfig() {
+        const targetId = state.selectedActivityId || state.activeActivityId || 'active';
+        try {
+          const res = await apiFlat(`/api/activities/${encodeURIComponent(targetId)}/export-min`);
+          if (!res.ok || !res.data) {
+            showToast(res.data?.error || '导出最小配置失败', 'err');
+            return;
+          }
+          state.exportMinJson = res.data;
+          el.exportMinPreview.textContent = JSON.stringify(res.data, null, 2);
+          switchTab('json');
+
+          const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `${res.data.activity_id || targetId}.min.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          showToast(`已导出 ${link.download}`, 'ok');
+        } catch (err) {
+          showToast(err.message || '导出最小配置失败', 'err');
+        }
+      }
+
+      async function filterOutfits() {
+        const targetId = state.selectedActivityId || state.activeActivityId || 'active';
+        const tag = (el.outfitTagInput.value || '').trim();
+        try {
+          const list = await apiWrapped(`/api/outfits?activityId=${encodeURIComponent(targetId)}&tag=${encodeURIComponent(tag)}`);
+          state.outfits = Array.isArray(list) ? list : [];
+          renderOutfits();
+        } catch (err) {
+          showToast(err.message || '筛选穿搭套装失败', 'err');
+        }
+      }
+
+      function switchTab(tabKey) {
+        state.activeTab = tabKey;
+        const map = {
+          rules: { btn: 'tabBtnRules', panel: 'tabPanelRules' },
+          h5: { btn: 'tabBtnH5', panel: 'tabPanelH5' },
+          json: { btn: 'tabBtnJson', panel: 'tabPanelJson' },
+          sites: { btn: 'tabBtnSites', panel: 'tabPanelSites' }
+        };
+        Object.entries(map).forEach(([k, ids]) => {
+          const btn = document.getElementById(ids.btn);
+          const panel = document.getElementById(ids.panel);
+          const active = k === tabKey;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          panel.classList.toggle('is-active', active);
+        });
+      }
+
+      function applyPreset(presetKey, buttonEl) {
+        const preset = PRESETS[presetKey];
+        if (!preset) return;
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('is-selected'));
+        if (buttonEl) buttonEl.classList.add('is-selected');
+
+        el.promptInput.value = preset.prompt;
+        el.inputTaskId.value = preset.taskId || '';
+        el.toggleInProgress.checked = Boolean(preset.inProgress);
+
+        if (preset.mode === 'modify') {
+          let target = state.selectedActivityId || state.activeActivityId || 'active';
+          if (preset.targetPrefer === 'active') {
+            target = state.activeActivityId || 'active';
+          } else if (preset.targetPrefer && state.activities.some((a) => a.activity_id === preset.targetPrefer)) {
+            target = preset.targetPrefer;
+          }
+          if (Array.from(el.baseActivitySelect.options).some((o) => o.value === target)) {
+            el.baseActivitySelect.value = target;
+          }
+        }
+      }
+
+      // Wire events
+      el.inputApiKey.addEventListener('input', (e) => {
+        credentials.apiKey = e.target.value;
+      });
+      el.inputBaseUrl.addEventListener('input', (e) => {
+        credentials.baseUrl = e.target.value.trim();
+      });
+      el.inputModel.addEventListener('input', (e) => {
+        credentials.model = e.target.value.trim();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyPreset(btn.getAttribute('data-preset'), btn);
+        });
+      });
+
+      el.activitySelector.addEventListener('change', async () => {
+        state.selectedActivityId = el.activitySelector.value;
+        state.draft = null;
+        try {
+          await fetchActivityBundle(state.selectedActivityId);
+        } catch (err) {
+          showToast(err.message || '加载活动详情失败', 'err');
+        }
+      });
+
+      el.btnRefreshAll.addEventListener('click', refreshAll);
+      el.btnExportMin.addEventListener('click', exportMinConfig);
+      el.btnGenerate.addEventListener('click', runGenerate);
+      el.btnModify.addEventListener('click', runModify);
+      el.btnConfirmPublish.addEventListener('click', confirmPublish);
+      el.btnDiscardDraft.addEventListener('click', () => {
+        state.draft = null;
+        renderPreview();
+        showToast('已放弃当前草稿，恢复已生效配置视图', 'ok');
+      });
+
+      el.btnQuickReuseSa.addEventListener('click', () => {
+        el.toggleInProgress.checked = false;
+        el.inputTaskId.value = 'REUSE_SA';
+        el.promptInput.value = '把当前活动复制一份给沙特阿拉伯站，币种换成沙特里亚尔，使用利雅得时间，时间和次数保持不变，阿拉伯语和英语。';
+        runModify();
+      });
+
+      el.btnQuickReuseIe.addEventListener('click', () => {
+        el.toggleInProgress.checked = false;
+        el.inputTaskId.value = 'REUSE_IE';
+        el.promptInput.value = '把当前活动复制一份给爱尔兰站用于年末大促，币种换成欧元，时间从 12 月 1 日到 12 月 7 日，都柏林时间，其余配置不变。';
+        runModify();
+      });
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+
+      el.btnFilterOutfits.addEventListener('click', filterOutfits);
+      el.outfitTagInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          filterOutfits();
+        }
+      });
+
+      el.btnRefreshStats.addEventListener('click', fetchStats);
+      el.btnTrialDraw.addEventListener('click', runTrialDraw);
+      el.trialUserId.addEventListener('input', renderStatsAndTrial);
+
+      el.versionsTableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-rollback-version]');
+        if (!btn || btn.disabled) return;
+        const ver = Number(btn.getAttribute('data-rollback-version'));
+        if (Number.isInteger(ver) && ver >= 1) {
+          rollbackVersion(ver);
+        }
+      });
+
+      el.btnRefreshLogs.addEventListener('click', async () => {
+        try {
+          await fetchLogs();
+          showToast('审计日志已更新', 'ok');
+        } catch (err) {
+          showToast(err.message || '刷新日志失败', 'err');
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        el.inputApiKey.value = '';
+        refreshAll();
+      });
+    })();
+  </script>
 </body>
 </html>
