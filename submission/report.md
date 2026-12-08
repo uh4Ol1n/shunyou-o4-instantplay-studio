@@ -57,6 +57,7 @@
 | 运行环境 | Windows / Linux / macOS，Java 21+（无需全局安装 Maven，内置 Maven Wrapper），Python 3.12+（运行官方校验工具），现代桌面或移动端浏览器 |
 | 运行命令 | 解压进入 `submission/src/` 后执行 `.\mvnw.cmd -B test`（18 条单测全过，约 10s）；启动服务 `.\mvnw.cmd -B spring-boot:run`（监听 `http://127.0.0.1:8000`）；复跑评测 `python official_materials/O4/O4_一键小游戏_资料包/04_本地工具/checker.py --base-url http://127.0.0.1:8000 --strict`（seed=2026，约 35s）；校验提交包 `python .../submission_check.py submission --inputs .../inputs.json` |
 | 成果位置 | 本地交付根目录 `submission/`（核心源码 `submission/src/`、工作台 `src/main/resources/static/index.html`、消费者页 `play.html`、评测报告 `checker_report.json`、AI 输出 `eval_outputs/` 与 `ai_log/`、截图 `screenshots/`；团队私有开发仓由主分支同步封版） |
+| 演示入口 | 服务启动后：运营工作台 `http://127.0.0.1:8000/`；消费者端（真实后端）`http://127.0.0.1:8000/play.html?gameId=demo_ootd_blackfriday_2026`（页面来源为 http 时默认 `api` 模式）；**边界场景一键演示**：打开 `http://127.0.0.1:8000/play.html?mode=mock&debug=1`（须同时带 `mode=mock` 与 `debug=1` 两个参数，二者缺一不可），点击底栏右侧 **⚙** 按钮即可在「次数用完 / 未开始 / 已结束 / 头奖抢光 / 断网 500 刷新对账」五个模拟态间切换，对应证据 `CX-E06`–`CX-E10` 与分镜脚本片段四 |
 | 需要说明的限制 | 无强制外部依赖：不配置 `AI_API_KEY` 也可直接调用内置规则+`sites.csv` 引擎离线复现全部 14 用例与双端交互；若开启大模型模式需本机可联网访问对应 OpenAI 兼容接口 |
 
 ---
