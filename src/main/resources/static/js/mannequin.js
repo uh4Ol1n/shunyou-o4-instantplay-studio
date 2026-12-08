@@ -56,6 +56,7 @@
     svgEl: null,
     layers: {},
     presetAngle: 0,
+    gender: "female",
     changeTimer: null,
     outerwearVisible: false,
     equipped: {
@@ -248,10 +249,23 @@
       createSvgEl("stop", { offset: "100%", "stop-color": "#CEC4B4" })
     ]);
 
+    // Male mannequin sculptural shading
+    var bodyGradMale = createSvgEl("linearGradient", { id: "mannequin-body-grad-male", x1: "18%", y1: "0%", x2: "85%", y2: "100%" }, [
+      createSvgEl("stop", { offset: "0%", "stop-color": "#DDD9D0" }),
+      createSvgEl("stop", { offset: "55%", "stop-color": "#C2BEB5" }),
+      createSvgEl("stop", { offset: "100%", "stop-color": "#A8A49B" })
+    ]);
+
     var limbGrad = createSvgEl("linearGradient", { id: "mannequin-limb-grad", x1: "0%", y1: "0%", x2: "100%", y2: "0%" }, [
       createSvgEl("stop", { offset: "0%", "stop-color": "#EFEAE0" }),
       createSvgEl("stop", { offset: "55%", "stop-color": "#DFD7CA" }),
       createSvgEl("stop", { offset: "100%", "stop-color": "#C7BDB0" })
+    ]);
+
+    var limbGradMale = createSvgEl("linearGradient", { id: "mannequin-limb-grad-male", x1: "0%", y1: "0%", x2: "100%", y2: "0%" }, [
+      createSvgEl("stop", { offset: "0%", "stop-color": "#D6D2C9" }),
+      createSvgEl("stop", { offset: "55%", "stop-color": "#BDB9B0" }),
+      createSvgEl("stop", { offset: "100%", "stop-color": "#A09C93" })
     ]);
 
     var pedestalGrad = createSvgEl("linearGradient", { id: "mannequin-pedestal-grad", x1: "0%", y1: "0%", x2: "100%", y2: "0%" }, [
@@ -296,7 +310,9 @@
     defs.appendChild(haloGrad);
     defs.appendChild(groundGrad);
     defs.appendChild(bodyGrad);
+    defs.appendChild(bodyGradMale);
     defs.appendChild(limbGrad);
+    defs.appendChild(limbGradMale);
     defs.appendChild(pedestalGrad);
     defs.appendChild(depthRimGrad);
     defs.appendChild(sequinPattern);
@@ -336,10 +352,67 @@
     }));
   }
 
+  function buildLegsGroup(groupId, variant) {
+    var isMale = variant === "male";
+    var limbFill = isMale ? "url(#mannequin-limb-grad-male)" : "url(#mannequin-limb-grad)";
+    var leftLegPath = isMale
+      ? "M 118 246 C 117 284, 121 322, 125 352 C 127 382, 127 412, 134 452 L 128 474 Q 138 479 148 474 L 144 452 C 147 416, 149 384, 150 352 C 152 316, 155 282, 157 254 Z"
+      : "M 118 246 C 117 284, 121 322, 125 352 C 127 382, 127 412, 134 452 L 130 473 Q 138 477 146 473 L 144 452 C 147 416, 149 384, 150 352 C 152 316, 155 282, 157 254 Z";
+    var rightLegPath = isMale
+      ? "M 202 246 C 203 284, 199 322, 195 352 C 193 382, 193 412, 186 452 L 192 474 Q 182 479 172 474 L 176 452 C 173 416, 171 384, 170 352 C 168 316, 165 282, 163 254 Z"
+      : "M 202 246 C 203 284, 199 322, 195 352 C 193 382, 193 412, 186 452 L 190 473 Q 182 477 174 473 L 176 452 C 173 416, 171 384, 170 352 C 168 316, 165 282, 163 254 Z";
+    return createSvgEl("g", { id: groupId }, [
+      // Left leg (neutral elongated fashion mannequin form)
+      createSvgEl("path", {
+        d: leftLegPath,
+        fill: limbFill,
+        stroke: "#BEB3A3",
+        "stroke-width": "0.9"
+      }),
+      // Right leg
+      createSvgEl("path", {
+        d: rightLegPath,
+        fill: limbFill,
+        stroke: "#BEB3A3",
+        "stroke-width": "0.9"
+      }),
+      // Subtle knee joint sculpting lines
+      createSvgEl("path", { d: "M 131 350 Q 138 353 145 350", fill: "none", stroke: "#C9BFB0", "stroke-width": "0.8" }),
+      createSvgEl("path", { d: "M 175 350 Q 182 353 189 350", fill: "none", stroke: "#C9BFB0", "stroke-width": "0.8" })
+    ]);
+  }
+
+  function buildArmsGroup(groupId, variant) {
+    var isMale = variant === "male";
+    var limbFill = isMale ? "url(#mannequin-limb-grad-male)" : "url(#mannequin-limb-grad)";
+    var leftArmPath = isMale
+      ? "M 103 121 C 94 134, 88 162, 85 188 C 81 206, 78 222, 76 234 L 71 250 C 72 260, 82 263, 87 255 L 92 235 C 96 220, 100 202, 103 186 C 106 168, 108 152, 111 144 Z"
+      : "M 103 121 C 94 134, 88 162, 85 188 C 83 206, 82 222, 82 234 L 79 250 C 80 258, 86 260, 89 254 L 93 235 C 97 220, 100 202, 103 186 C 106 168, 108 152, 111 144 Z";
+    var rightArmPath = isMale
+      ? "M 217 121 C 226 134, 232 162, 235 188 C 239 206, 242 222, 244 234 L 249 250 C 248 260, 238 263, 233 255 L 228 235 C 224 220, 220 202, 217 186 C 214 168, 212 152, 209 144 Z"
+      : "M 217 121 C 226 134, 232 162, 235 188 C 237 206, 238 222, 238 234 L 241 250 C 240 258, 234 260, 231 254 L 227 235 C 223 220, 220 202, 217 186 C 214 168, 212 152, 209 144 Z";
+    return createSvgEl("g", { id: groupId }, [
+      // Left arm & stylized hand (relaxed studio pose)
+      createSvgEl("path", {
+        d: leftArmPath,
+        fill: limbFill,
+        stroke: "#BEB3A3",
+        "stroke-width": "0.9"
+      }),
+      // Right arm & stylized hand
+      createSvgEl("path", {
+        d: rightArmPath,
+        fill: limbFill,
+        stroke: "#BEB3A3",
+        "stroke-width": "0.9"
+      })
+    ]);
+  }
+
   function renderMannequinBase(layer) {
     clearElement(layer);
 
-    // Pedestal & stand rod
+    // Pedestal & stand rod (shared by both body variants)
     var standGroup = createSvgEl("g", { id: "mannequin-stand" }, [
       createSvgEl("path", {
         d: "M 114 489 Q 160 480 206 489 L 210 496 Q 160 505 110 496 Z",
@@ -371,111 +444,145 @@
       })
     ]);
 
-    // Legs (neutral elongated fashion mannequin form)
-    var legsGroup = createSvgEl("g", { id: "mannequin-legs" }, [
-      // Left leg
-      createSvgEl("path", {
-        d: "M 118 246 C 117 284, 121 322, 125 352 C 127 382, 127 412, 134 452 L 130 473 Q 138 477 146 473 L 144 452 C 147 416, 149 384, 150 352 C 152 316, 155 282, 157 254 Z",
-        fill: "url(#mannequin-limb-grad)",
-        stroke: "#BEB3A3",
-        "stroke-width": "0.9"
-      }),
-      // Right leg
-      createSvgEl("path", {
-        d: "M 202 246 C 203 284, 199 322, 195 352 C 193 382, 193 412, 186 452 L 190 473 Q 182 477 174 473 L 176 452 C 173 416, 171 384, 170 352 C 168 316, 165 282, 163 254 Z",
-        fill: "url(#mannequin-limb-grad)",
-        stroke: "#BEB3A3",
-        "stroke-width": "0.9"
-      }),
-      // Subtle knee joint sculpting lines
-      createSvgEl("path", { d: "M 131 350 Q 138 353 145 350", fill: "none", stroke: "#C9BFB0", "stroke-width": "0.8" }),
-      createSvgEl("path", { d: "M 175 350 Q 182 353 189 350", fill: "none", stroke: "#C9BFB0", "stroke-width": "0.8" })
+    // Female body variant: legs + arms + torso, neck, and abstract geometric head
+    var femaleBody = createSvgEl("g", { id: "mannequin-body-female", "class": "mannequin-body variant-female" }, [
+      buildLegsGroup("mannequin-legs", "female"),
+      buildArmsGroup("mannequin-arms", "female"),
+      createSvgEl("g", { id: "mannequin-torso-female" }, [
+        // Torso & hip shell
+        createSvgEl("path", {
+          d: "M 149 108 C 132 110, 112 114, 101 122 C 103 132, 107 139, 111 145 C 115 166, 124 190, 129 208 C 125 224, 119 236, 118 248 Q 160 264 202 248 C 201 236, 195 224, 191 208 C 196 190, 205 166, 209 145 C 213 139, 217 132, 219 122 C 208 114, 188 110, 171 108 Z",
+          fill: "url(#mannequin-body-grad)",
+          stroke: "#BEB3A3",
+          "stroke-width": "1"
+        }),
+        // Atelier torso center & waist seams
+        createSvgEl("line", { x1: "160", y1: "115", x2: "160", y2: "252", stroke: "#D5CCB9", "stroke-width": "0.8", "stroke-dasharray": "3 3" }),
+        createSvgEl("path", { d: "M 129 208 Q 160 213 191 208", fill: "none", stroke: "#CEC4B2", "stroke-width": "0.9" }),
+        // Neck
+        createSvgEl("path", {
+          d: "M 150 75 L 150 109 Q 160 116 170 109 L 170 75 Z",
+          fill: "url(#mannequin-limb-grad)",
+          stroke: "#BEB3A3",
+          "stroke-width": "0.9"
+        }),
+        // Neck cap seam
+        createSvgEl("path", { d: "M 148 109 Q 160 117 172 109", fill: "none", stroke: "#B5AA99", "stroke-width": "1" }),
+        // Neutral geometric sculpted head (egg silhouette, zero facial features)
+        createSvgEl("ellipse", {
+          cx: "160",
+          cy: "54",
+          rx: "17.5",
+          ry: "23.5",
+          fill: "url(#mannequin-body-grad)",
+          stroke: "#BEB3A3",
+          "stroke-width": "1"
+        }),
+        // Minimalist sculptural plane highlight on head
+        createSvgEl("path", {
+          d: "M 150 38 C 146 46, 146 60, 151 70",
+          fill: "none",
+          stroke: "#FFFFFF",
+          "stroke-width": "1.6",
+          "stroke-opacity": "0.55",
+          "stroke-linecap": "round"
+        })
+      ])
     ]);
 
-    // Arms (relaxed studio pose)
-    var armsGroup = createSvgEl("g", { id: "mannequin-arms" }, [
-      // Left arm & stylized hand
-      createSvgEl("path", {
-        d: "M 103 121 C 94 134, 88 162, 85 188 C 83 206, 82 222, 82 234 L 79 250 C 80 258, 86 260, 89 254 L 93 235 C 97 220, 100 202, 103 186 C 106 168, 108 152, 111 144 Z",
-        fill: "url(#mannequin-limb-grad)",
-        stroke: "#BEB3A3",
-        "stroke-width": "0.9"
-      }),
-      // Right arm & stylized hand
-      createSvgEl("path", {
-        d: "M 217 121 C 226 134, 232 162, 235 188 C 237 206, 238 222, 238 234 L 241 250 C 240 258, 234 260, 231 254 L 227 235 C 223 220, 220 202, 217 186 C 214 168, 212 152, 209 144 Z",
-        fill: "url(#mannequin-limb-grad)",
-        stroke: "#BEB3A3",
-        "stroke-width": "0.9"
-      })
-    ]);
-
-    // Torso, neck, and abstract geometric head
-    var torsoGroup = createSvgEl("g", { id: "mannequin-torso" }, [
-      // Torso & hip shell
-      createSvgEl("path", {
-        d: "M 149 108 C 132 110, 112 114, 101 122 C 103 132, 107 139, 111 145 C 115 166, 124 190, 129 208 C 125 224, 119 236, 118 248 Q 160 264 202 248 C 201 236, 195 224, 191 208 C 196 190, 205 166, 209 145 C 213 139, 217 132, 219 122 C 208 114, 188 110, 171 108 Z",
-        fill: "url(#mannequin-body-grad)",
-        stroke: "#BEB3A3",
-        "stroke-width": "1"
-      }),
-      // Atelier torso center & waist seams
-      createSvgEl("line", { x1: "160", y1: "115", x2: "160", y2: "252", stroke: "#D5CCB9", "stroke-width": "0.8", "stroke-dasharray": "3 3" }),
-      createSvgEl("path", { d: "M 129 208 Q 160 213 191 208", fill: "none", stroke: "#CEC4B2", "stroke-width": "0.9" }),
-      // Neck
-      createSvgEl("path", {
-        d: "M 150 75 L 150 109 Q 160 116 170 109 L 170 75 Z",
-        fill: "url(#mannequin-limb-grad)",
-        stroke: "#BEB3A3",
-        "stroke-width": "0.9"
-      }),
-      // Neck cap seam
-      createSvgEl("path", { d: "M 148 109 Q 160 117 172 109", fill: "none", stroke: "#B5AA99", "stroke-width": "1" }),
-      // Neutral geometric sculpted head (egg silhouette, zero facial features)
-      createSvgEl("ellipse", {
-        cx: "160",
-        cy: "54",
-        rx: "17.5",
-        ry: "23.5",
-        fill: "url(#mannequin-body-grad)",
-        stroke: "#BEB3A3",
-        "stroke-width": "1"
-      }),
-      // Minimalist sculptural plane highlight on head
-      createSvgEl("path", {
-        d: "M 150 38 C 146 46, 146 60, 151 70",
-        fill: "none",
-        stroke: "#FFFFFF",
-        "stroke-width": "1.6",
-        "stroke-opacity": "0.55",
-        "stroke-linecap": "round"
-      })
+    // Male body variant: broader shoulder shell with atelier seams
+    var maleBody = createSvgEl("g", { id: "mannequin-body-male", "class": "mannequin-body variant-male" }, [
+      buildLegsGroup("mannequin-legs-male", "male"),
+      buildArmsGroup("mannequin-arms-male", "male"),
+      createSvgEl("g", { id: "mannequin-torso-male" }, [
+        // Broader torso & hip shell
+        createSvgEl("path", {
+          d: "M 149 108 C 130 109, 112 112, 101 122 C 104 133, 109 140, 113 148 C 117 168, 122 190, 124 208 C 122 224, 121 236, 122 248 Q 160 260 198 248 C 199 236, 198 224, 196 208 C 198 190, 203 168, 207 148 C 211 140, 216 133, 219 122 C 208 112, 190 109, 171 108 Z",
+          fill: "url(#mannequin-body-grad-male)",
+          stroke: "#BEB3A3",
+          "stroke-width": "1"
+        }),
+        // Atelier torso center, waist, and chest seams
+        createSvgEl("line", { x1: "160", y1: "115", x2: "160", y2: "250", stroke: "#D5CCB9", "stroke-width": "0.8", "stroke-dasharray": "3 3" }),
+        createSvgEl("path", { d: "M 124 208 Q 160 210 196 208", fill: "none", stroke: "#CEC4B2", "stroke-width": "0.9" }),
+        createSvgEl("path", { d: "M 132 152 Q 160 158 188 152", fill: "none", stroke: "#CEC4B2", "stroke-width": "0.9" }),
+        // Neck
+        createSvgEl("path", {
+          d: "M 146 74 L 146 109 Q 160 118 174 109 L 174 74 Z",
+          fill: "url(#mannequin-limb-grad-male)",
+          stroke: "#BEB3A3",
+          "stroke-width": "0.9"
+        }),
+        // Neck cap seam
+        createSvgEl("path", { d: "M 144 109 Q 160 119 176 109", fill: "none", stroke: "#B5AA99", "stroke-width": "1" }),
+        // Neutral geometric sculpted head (square jaw silhouette, zero facial features)
+        createSvgEl("path", {
+          d: "M 160 33 C 171 33, 178 41, 178 52 C 178 62, 174 70, 168 75 L 152 75 C 146 70, 142 62, 142 52 C 142 41, 149 33, 160 33 Z",
+          fill: "url(#mannequin-body-grad-male)",
+          stroke: "#BEB3A3",
+          "stroke-width": "1"
+        }),
+        // Minimalist sculptural plane highlight on head
+        createSvgEl("path", {
+          d: "M 150 38 C 146 45, 146 57, 151 66",
+          fill: "none",
+          stroke: "#FFFFFF",
+          "stroke-width": "1.6",
+          "stroke-opacity": "0.55",
+          "stroke-linecap": "round"
+        })
+      ])
     ]);
 
     layer.appendChild(standGroup);
-    layer.appendChild(legsGroup);
-    layer.appendChild(armsGroup);
-    layer.appendChild(torsoGroup);
+    layer.appendChild(femaleBody);
+    layer.appendChild(maleBody);
   }
 
   function renderDepthShading(layer) {
     clearElement(layer);
     layer.setAttribute("pointer-events", "none");
-    layer.appendChild(createSvgEl("path", {
-      id: "depth-body-overlay",
-      d: "M 149 109 C 130 111, 108 116, 98 123 C 102 150, 118 190, 125 212 C 120 232, 115 248, 116 266 L 128 386 L 192 386 L 204 266 C 205 248, 200 232, 195 212 C 202 190, 218 150, 222 123 C 212 116, 190 111, 171 109 Z",
-      fill: "url(#depth-rim-grad)",
-      "fill-opacity": "0.42"
-    }));
-    // Subtle studio rim highlight along left shoulder & collarbone
-    layer.appendChild(createSvgEl("path", {
-      d: "M 145 113 C 128 115, 112 119, 103 126",
-      fill: "none",
-      stroke: "#FFFFFF",
-      "stroke-width": "1.8",
-      "stroke-opacity": "0.45",
-      "stroke-linecap": "round"
-    }));
+
+    // Female depth overlay
+    var femaleDepth = createSvgEl("g", { id: "mannequin-depth-female", "class": "mannequin-depth variant-female" }, [
+      createSvgEl("path", {
+        id: "depth-body-overlay",
+        d: "M 149 109 C 130 111, 108 116, 98 123 C 102 150, 118 190, 125 212 C 120 232, 115 248, 116 266 L 128 386 L 192 386 L 204 266 C 205 248, 200 232, 195 212 C 202 190, 218 150, 222 123 C 212 116, 190 111, 171 109 Z",
+        fill: "url(#depth-rim-grad)",
+        "fill-opacity": "0.42"
+      }),
+      // Subtle studio rim highlight along left shoulder & collarbone
+      createSvgEl("path", {
+        d: "M 145 113 C 128 115, 112 119, 103 126",
+        fill: "none",
+        stroke: "#FFFFFF",
+        "stroke-width": "1.8",
+        "stroke-opacity": "0.45",
+        "stroke-linecap": "round"
+      })
+    ]);
+
+    // Male depth overlay
+    var maleDepth = createSvgEl("g", { id: "mannequin-depth-male", "class": "mannequin-depth variant-male" }, [
+      createSvgEl("path", {
+        id: "depth-body-overlay-male",
+        d: "M 149 109 C 130 110, 110 114, 100 123 C 104 150, 118 190, 122 212 C 119 232, 118 248, 120 266 L 128 386 L 192 386 L 200 266 C 202 248, 201 232, 198 212 C 202 190, 216 150, 220 123 C 210 114, 190 110, 171 109 Z",
+        fill: "url(#depth-rim-grad)",
+        "fill-opacity": "0.42"
+      }),
+      // Subtle studio rim highlight along left shoulder & collarbone
+      createSvgEl("path", {
+        d: "M 145 113 C 128 115, 112 119, 103 126",
+        fill: "none",
+        stroke: "#FFFFFF",
+        "stroke-width": "1.8",
+        "stroke-opacity": "0.45",
+        "stroke-linecap": "round"
+      })
+    ]);
+
+    layer.appendChild(femaleDepth);
+    layer.appendChild(maleDepth);
   }
 
   // =========================================================================
@@ -1196,6 +1303,12 @@
       if (depthOverlay) {
         depthOverlay.setAttribute("transform", "translate(" + round1(tiltY * 0.18) + ", 0)");
       }
+      var depthOverlayMale = state.svgEl.querySelector
+        ? state.svgEl.querySelector("#depth-body-overlay-male")
+        : null;
+      if (depthOverlayMale) {
+        depthOverlayMale.setAttribute("transform", "translate(" + round1(tiltY * 0.18) + ", 0)");
+      }
     }
   }
 
@@ -1297,6 +1410,30 @@
     }
   }
 
+  function applyGenderAriaLabel(gender) {
+    if (!state.svgEl) return;
+    var genderWord = gender === "male" ? "男性" : "女性";
+    var label = state.svgEl.getAttribute("aria-label") || "2.5D OOTD 穿搭立体模特";
+    var nextLabel = label.replace(/男性|女性/g, genderWord);
+    if (nextLabel === label && label.indexOf(genderWord) === -1) {
+      nextLabel = label.indexOf("模特") !== -1
+        ? label.replace("模特", genderWord + "模特")
+        : label + genderWord;
+    }
+    state.svgEl.setAttribute("aria-label", nextLabel);
+  }
+
+  function setGender(gender) {
+    if (gender !== "male" && gender !== "female") return false;
+    state.gender = gender;
+    if (state.svgEl) {
+      state.svgEl.setAttribute("data-gender", gender);
+      applyGenderAriaLabel(gender);
+    }
+    triggerChangePulse();
+    return true;
+  }
+
   function mount(stageEl) {
     if (!stageEl || typeof document === "undefined") return null;
 
@@ -1341,6 +1478,8 @@
       svgEl.setAttribute("aria-label", "2.5D OOTD 穿搭立体模特");
     }
     state.svgEl = svgEl;
+    svgEl.setAttribute("data-gender", state.gender || "female");
+    applyGenderAriaLabel(state.gender || "female");
 
     var validStructure = verifySvgLayers(svgEl);
     if (!validStructure) {
@@ -1618,6 +1757,7 @@
     getSummaryItems: getSummaryItems,
     clearAll: clearAll,
     setAngle: setAngle,
+    setGender: setGender,
     buildGarmentSvg: buildGarmentSvg,
     buildGarmentThumbnailSvg: buildGarmentThumbnailSvg
   };
