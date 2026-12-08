@@ -11,7 +11,7 @@
   "checker_report": "checker_report.json",
   "deliverables": {
     "report": "方案报告_瞬游工坊.pdf（Markdown 源文件：report.md，含第 1-2 页作品说明单）",
-    "video": "待同学 B 补充：演示视频链接/文件（5 分钟以内，分镜脚本见 docs/06_演示视频5分钟分镜脚本.md）",
+    "video": "video/演示视频_瞬游工坊.mp4（198 秒，2560×1440，满足\"不超过 5 分钟\"；按顺序覆盖官方指引 5 个必录片段：一句话生成、一句话修改、消费者完整一轮、异常状态、运行 checker）",
     "ai_collab_log": "ai_collab_log.md"
   },
   "ai_services": [
