@@ -38,7 +38,8 @@
     lastDrawResult: null,
     activeOutfitKey: "",
     outfitCycleIndex: -1,
-    currentAngle: 0
+    currentAngle: 0,
+    mannequinGender: "female"
   };
 
   var dom = {};
@@ -129,6 +130,8 @@
 
     dom.mannequinStage = qs("mannequin-stage");
     dom.mannequinDropPrompt = qs("mannequin-drop-prompt");
+    dom.btnGenderMale = qs("btn-gender-male");
+    dom.btnGenderFemale = qs("btn-gender-female");
 
     dom.bottomGuessBar = qs("bottom-guess-bar");
     dom.guessUnreadyMsg = qs("guess-unready-msg");
@@ -337,6 +340,28 @@
     if (!dom.guessSlider || !dom.guessReadoutAmount) return;
     var val = Number(dom.guessSlider.value || 0);
     dom.guessReadoutAmount.textContent = formatUsd(val);
+  }
+
+  function syncGenderSwitchUI() {
+    if (dom.btnGenderMale) {
+      dom.btnGenderMale.setAttribute("aria-pressed", state.mannequinGender === "male" ? "true" : "false");
+    }
+    if (dom.btnGenderFemale) {
+      dom.btnGenderFemale.setAttribute("aria-pressed", state.mannequinGender === "female" ? "true" : "false");
+    }
+  }
+
+  function setMannequinGender(gender) {
+    if (gender !== "male" && gender !== "female") return;
+    if (gender === state.mannequinGender) return;
+    state.mannequinGender = gender;
+    if (root.MannequinEngine && typeof root.MannequinEngine.setGender === "function") {
+      root.MannequinEngine.setGender(gender);
+    }
+    try {
+      global.localStorage.setItem("ootd_mannequin_gender", gender);
+    } catch (_e) {}
+    syncGenderSwitchUI();
   }
 
   function syncBottomGuessBar() {
@@ -1950,6 +1975,17 @@
     bindRackScrollControls();
     bindMannequinInteractions();
 
+    if (dom.btnGenderMale) {
+      dom.btnGenderMale.addEventListener("click", function () {
+        setMannequinGender("male");
+      });
+    }
+    if (dom.btnGenderFemale) {
+      dom.btnGenderFemale.addEventListener("click", function () {
+        setMannequinGender("female");
+      });
+    }
+
     if (dom.guessSlider) {
       dom.guessSlider.addEventListener("input", updateGuessReadout);
       dom.guessSlider.addEventListener("change", updateGuessReadout);
@@ -2040,6 +2076,18 @@
       root.MannequinEngine.mount(dom.mannequinStage);
       root.MannequinEngine.setAngle(0);
       root.MannequinEngine.clearAll();
+
+      var storedGender = null;
+      try {
+        storedGender = global.localStorage ? global.localStorage.getItem("ootd_mannequin_gender") : null;
+      } catch (_e) {
+        storedGender = null;
+      }
+      if (storedGender === "male" || storedGender === "female") {
+        state.mannequinGender = storedGender;
+      }
+      root.MannequinEngine.setGender(state.mannequinGender);
+      syncGenderSwitchUI();
     }
 
     if (root.DataService) {
