@@ -170,7 +170,18 @@
     ],
     "ENG-04": [],
     "CR-01": [],
-    "CR-02": [],
+    "CR-02": [
+      {
+        "type": "screenshot",
+        "path": "screenshots/CX-E01.png",
+        "note": "开屏实拍：拖拽单品衣架换装+猜折后价+拆礼盒三步闭环，衣架空开显示原价保密折后价，与常见转盘/刮刮卡/签到的单按钮机械抽奖差异直观可见（详见 design_card.md 2.2 对比表与 report.md 第 2.2 节）"
+      },
+      {
+        "type": "code",
+        "path": "src/src/main/resources/static/play.html",
+        "note": "玩法前端实现：猜价滑块、礼盒结果卡、称号分级与剩次数联动均绑定服务端真实发奖，猜价准度只影响称号不影响中奖概率"
+      }
+    ],
     "CR-03": [],
     "CR-04": []
   }
