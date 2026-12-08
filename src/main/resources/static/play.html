@@ -113,6 +113,8 @@
         <span class="corner-slogan">拖衣猜价有机会赢大促券</span>
         <div class="corner-right-cluster">
           <span id="chances-pill" class="corner-chances" aria-live="polite">剩 3 次</span>
+          <button type="button" id="btn-quick-outfit" class="corner-capsule-btn">✨一键穿搭</button>
+          <button type="button" id="btn-open-history" class="corner-capsule-btn" aria-haspopup="dialog" aria-controls="win-history-modal">🎁中奖记录</button>
           <button type="button" id="btn-open-pool" class="corner-pool-btn" aria-haspopup="dialog" aria-controls="prize-pool-modal">?奖池概率</button>
           <button type="button" id="btn-toggle-debug" class="corner-debug-btn" aria-expanded="false" aria-controls="debug-popover" aria-label="调试场景开关" hidden>⚙</button>
         </div>
@@ -124,10 +126,11 @@
   <div id="drag-ghost" class="drag-ghost" hidden aria-hidden="true"></div>
 
   <!-- Gift Box Modal -->
-  <div id="gift-box-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gift-reveal-header" hidden>
+  <div id="gift-box-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gift-price-summary" hidden>
     <div class="modal-dialog gift-modal-dialog">
       <button type="button" id="btn-close-gift-modal" class="modal-close-x" aria-label="关闭礼盒弹窗">×</button>
-      <div id="gift-reveal-header" class="gift-reveal-header"></div>
+      <div id="gift-price-summary" class="gift-price-summary"></div>
+      <div id="gift-grade-badge" class="gift-grade-badge" hidden></div>
       <div class="gift-fairness-note">猜价准度仅决定称号，不影响礼盒真实中奖概率</div>
       <div id="gift-box-stage" class="gift-box-stage">
         <button type="button" id="gift-box-emblem-btn" class="gift-box-emblem-btn" aria-label="点击礼盒拆开">
@@ -187,6 +190,18 @@
       <div id="pool-rule-summary" class="pool-rule-summary"></div>
       <ul class="pool-tier-list" id="pool-tier-list"></ul>
       <div id="pool-no-prize-note" class="pool-no-prize-note"></div>
+    </div>
+  </div>
+
+  <!-- Win History Modal -->
+  <div id="win-history-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="history-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="history-modal-title">我的中奖记录</h2>
+        <button type="button" class="btn-secondary" id="btn-close-history" aria-label="关闭中奖记录弹窗">关闭</button>
+      </div>
+      <div id="win-history-empty" class="win-history-empty" hidden>暂无中奖记录，快去拖衣猜价拆礼盒赢取大促优惠券吧！</div>
+      <ul class="win-history-list" id="win-history-list"></ul>
     </div>
   </div>
 

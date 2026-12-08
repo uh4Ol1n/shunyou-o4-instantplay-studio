@@ -1,12 +1,42 @@
 (function (globalScope) {
   "use strict";
 
-  var DEFAULT_API_BASE = "http://127.0.0.1:8080";
   var USER_ID_STORAGE_KEY = "ootd_user_id";
   var CHANCES_KEY_PREFIX = "ootd_chances_";
+  var CHANCES_LIMIT_KEY_PREFIX = "ootd_chances_limit_";
   var API_USER_STATE_PREFIX = "ootd_api_user_";
   var DAY_MS = 24 * 60 * 60 * 1000;
   var DEFAULT_TIMEOUT_MS = 8000;
+
+  function resolveLocationObject() {
+    try {
+      if (typeof globalScope !== "undefined" && globalScope && globalScope.location) {
+        return globalScope.location;
+      }
+      if (typeof location !== "undefined" && location) {
+        return location;
+      }
+    } catch (_err) {
+      return null;
+    }
+    return null;
+  }
+
+  function resolveDefaultApiBase() {
+    var loc = resolveLocationObject();
+    if (
+      loc &&
+      (loc.protocol === "http:" || loc.protocol === "https:") &&
+      typeof loc.origin === "string" &&
+      loc.origin &&
+      loc.origin !== "null"
+    ) {
+      return loc.origin.replace(/\/+$/, "");
+    }
+    return "http://127.0.0.1:8000";
+  }
+
+  var DEFAULT_API_BASE = resolveDefaultApiBase();
 
   var VALID_SCENARIOS = {
     normal: true,
@@ -108,15 +138,19 @@
   }
 
   function parseUrlConfig() {
+    var loc = resolveLocationObject();
     var search = "";
+    var protocol = "";
     try {
-      if (globalScope && globalScope.location && typeof globalScope.location.search === "string") {
-        search = globalScope.location.search;
-      } else if (typeof location !== "undefined" && location && typeof location.search === "string") {
-        search = location.search;
+      if (loc && typeof loc.search === "string") {
+        search = loc.search;
+      }
+      if (loc && typeof loc.protocol === "string") {
+        protocol = loc.protocol;
       }
     } catch (_err) {
       search = "";
+      protocol = "";
     }
 
     var params = null;
@@ -129,9 +163,18 @@
     }
 
     var rawMode = params ? params.get("mode") : null;
-    var mode = rawMode === "api" ? "api" : "mock";
+    var normalizedMode = typeof rawMode === "string" ? rawMode.trim().toLowerCase() : "";
+    var isHttpOrigin = protocol === "http:" || protocol === "https:";
+    var mode;
+    if (normalizedMode === "mock") {
+      mode = "mock";
+    } else if (normalizedMode === "api") {
+      mode = "api";
+    } else {
+      mode = isHttpOrigin ? "api" : "mock";
+    }
 
-    var rawBase = params ? params.get("base") : null;
+    var rawBase = params ? (params.get("apiBase") || params.get("base")) : null;
     var apiBase = (rawBase && rawBase.trim() ? rawBase.trim() : DEFAULT_API_BASE).replace(/\/+$/, "");
     if (!apiBase) {
       apiBase = DEFAULT_API_BASE;
@@ -421,6 +464,11 @@
     return CHANCES_KEY_PREFIX + aid + "_" + userId;
   }
 
+  function getApiChancesLimitKey(activityId, userId) {
+    var aid = activityId || currentActivityId || DataService.gameId || "active";
+    return CHANCES_LIMIT_KEY_PREFIX + aid + "_" + userId;
+  }
+
   function getApiUserRecord(activityId, userId) {
     var aid = activityId || currentActivityId || DataService.gameId || "active";
     var key = API_USER_STATE_PREFIX + aid + "_" + userId;
@@ -482,22 +530,74 @@
     return safeChances;
   }
 
-  function initApiChancesIfMissing(activity, userId) {
+  function readStoredApiLimit(activityId, userId) {
+    var key = getApiChancesLimitKey(activityId, userId);
+    var raw = safeGetStorage(key);
+    if (raw === null || raw === undefined || raw === "") {
+      return null;
+    }
+    var num = Number(raw);
+    if (Number.isFinite(num) && num >= 0) {
+      return Math.floor(num);
+    }
+    return null;
+  }
+
+  function writeStoredApiLimit(activityId, userId, limit) {
+    var key = getApiChancesLimitKey(activityId, userId);
+    var safeLimit = Math.max(0, Math.floor(Number(limit) || 0));
+    safeSetStorage(key, String(safeLimit));
+    return safeLimit;
+  }
+
+  function resolveCurrentApiLimit(activityId, userId) {
+    if (currentActivity && currentActivity.limits && currentActivity.limits.per_user_draws != null) {
+      var raw = Number(currentActivity.limits.per_user_draws);
+      if (Number.isFinite(raw) && raw >= 0) {
+        return Math.floor(raw);
+      }
+    }
+    return readStoredApiLimit(activityId, userId);
+  }
+
+  function syncApiChancesWithLimit(activity, userId) {
     if (!activity) return;
     var aid = activity.activity_id || currentActivityId || DataService.gameId || "active";
-    var existing = readStoredApiChances(aid, userId);
-    if (existing === null) {
-      var defaultDraws = activity.limits && activity.limits.per_user_draws != null
-        ? Number(activity.limits.per_user_draws)
-        : 3;
-      if (!Number.isFinite(defaultDraws) || defaultDraws < 0) {
-        defaultDraws = 3;
-      }
-      writeStoredApiChances(aid, userId, defaultDraws);
+    var rawLimit = activity.limits && activity.limits.per_user_draws != null
+      ? Number(activity.limits.per_user_draws)
+      : 3;
+    var newLimit = (Number.isFinite(rawLimit) && rawLimit >= 0) ? Math.floor(rawLimit) : 3;
+
+    var existingChances = readStoredApiChances(aid, userId);
+    var prevLimit = readStoredApiLimit(aid, userId);
+    var userRec = getApiUserRecord(aid, userId);
+
+    if (existingChances === null) {
+      var initialSpent = Math.max(0, Math.floor(Number(userRec.drawsUsed || 0)));
+      var initialChances = Math.max(0, newLimit - initialSpent);
+      writeStoredApiChances(aid, userId, initialChances);
+      writeStoredApiLimit(aid, userId, newLimit);
+      return;
+    }
+
+    if (prevLimit === null || prevLimit !== newLimit) {
+      var inferredSpent = prevLimit !== null ? Math.max(0, prevLimit - existingChances) : 0;
+      var spent = Math.max(Math.floor(Number(userRec.drawsUsed || 0)), inferredSpent);
+      var calibrated = Math.max(0, Math.min(newLimit, newLimit - spent));
+      userRec.drawsUsed = spent;
+      persistApiUserRecord(aid, userId, userRec);
+      writeStoredApiChances(aid, userId, calibrated);
+      writeStoredApiLimit(aid, userId, newLimit);
+      return;
+    }
+
+    if (existingChances > newLimit) {
+      writeStoredApiChances(aid, userId, newLimit);
     }
   }
 
   var DataService = {
+    DEFAULT_API_BASE: DEFAULT_API_BASE,
     mode: urlConfig.mode,
     apiBase: urlConfig.apiBase,
     gameId: urlConfig.gameId,
@@ -647,7 +747,7 @@
             currentActivityId = activity.activity_id || targetId || "active";
 
             var uid = self.getOrCreateUserId();
-            initApiChancesIfMissing(activity, uid);
+            syncApiChancesWithLimit(activity, uid);
 
             return {
               ok: true,
@@ -715,7 +815,13 @@
               writeStoredApiChances(currentActivityId, uid, rem);
 
               var userRec = getApiUserRecord(currentActivityId, uid);
-              userRec.drawsUsed += 1;
+              var currentLimit = resolveCurrentApiLimit(currentActivityId, uid);
+              var nextDrawsUsed = userRec.drawsUsed + 1;
+              if (currentLimit !== null) {
+                nextDrawsUsed = Math.max(nextDrawsUsed, Math.max(0, currentLimit - rem));
+                writeStoredApiLimit(currentActivityId, uid, currentLimit);
+              }
+              userRec.drawsUsed = nextDrawsUsed;
               if (data.won) {
                 userRec.winsUsed += 1;
                 userRec.winHistory.push({
@@ -769,6 +875,13 @@
                 ? Math.max(0, Math.floor(Number(data.remaining_chances)))
                 : 0;
               writeStoredApiChances(currentActivityId, uid, zeroRem);
+              var limit429 = resolveCurrentApiLimit(currentActivityId, uid);
+              if (limit429 !== null) {
+                var userRec429 = getApiUserRecord(currentActivityId, uid);
+                userRec429.drawsUsed = Math.max(userRec429.drawsUsed || 0, limit429);
+                persistApiUserRecord(currentActivityId, uid, userRec429);
+                writeStoredApiLimit(currentActivityId, uid, limit429);
+              }
               return {
                 ok: false,
                 status: 429,

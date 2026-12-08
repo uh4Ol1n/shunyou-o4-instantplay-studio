@@ -206,6 +206,19 @@
       return { wearable: false, slot: "accessory", silhouette: null };
     }
 
+    var explicitSlot = typeof item.slot === "string" ? item.slot.trim().toLowerCase() : "";
+    if (explicitSlot === "outer") {
+      explicitSlot = "outerwear";
+    }
+
+    if (explicitSlot === "shoes" || explicitSlot === "accessory" || explicitSlot === "other") {
+      return {
+        wearable: false,
+        slot: explicitSlot === "other" ? "other" : "accessory",
+        silhouette: null
+      };
+    }
+
     if (isNonClothingCategory(item.category)) {
       return { wearable: false, slot: "accessory", silhouette: null };
     }
@@ -215,15 +228,6 @@
       (item.nameEn || item.name_en || "") + " " +
       (item.name || item.title || "")
     ).trim();
-
-    if (text && NON_WEARABLE_KEYWORD_RE.test(text)) {
-      return { wearable: false, slot: "accessory", silhouette: null };
-    }
-
-    var explicitSlot = typeof item.slot === "string" ? item.slot.trim().toLowerCase() : "";
-    if (explicitSlot === "accessory") {
-      return { wearable: false, slot: "accessory", silhouette: null };
-    }
 
     if (VALID_WEARABLE_SLOTS[explicitSlot]) {
       var explicitSil = typeof item.silhouette === "string" ? item.silhouette.trim() : "";
@@ -236,6 +240,10 @@
         slot: explicitSlot,
         silhouette: resolvedSil
       };
+    }
+
+    if (text && NON_WEARABLE_KEYWORD_RE.test(text)) {
+      return { wearable: false, slot: "accessory", silhouette: null };
     }
 
     if (OUTERWEAR_KEYWORD_RE.test(text)) {
@@ -367,24 +375,65 @@
     if (!rawSet || typeof rawSet !== "object") {
       return null;
     }
+    var itemMap = (itemsById && typeof itemsById === "object") ? itemsById : {};
     var copy = clonePlain(rawSet);
     var slots = {};
+    var resolvedBySlot = {};
     var itemIds = [];
+
+    function resolveCandidate(ref) {
+      if (!ref) return null;
+      if (typeof ref === "string") {
+        var trimmedId = ref.trim();
+        var mapped = trimmedId ? itemMap[trimmedId] : null;
+        return (mapped && mapped.wearable) ? mapped : null;
+      }
+      if (typeof ref === "object") {
+        var refId = (ref.itemId || ref.item_id) ? String(ref.itemId || ref.item_id).trim() : "";
+        if (refId && itemMap[refId] && itemMap[refId].wearable) {
+          return itemMap[refId];
+        }
+        var norm = normalizeItem(ref);
+        if (norm && norm.wearable && norm.itemId) {
+          return norm;
+        }
+      }
+      return null;
+    }
 
     if (copy.slots && typeof copy.slots === "object") {
       var slotOrder = ["top", "bottom", "dress", "outerwear"];
       for (var i = 0; i < slotOrder.length; i += 1) {
         var s = slotOrder[i];
-        var id = copy.slots[s];
-        if (id && itemsById[id] && itemsById[id].wearable) {
-          slots[s] = id;
+        var slotItem = resolveCandidate(copy.slots[s]);
+        if (slotItem && slotItem.wearable && slotItem.itemId) {
+          slots[s] = slotItem.itemId;
+          resolvedBySlot[s] = slotItem;
+        }
+      }
+    } else if (copy.topItem || copy.bottomItem || copy.dressItem || copy.outerwearItem) {
+      var backendRefs = {
+        top: copy.topItem,
+        bottom: copy.bottomItem,
+        dress: copy.dressItem,
+        outerwear: copy.outerwearItem
+      };
+      var backendOrder = ["top", "bottom", "dress", "outerwear"];
+      for (var b = 0; b < backendOrder.length; b += 1) {
+        var bSlot = backendOrder[b];
+        var bItem = resolveCandidate(backendRefs[bSlot]);
+        if (bItem && bItem.wearable && bItem.itemId) {
+          var targetSlot = VALID_WEARABLE_SLOTS[bItem.slot] ? bItem.slot : bSlot;
+          slots[targetSlot] = bItem.itemId;
+          resolvedBySlot[targetSlot] = bItem;
         }
       }
     } else if (Array.isArray(copy.itemIds)) {
       for (var j = 0; j < copy.itemIds.length; j += 1) {
-        var item = itemsById[copy.itemIds[j]];
-        if (item && item.wearable && !slots[item.slot]) {
+        var item = resolveCandidate(copy.itemIds[j]);
+        if (item && item.wearable && item.itemId && !slots[item.slot]) {
           slots[item.slot] = item.itemId;
+          resolvedBySlot[item.slot] = item;
         }
       }
     }
@@ -392,6 +441,8 @@
     if (slots.dress) {
       delete slots.top;
       delete slots.bottom;
+      delete resolvedBySlot.top;
+      delete resolvedBySlot.bottom;
     }
 
     var resolvedKeys = Object.keys(slots);
@@ -401,28 +452,62 @@
 
     var sumOrig = 0;
     var sumPromo = 0;
+    var itemNames = [];
     var order = ["top", "bottom", "dress", "outerwear"];
     for (var k = 0; k < order.length; k += 1) {
       var slotKey = order[k];
-      if (slots[slotKey]) {
+      if (slots[slotKey] && resolvedBySlot[slotKey]) {
+        var resolvedItem = resolvedBySlot[slotKey];
         itemIds.push(slots[slotKey]);
-        sumOrig += itemsById[slots[slotKey]].origPriceUsd;
-        sumPromo += itemsById[slots[slotKey]].priceUsd;
+        sumOrig += Number(resolvedItem.origPriceUsd || 0);
+        sumPromo += Number(resolvedItem.priceUsd || 0);
+        if (resolvedItem.nameZh) {
+          itemNames.push(resolvedItem.nameZh);
+        }
       }
     }
 
-    copy.setId = String(copy.setId || "");
-    copy.title = String(copy.title || "精选 OOTD 搭配");
-    copy.styleTag = String(copy.styleTag || "大促精选 / 自由叠穿");
+    var canonicalSetId = String(copy.setId || copy.outfitId || "");
+    var canonicalTitle = String(copy.title || copy.outfitName || "精选 OOTD 搭配");
+    var styleTags;
+    if (Array.isArray(copy.styleTags) && copy.styleTags.length > 0) {
+      styleTags = copy.styleTags.filter(function (tag) {
+        return typeof tag === "string" && tag.trim().length > 0;
+      }).map(function (tag) {
+        return tag.trim();
+      });
+    } else if (typeof copy.styleTag === "string" && copy.styleTag.trim()) {
+      styleTags = copy.styleTag.split(/\s*\/\s*/).filter(Boolean);
+    } else {
+      styleTags = ["大促精选", "自由叠穿"];
+    }
+    if (styleTags.length === 0) {
+      styleTags = ["大促精选", "自由叠穿"];
+    }
+    var canonicalStyleTag = String(copy.styleTag || styleTags.join(" / "));
+
+    copy.setId = canonicalSetId;
+    copy.outfitId = String(copy.outfitId || canonicalSetId);
+    copy.title = canonicalTitle;
+    copy.outfitName = String(copy.outfitName || canonicalTitle);
+    copy.styleTags = styleTags;
+    copy.styleTag = canonicalStyleTag;
     copy.slots = slots;
     copy.itemIds = itemIds;
+    if (resolvedBySlot.top && copy.topItem) copy.topItem = resolvedBySlot.top;
+    if (resolvedBySlot.bottom && copy.bottomItem) copy.bottomItem = resolvedBySlot.bottom;
+    if (resolvedBySlot.dress && copy.dressItem) copy.dressItem = resolvedBySlot.dress;
+    if (resolvedBySlot.outerwear && copy.outerwearItem) copy.outerwearItem = resolvedBySlot.outerwear;
     copy.origTotalUsd = Number.isFinite(Number(copy.origTotalUsd)) && Number(copy.origTotalUsd) > 0
       ? roundUsd(copy.origTotalUsd)
       : roundUsd(sumOrig);
     copy.promoTotalUsd = Number.isFinite(Number(copy.promoTotalUsd)) && Number(copy.promoTotalUsd) > 0
       ? roundUsd(copy.promoTotalUsd)
       : roundUsd(sumPromo);
-    copy.matchHint = String(copy.matchHint || "精选配色与廓形组合，轻松解锁大促性价比穿搭");
+    copy.matchHint = String(
+      copy.matchHint ||
+      (itemNames.length > 0 ? (canonicalStyleTag + " · " + itemNames.join(" + ")) : "精选配色与廓形组合，轻松解锁大促性价比穿搭")
+    );
     return copy;
   }
 
@@ -605,28 +690,21 @@
     var wearableItems = [];
     var accessoryItems = [];
 
-    for (var i = 0; i < rawFeatured.length; i += 1) {
-      var item = normalizeItem(rawFeatured[i]);
-      if (item.itemId && !itemsById[item.itemId]) {
-        normalizedFeatured.push(item);
-        itemsById[item.itemId] = item;
-        if (item.wearable) {
-          wearableItems.push(item);
-        } else {
-          accessoryItems.push(item);
-        }
+    function registerNormalizedItem(normItem) {
+      if (!normItem || !normItem.itemId || itemsById[normItem.itemId]) {
+        return;
+      }
+      itemsById[normItem.itemId] = normItem;
+      normalizedFeatured.push(normItem);
+      if (normItem.wearable) {
+        wearableItems.push(normItem);
+      } else {
+        accessoryItems.push(normItem);
       }
     }
 
-    if (wearableItems.length === 0 && fallbackPool.length > 0) {
-      for (var j = 0; j < fallbackPool.length; j += 1) {
-        var fbItem = normalizeItem(fallbackPool[j]);
-        if (fbItem.wearable && fbItem.itemId && !itemsById[fbItem.itemId]) {
-          normalizedFeatured.push(fbItem);
-          itemsById[fbItem.itemId] = fbItem;
-          wearableItems.push(fbItem);
-        }
-      }
+    for (var i = 0; i < rawFeatured.length; i += 1) {
+      registerNormalizedItem(normalizeItem(rawFeatured[i]));
     }
 
     // Build fallback lookup map so existing outfitSets can resolve items even if omitted from featuredItems
@@ -638,41 +716,69 @@
       }
     }
 
+    function registerSetItemRef(ref) {
+      if (!ref) return;
+      if (typeof ref === "string") {
+        var strId = ref.trim();
+        if (strId && !itemsById[strId] && fallbackById[strId]) {
+          registerNormalizedItem(clonePlain(fallbackById[strId]));
+        }
+        return;
+      }
+      if (typeof ref === "object") {
+        var objId = (ref.itemId || ref.item_id) ? String(ref.itemId || ref.item_id).trim() : "";
+        if (!objId) return;
+        if (itemsById[objId]) return;
+        var hasDetails = Boolean(
+          ref.nameZh || ref.name_zh || ref.nameEn || ref.name_en ||
+          ref.slot || ref.priceUsd != null || ref.origPriceUsd != null
+        );
+        if (hasDetails) {
+          var normObj = normalizeItem(ref);
+          if (normObj.itemId) {
+            registerNormalizedItem(normObj);
+            return;
+          }
+        }
+        if (fallbackById[objId]) {
+          registerNormalizedItem(clonePlain(fallbackById[objId]));
+        }
+      }
+    }
+
     var rawSets = Array.isArray(source.outfitSets) ? source.outfitSets : [];
     var validSets = [];
     for (var s = 0; s < rawSets.length; s += 1) {
       var candidate = rawSets[s];
       if (candidate && typeof candidate === "object") {
-        // Ensure referenced items exist in itemsById if present in fallbackPool
-        var refIds = [];
+        registerSetItemRef(candidate.topItem);
+        registerSetItemRef(candidate.bottomItem);
+        registerSetItemRef(candidate.dressItem);
+        registerSetItemRef(candidate.outerwearItem);
         if (candidate.slots && typeof candidate.slots === "object") {
           var sKeys = Object.keys(candidate.slots);
           for (var sk = 0; sk < sKeys.length; sk += 1) {
-            if (candidate.slots[sKeys[sk]]) refIds.push(candidate.slots[sKeys[sk]]);
+            registerSetItemRef(candidate.slots[sKeys[sk]]);
           }
         }
         if (Array.isArray(candidate.itemIds)) {
           for (var ri = 0; ri < candidate.itemIds.length; ri += 1) {
-            refIds.push(candidate.itemIds[ri]);
-          }
-        }
-        for (var r = 0; r < refIds.length; r += 1) {
-          var rid = refIds[r];
-          if (rid && !itemsById[rid] && fallbackById[rid]) {
-            var extra = clonePlain(fallbackById[rid]);
-            itemsById[rid] = extra;
-            normalizedFeatured.push(extra);
-            if (extra.wearable) {
-              wearableItems.push(extra);
-            } else {
-              accessoryItems.push(extra);
-            }
+            registerSetItemRef(candidate.itemIds[ri]);
           }
         }
       }
       var normSet = normalizeOutfitSet(candidate, itemsById);
       if (normSet) {
         validSets.push(normSet);
+      }
+    }
+
+    if (wearableItems.length === 0 && fallbackPool.length > 0) {
+      for (var j = 0; j < fallbackPool.length; j += 1) {
+        var fbItem = normalizeItem(fallbackPool[j]);
+        if (fbItem.wearable) {
+          registerNormalizedItem(fbItem);
+        }
       }
     }
 
@@ -697,35 +803,41 @@
       }
     }
 
-    // Build deduplicated topItems and bottomItems (6-7 each, auto-topping up from fallbackPool + SUPPLEMENTAL_ITEMS)
+    // Build deduplicated topItems and bottomItems (6-7 each, prioritizing featuredItems & validSets first, then topping up)
     var topItems = [];
     var bottomItems = [];
     var topSeen = {};
     var bottomSeen = {};
 
-    for (var wi = 0; wi < wearableItems.length; wi += 1) {
-      var wItem = wearableItems[wi];
-      if (!wItem || wItem.wearable !== true || !wItem.itemId) continue;
-      if (wItem.slot === "top" && !topSeen[wItem.itemId]) {
-        topSeen[wItem.itemId] = true;
-        topItems.push(wItem);
-      } else if (wItem.slot === "bottom" && !bottomSeen[wItem.itemId]) {
-        bottomSeen[wItem.itemId] = true;
-        bottomItems.push(wItem);
+    function pushPriorityRackItem(item) {
+      if (!item || item.wearable !== true || !item.itemId) return;
+      if (item.slot === "top" && !topSeen[item.itemId]) {
+        topSeen[item.itemId] = true;
+        topItems.push(item);
+      } else if (item.slot === "bottom" && !bottomSeen[item.itemId]) {
+        bottomSeen[item.itemId] = true;
+        bottomItems.push(item);
       }
     }
 
-    var ensureItemRegistered = function (normItem) {
-      if (!normItem || !normItem.itemId) return;
-      if (!itemsById[normItem.itemId]) {
-        itemsById[normItem.itemId] = normItem;
-        normalizedFeatured.push(normItem);
-        if (normItem.wearable) {
-          wearableItems.push(normItem);
-        } else {
-          accessoryItems.push(normItem);
+    for (var vs = 0; vs < validSets.length; vs += 1) {
+      var vSet = validSets[vs];
+      if (vSet && vSet.slots) {
+        if (vSet.slots.top && itemsById[vSet.slots.top]) {
+          pushPriorityRackItem(itemsById[vSet.slots.top]);
+        }
+        if (vSet.slots.bottom && itemsById[vSet.slots.bottom]) {
+          pushPriorityRackItem(itemsById[vSet.slots.bottom]);
         }
       }
+    }
+
+    for (var wi = 0; wi < wearableItems.length; wi += 1) {
+      pushPriorityRackItem(wearableItems[wi]);
+    }
+
+    var ensureItemRegistered = function (normItem) {
+      registerNormalizedItem(normItem);
     };
 
     if (topItems.length < 6) {
@@ -919,6 +1031,8 @@
     FALLBACK_COLOR: FALLBACK_COLOR,
     resolveColor: resolveColor,
     inferSlotAndSilhouette: inferSlotAndSilhouette,
+    normalizeItem: normalizeItem,
+    normalizeOutfitSet: normalizeOutfitSet,
     filterWearableItems: filterWearableItems,
     adaptH5Config: adaptH5Config,
     resolveTierName: resolveTierName,

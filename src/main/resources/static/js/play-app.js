@@ -37,6 +37,7 @@
     revealedPricing: null,
     lastDrawResult: null,
     activeOutfitKey: "",
+    outfitCycleIndex: -1,
     currentAngle: 0
   };
 
@@ -51,6 +52,7 @@
   var touchMoveGuardAttached = false;
   var lastFocusedBeforeGiftModal = null;
   var lastFocusedBeforePoolModal = null;
+  var lastFocusedBeforeHistoryModal = null;
 
   function qs(id) {
     return document.getElementById(id);
@@ -138,6 +140,8 @@
 
     dom.cornerSlogan = document.querySelector(".corner-slogan");
     dom.chancesPill = qs("chances-pill");
+    dom.btnQuickOutfit = qs("btn-quick-outfit");
+    dom.btnOpenHistory = qs("btn-open-history");
     dom.btnOpenPool = qs("btn-open-pool");
     dom.btnToggleDebug = qs("btn-toggle-debug");
 
@@ -145,7 +149,8 @@
 
     dom.giftBoxModal = qs("gift-box-modal");
     dom.btnCloseGiftModal = qs("btn-close-gift-modal");
-    dom.giftRevealHeader = qs("gift-reveal-header");
+    dom.giftPriceSummary = qs("gift-price-summary");
+    dom.giftGradeBadge = qs("gift-grade-badge");
     dom.giftBoxStage = qs("gift-box-stage");
     dom.giftBoxEmblemBtn = qs("gift-box-emblem-btn");
     dom.giftBoxSubtitle = qs("gift-box-subtitle");
@@ -158,6 +163,11 @@
     dom.poolRuleSummary = qs("pool-rule-summary");
     dom.poolTierList = qs("pool-tier-list");
     dom.poolNoPrizeNote = qs("pool-no-prize-note");
+
+    dom.historyModal = qs("win-history-modal");
+    dom.btnCloseHistory = qs("btn-close-history");
+    dom.historyEmpty = qs("win-history-empty");
+    dom.historyList = qs("win-history-list");
 
     dom.debugPopover = qs("debug-popover");
     dom.debugStatusNote = qs("debug-status-note");
@@ -246,38 +256,80 @@
 
   function getEquippedOutfitPair() {
     if (!root.MannequinEngine || typeof root.MannequinEngine.getEquippedState !== "function") {
-      return { ready: false, top: null, bottom: null };
+      return { ready: false, top: null, bottom: null, dress: null, outerwear: null, items: [] };
     }
     var eq = root.MannequinEngine.getEquippedState();
-    var ready = Boolean(eq && eq.top && eq.bottom);
+    var ready = Boolean(eq && ((eq.top && eq.bottom) || eq.dress));
+    var items = [];
+    if (eq) {
+      if (eq.dress) {
+        items.push(eq.dress);
+      } else {
+        if (eq.top) items.push(eq.top);
+        if (eq.bottom) items.push(eq.bottom);
+      }
+      if (eq.outerwear) {
+        items.push(eq.outerwear);
+      }
+    }
     return {
       ready: ready,
       top: eq ? eq.top : null,
-      bottom: eq ? eq.bottom : null
+      bottom: eq ? eq.bottom : null,
+      dress: eq ? eq.dress : null,
+      outerwear: eq ? eq.outerwear : null,
+      items: items
     };
   }
 
-  function computeOutfitPricing(top, bottom) {
-    var origTotal = roundUsd(Number(top.origPriceUsd || 0) + Number(bottom.origPriceUsd || 0));
-    var promoTotal = roundUsd(Number(top.priceUsd || 0) + Number(bottom.priceUsd || 0));
+  function computeOutfitPricing(pairOrTop, maybeBottom) {
+    var items = [];
+    if (pairOrTop && Array.isArray(pairOrTop.items)) {
+      items = pairOrTop.items.filter(Boolean);
+    } else if (pairOrTop && (pairOrTop.top || pairOrTop.bottom || pairOrTop.dress || pairOrTop.outerwear)) {
+      if (pairOrTop.dress) {
+        items.push(pairOrTop.dress);
+      } else {
+        if (pairOrTop.top) items.push(pairOrTop.top);
+        if (pairOrTop.bottom) items.push(pairOrTop.bottom);
+      }
+      if (pairOrTop.outerwear) items.push(pairOrTop.outerwear);
+    } else {
+      if (pairOrTop) items.push(pairOrTop);
+      if (maybeBottom) items.push(maybeBottom);
+    }
+
+    var origSum = 0;
+    var promoSum = 0;
+    var titleColors = [];
+    var titleNames = [];
+    for (var i = 0; i < items.length; i += 1) {
+      var it = items[i];
+      if (!it) continue;
+      origSum += Number(it.origPriceUsd || 0);
+      promoSum += Number(it.priceUsd || 0);
+      if (it.color) titleColors.push(it.color);
+      if (it.nameZh) titleNames.push(it.nameZh);
+    }
+
+    var origTotal = roundUsd(origSum);
+    var promoTotal = roundUsd(promoSum);
     if (promoTotal <= 0) {
       promoTotal = origTotal > 0 ? roundUsd(Math.max(0.5, origTotal * 0.75)) : 10;
     }
     if (origTotal < promoTotal) {
       origTotal = promoTotal;
     }
-    var titleParts = [];
-    if (top.color) titleParts.push(top.color);
-    if (bottom.color) titleParts.push(bottom.color);
-    var title = titleParts.length === 2
-      ? (titleParts[0] + " × " + titleParts[1] + " 穿搭")
-      : (top.nameZh + " + " + bottom.nameZh);
+
+    var title = titleColors.length >= 2
+      ? (titleColors.slice(0, 2).join(" × ") + " 穿搭")
+      : (titleNames.length > 0 ? titleNames.join(" + ") : "OOTD 穿搭");
 
     return {
       title: title,
       origTotalUsd: origTotal,
       promoTotalUsd: promoTotal,
-      items: [top, bottom]
+      items: items
     };
   }
 
@@ -299,9 +351,14 @@
       return;
     }
 
-    var pricing = computeOutfitPricing(pair.top, pair.bottom);
+    var pricing = computeOutfitPricing(pair);
     var range = root.H5ConfigAdapter.getGuessRange(pricing.origTotalUsd);
-    var nextKey = pair.top.itemId + "|" + pair.bottom.itemId;
+    var nextKey = [
+      pair.top ? pair.top.itemId : "",
+      pair.bottom ? pair.bottom.itemId : "",
+      pair.dress ? pair.dress.itemId : "",
+      pair.outerwear ? pair.outerwear.itemId : ""
+    ].join("|");
     var outfitChanged = nextKey !== state.activeOutfitKey;
     state.activeOutfitKey = nextKey;
 
@@ -330,6 +387,10 @@
     if (dom.chancesPill) {
       dom.chancesPill.textContent = "剩 " + chances + " 次";
       dom.chancesPill.classList.toggle("is-empty", chances <= 0);
+    }
+    if (dom.btnQuickOutfit) {
+      var sets = state.h5Config && Array.isArray(state.h5Config.outfitSets) ? state.h5Config.outfitSets : [];
+      dom.btnQuickOutfit.disabled = sets.length === 0;
     }
     if (dom.cornerSlogan && state.h5Config && typeof state.h5Config.challengeHint === "string") {
       var hint = state.h5Config.challengeHint.trim();
@@ -480,6 +541,22 @@
     if (res && res.changed) {
       onOutfitMutated();
     }
+  }
+
+  function equipQuickOutfit() {
+    if (!root.MannequinEngine || typeof root.MannequinEngine.equipSet !== "function") {
+      return null;
+    }
+    var sets = state.h5Config && Array.isArray(state.h5Config.outfitSets) ? state.h5Config.outfitSets : [];
+    if (sets.length === 0) {
+      return null;
+    }
+    var nextIdx = (state.outfitCycleIndex + 1) % sets.length;
+    state.outfitCycleIndex = nextIdx;
+    var chosenSet = sets[nextIdx];
+    root.MannequinEngine.equipSet(chosenSet, state.h5Config.itemsById || {});
+    onOutfitMutated();
+    return chosenSet;
   }
 
   /* ==========================================================================
@@ -737,9 +814,20 @@
   function findHitSlotFromTarget(target) {
     if (!target || typeof target.closest !== "function") return "";
     var slotEl = target.closest("[data-slot-hit]");
-    if (!slotEl) return "";
-    var slotName = slotEl.getAttribute("data-slot-hit") || "";
-    return (slotName === "top" || slotName === "bottom") ? slotName : "";
+    if (slotEl) {
+      var slotName = slotEl.getAttribute("data-slot-hit") || "";
+      if (slotName === "top" || slotName === "bottom" || slotName === "dress" || slotName === "outerwear") {
+        return slotName;
+      }
+    }
+    var layerEl = target.closest("#layer-top, #layer-bottom, #layer-dress, #layer-outerwear");
+    if (!layerEl) return "";
+    var layerId = layerEl.getAttribute("id") || "";
+    if (layerId === "layer-top") return "top";
+    if (layerId === "layer-bottom") return "bottom";
+    if (layerId === "layer-dress") return "dress";
+    if (layerId === "layer-outerwear") return "outerwear";
+    return "";
   }
 
   function bindMannequinInteractions() {
@@ -1069,6 +1157,128 @@
     }
   }
 
+  function buildShareSummaryText(snap, prizeName) {
+    var pricing = snap && snap.pricing ? snap.pricing : state.revealedPricing;
+    var evalRes = snap && snap.evaluation ? snap.evaluation : state.guessEvaluation;
+    var res = snap && snap.result ? snap.result : {};
+    var items = pricing && Array.isArray(pricing.items) ? pricing.items : [];
+    var itemNames = [];
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i] && items[i].nameZh) {
+        itemNames.push(items[i].nameZh);
+      }
+    }
+    var outfitText = itemNames.length > 0 ? itemNames.join(" + ") : "OOTD 精选穿搭";
+    var origUsd = pricing ? pricing.origTotalUsd : (evalRes ? evalRes.origTotalUsd : 0);
+    var promoUsd = pricing ? pricing.promoTotalUsd : (evalRes ? evalRes.promoTotalUsd : 0);
+    var savingsUsd = evalRes ? evalRes.savingsUsd : roundUsd(Math.max(0, origUsd - promoUsd));
+    var gradeText = evalRes ? (evalRes.grade + " 级 · " + evalRes.title) : "时尚穿搭玩家";
+    var outcomeText = res.won
+      ? ("礼盒收获：" + (prizeName || "大促优惠券"))
+      : "解锁省钱穿搭攻略（公平开盒未中奖，下次继续冲！）";
+
+    return [
+      "OOTD 穿搭战绩：" + outfitText,
+      "原价 " + formatUsd(origUsd) + " → 折后 " + formatUsd(promoUsd) + "（直省 " + formatUsd(savingsUsd) + "）",
+      "猜价评级：" + gradeText,
+      outcomeText
+    ].join("\n");
+  }
+
+  function execCommandCopyFallback(text) {
+    if (typeof document === "undefined" || !document.body || typeof document.execCommand !== "function") {
+      return false;
+    }
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    var copied = false;
+    try {
+      ta.focus();
+      ta.select();
+      if (typeof ta.setSelectionRange === "function") {
+        ta.setSelectionRange(0, text.length);
+      }
+      copied = Boolean(document.execCommand("copy"));
+    } catch (_err) {
+      copied = false;
+    } finally {
+      if (ta.parentNode) {
+        ta.parentNode.removeChild(ta);
+      }
+    }
+    return copied;
+  }
+
+  function showShareResultFeedback(feedbackEl, cardEl, shareText, copied) {
+    if (feedbackEl) {
+      feedbackEl.textContent = copied
+        ? "已复制穿搭战绩，快去分享给好友！"
+        : "当前浏览器限制自动剪贴板，请复制下方战绩内容分享给好友：";
+      feedbackEl.hidden = false;
+    }
+    if (!copied && cardEl) {
+      var existingBox = cardEl.querySelector(".share-fallback-box");
+      if (!existingBox) {
+        existingBox = document.createElement("textarea");
+        existingBox.className = "share-fallback-box";
+        existingBox.readOnly = true;
+        existingBox.setAttribute("aria-label", "可手动复制的穿搭战绩文本");
+        cardEl.appendChild(existingBox);
+      }
+      existingBox.value = shareText;
+      try {
+        existingBox.focus();
+        existingBox.select();
+      } catch (_err) {
+        // Ignore selection failures
+      }
+    }
+  }
+
+  function copyShareSummary(shareText, feedbackEl, cardEl) {
+    var nav = typeof navigator !== "undefined" ? navigator : null;
+    if (nav && nav.clipboard && typeof nav.clipboard.writeText === "function") {
+      try {
+        Promise.resolve(nav.clipboard.writeText(shareText)).then(function () {
+          showShareResultFeedback(feedbackEl, cardEl, shareText, true);
+        }).catch(function () {
+          var ok = execCommandCopyFallback(shareText);
+          showShareResultFeedback(feedbackEl, cardEl, shareText, ok);
+        });
+        return;
+      } catch (_err) {
+        // Fall through to execCommand fallback
+      }
+    }
+    var fallbackOk = execCommandCopyFallback(shareText);
+    showShareResultFeedback(feedbackEl, cardEl, shareText, fallbackOk);
+  }
+
+  function createShareButtonAndFeedback(cardEl, shareText) {
+    var shareBtn = el("button", "btn-secondary", "复制/分享穿搭战绩");
+    shareBtn.id = "btn-share-result";
+    shareBtn.type = "button";
+
+    var feedbackEl = el("div", "share-feedback-note");
+    feedbackEl.id = "share-feedback-note";
+    feedbackEl.hidden = true;
+
+    shareBtn.addEventListener("click", function () {
+      copyShareSummary(shareText, feedbackEl, cardEl);
+    });
+
+    return {
+      button: shareBtn,
+      feedback: feedbackEl
+    };
+  }
+
   function renderGiftModalResultCard() {
     var host = dom.drawResultContainer;
     if (!host) return;
@@ -1106,7 +1316,7 @@
       couponCard.appendChild(el(
         "div",
         "coupon-usage",
-        "使用规则：可用于刚搭配的上下装单品（本套大促直省 " + formatUsd(savingsUsd) + "）"
+        "使用规则：可用于刚搭配的穿搭单品（本套大促直省 " + formatUsd(savingsUsd) + "）"
       ));
 
       var winBtn = el("button", "btn-primary", "收下并再搭一套");
@@ -1114,7 +1324,13 @@
       winBtn.addEventListener("click", function () {
         closeGiftModal(true);
       });
-      couponCard.appendChild(winBtn);
+
+      var winShare = createShareButtonAndFeedback(couponCard, buildShareSummaryText(snap, prizeName));
+      var winActionsRow = el("div", "result-actions-row");
+      winActionsRow.appendChild(winBtn);
+      winActionsRow.appendChild(winShare.button);
+      couponCard.appendChild(winActionsRow);
+      couponCard.appendChild(winShare.feedback);
 
       if (isExhaustedAfterDraw) {
         couponCard.appendChild(el(
@@ -1135,7 +1351,7 @@
     consCard.appendChild(el(
       "div",
       "coupon-rule",
-      "这次优惠券差一点就到你手中啦！但你的搭配眼光超棒，刚锁定的上下装大促直省 " + formatUsd(savingsUsd) + "："
+      "这次优惠券差一点就到你手中啦！但你的搭配眼光超棒，刚锁定的穿搭单品大促直省 " + formatUsd(savingsUsd) + "："
     ));
 
     var items = pricing && Array.isArray(pricing.items) ? pricing.items : [];
@@ -1161,7 +1377,13 @@
     retryBtn.addEventListener("click", function () {
       closeGiftModal(true);
     });
-    consCard.appendChild(retryBtn);
+
+    var missShare = createShareButtonAndFeedback(consCard, buildShareSummaryText(snap, null));
+    var missActionsRow = el("div", "result-actions-row");
+    missActionsRow.appendChild(retryBtn);
+    missActionsRow.appendChild(missShare.button);
+    consCard.appendChild(missActionsRow);
+    consCard.appendChild(missShare.feedback);
 
     if (isExhaustedAfterDraw) {
       consCard.appendChild(el(
@@ -1176,12 +1398,21 @@
   }
 
   function renderGiftModal() {
-    if (dom.giftRevealHeader && state.guessEvaluation) {
+    if (state.guessEvaluation) {
       var ev = state.guessEvaluation;
-      dom.giftRevealHeader.textContent =
-        "真实折后价 " + formatUsd(ev.promoTotalUsd) +
-        "（省 " + formatUsd(ev.savingsUsd) + "）· 你的猜价 " + formatUsd(ev.guessPrice) +
-        " · " + ev.grade + " 级 · " + ev.title;
+      if (dom.giftPriceSummary) {
+        dom.giftPriceSummary.textContent =
+          "真实折后价 " + formatUsd(ev.promoTotalUsd) +
+          "（省 " + formatUsd(ev.savingsUsd) + "）· 你的猜价 " + formatUsd(ev.guessPrice);
+      }
+      if (dom.giftGradeBadge) {
+        var gradeKey = String(ev.grade || "B").toLowerCase();
+        dom.giftGradeBadge.textContent = ev.grade + " 级 · " + ev.title;
+        dom.giftGradeBadge.className = "gift-grade-badge grade-" + gradeKey;
+        dom.giftGradeBadge.hidden = false;
+      }
+    } else if (dom.giftGradeBadge) {
+      dom.giftGradeBadge.hidden = true;
     }
 
     var hasResult = Boolean(state.lastDrawResult);
@@ -1260,7 +1491,7 @@
 
     lastFocusedBeforeGiftModal = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
 
-    var pricing = computeOutfitPricing(pair.top, pair.bottom);
+    var pricing = computeOutfitPricing(pair);
     var guessVal = dom.guessSlider ? Number(dom.guessSlider.value) : pricing.origTotalUsd * 0.7;
     var evalRes = root.H5ConfigAdapter.evaluateGuess(guessVal, pricing.origTotalUsd, pricing.promoTotalUsd);
 
@@ -1349,9 +1580,14 @@
       }
 
       if (res && res.status === 403) {
-        state.timeWindowStatus = (res.message && res.message.indexOf("未开始") !== -1)
-          ? "before_start"
-          : "ended";
+        var msg403 = res.message ? String(res.message) : "";
+        var twStatus = (root.DataService && typeof root.DataService.getTimeWindowStatus === "function" && state.activity && state.activity.time_window)
+          ? root.DataService.getTimeWindowStatus(state.activity.time_window)
+          : "";
+        var isBeforeStart = msg403.indexOf("尚未开始") !== -1 ||
+          msg403.indexOf("未开始") !== -1 ||
+          twStatus === "before_start";
+        state.timeWindowStatus = isBeforeStart ? "before_start" : "ended";
         renderCornerMeta();
         renderGiftModal();
         renderStatusBanners();
@@ -1493,6 +1729,76 @@
   }
 
   /* ==========================================================================
+     Win History Modal (🎁中奖记录)
+     ========================================================================== */
+
+  function renderHistoryModal() {
+    if (!dom.historyList || !dom.historyEmpty) return;
+    clearChildren(dom.historyList);
+
+    var userState = root.DataService && typeof root.DataService.getUserState === "function"
+      ? root.DataService.getUserState(state.userId)
+      : null;
+    var history = userState && Array.isArray(userState.winHistory) ? userState.winHistory : [];
+
+    if (history.length === 0) {
+      dom.historyEmpty.hidden = false;
+      dom.historyList.hidden = true;
+      return;
+    }
+
+    dom.historyEmpty.hidden = true;
+    dom.historyList.hidden = false;
+
+    var locale = state.activity ? state.activity.default_locale : "zh";
+    var tz = state.activity && state.activity.time_window ? state.activity.time_window.timezone : undefined;
+
+    for (var i = history.length - 1; i >= 0; i -= 1) {
+      var entry = history[i];
+      if (!entry) continue;
+      var tier = findTierByPrizeId(entry.prize_id);
+      var prizeName = (entry.prize_name && String(entry.prize_name).trim())
+        ? String(entry.prize_name).trim()
+        : (root.H5ConfigAdapter ? root.H5ConfigAdapter.resolveTierName(tier, locale) : (entry.prize_id || "大促优惠券"));
+      var rewardInfo = formatCouponRewardDisplay(tier, prizeName);
+      var timeText = entry.won_at ? formatDateTime(entry.won_at, tz) : "";
+
+      var li = el("li", "win-history-item");
+      var topRow = el("div", "win-history-top");
+      topRow.appendChild(el("span", null, prizeName));
+      topRow.appendChild(el("span", "win-history-value", rewardInfo.faceValue));
+      li.appendChild(topRow);
+
+      var metaRow = el("div", "win-history-meta");
+      metaRow.appendChild(el("span", null, rewardInfo.ruleText));
+      if (timeText) {
+        metaRow.appendChild(el("span", null, timeText));
+      }
+      li.appendChild(metaRow);
+      dom.historyList.appendChild(li);
+    }
+  }
+
+  function openHistoryModal() {
+    cleanupDragState();
+    if (!dom.historyModal) return;
+    lastFocusedBeforeHistoryModal = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
+    renderHistoryModal();
+    dom.historyModal.hidden = false;
+    if (dom.btnCloseHistory && typeof dom.btnCloseHistory.focus === "function") {
+      dom.btnCloseHistory.focus();
+    }
+  }
+
+  function closeHistoryModal() {
+    if (!dom.historyModal) return;
+    dom.historyModal.hidden = true;
+    var returnTo = lastFocusedBeforeHistoryModal;
+    lastFocusedBeforeHistoryModal = null;
+    restoreModalFocus(returnTo);
+  }
+
+  /* ==========================================================================
      Activity Loading & Hidden Debug Gate (?debug=1 in mock mode ONLY)
      ========================================================================== */
 
@@ -1536,6 +1842,9 @@
       }
       if (dom.poolModal && !dom.poolModal.hidden) {
         renderPoolModal();
+      }
+      if (dom.historyModal && !dom.historyModal.hidden) {
+        renderHistoryModal();
       }
     });
   }
@@ -1665,6 +1974,23 @@
       dom.giftBoxEmblemBtn.addEventListener("click", handleDrawClick);
     }
 
+    if (dom.btnQuickOutfit) {
+      dom.btnQuickOutfit.addEventListener("click", equipQuickOutfit);
+    }
+    if (dom.btnOpenHistory) {
+      dom.btnOpenHistory.addEventListener("click", openHistoryModal);
+    }
+    if (dom.btnCloseHistory) {
+      dom.btnCloseHistory.addEventListener("click", closeHistoryModal);
+    }
+    if (dom.historyModal) {
+      dom.historyModal.addEventListener("click", function (e) {
+        if (e.target === dom.historyModal) {
+          closeHistoryModal();
+        }
+      });
+    }
+
     if (dom.btnOpenPool) {
       dom.btnOpenPool.addEventListener("click", openPoolModal);
     }
@@ -1684,7 +2010,9 @@
         if (gesture) {
           cleanupDragState();
         }
-        if (dom.poolModal && !dom.poolModal.hidden) {
+        if (dom.historyModal && !dom.historyModal.hidden) {
+          closeHistoryModal();
+        } else if (dom.poolModal && !dom.poolModal.hidden) {
           closePoolModal();
         } else if (dom.giftBoxModal && !dom.giftBoxModal.hidden) {
           closeGiftModal(false);
@@ -1724,6 +2052,9 @@
     getState: function () {
       return state;
     },
+    equipQuickOutfit: equipQuickOutfit,
+    openHistoryModal: openHistoryModal,
+    closeHistoryModal: closeHistoryModal,
     openPoolModal: openPoolModal,
     closePoolModal: closePoolModal,
     closeGiftModal: closeGiftModal
