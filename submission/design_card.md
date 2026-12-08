@@ -40,7 +40,7 @@
   - **中奖**：展示配置一致的 `prize_name`、面额、使用门槛及「可用于刚搭配的穿搭单品（本套大促直省 $XX.XX）」，支持「收下并再搭一套」与「复制/分享穿搭战绩」，同步写入「🎁中奖记录」弹窗。
   - **未中奖**：卡片展示暖心鼓励、刚锁定的穿搭单品逐件原价→折后价省钱明细、「复制/分享穿搭战绩」及「再搭一套试试」。
   - **次数用完（HTTP 429）**：底栏显示「剩 0 次」，礼盒按钮置灰「本场机会已用完」，顶部与弹窗内提示继续免费试穿。
-  - **奖品已抢光（`remaining === 0`）**：打开「?奖池概率」弹窗实时显示「已抢光」红色徽章与「实时剩余：0」，后端对应档位返回 `prize_id: null` 且不回落其他档。
+  - **奖品已抢光（`remaining === 0`）**：打开「奖池概率」弹窗实时显示「已抢光」红色徽章与「实时剩余：0」，后端对应档位返回 `prize_id: null` 且不回落其他档。
 - 证据：`src/src/main/java/com/o4/ootd/engine/ActivityRuntime.java`（lines 141–200, 231–269）、`screenshots/CX-E04.png`、`screenshots/CX-E05.png`、`screenshots/CX-E06.png`、`screenshots/CX-E08.png`。
 
 ## 6 回访与分享
@@ -50,7 +50,7 @@
 
 ## 7 公平与透明
 
-- 内容：底栏「?奖池概率」弹窗实时展示 `GET /api/activities/{id}` 返回的 `ruleSummary`、各档 `probability`、`stock_total`、`remaining` 及「未中奖概率」说明，并明确声明「猜价准度仅决定称号，不影响礼盒真实中奖概率」；前端文案严格使用「有机会赢大促券」，零任何许诺中奖词汇；后端 AI 引擎在生成与修改环节校验拦截真实品牌、个人隐私及合规禁用词。
+- 内容：底栏「奖池概率」弹窗实时展示 `GET /api/activities/{id}` 返回的 `ruleSummary`、各档 `probability`、`stock_total`、`remaining` 及「未中奖概率」说明，并明确声明「猜价准度仅决定称号，不影响礼盒真实中奖概率」；前端文案严格使用「有机会赢大促券」，零任何许诺中奖词汇；后端 AI 引擎在生成与修改环节校验拦截真实品牌、个人隐私及合规禁用词。
 - 证据：`src/src/main/java/com/o4/ootd/service/AiConfigEngineService.java`（lines 98–111, 1521–1560, 2466–2510）、`screenshots/CX-E02.png`、`screenshots/CX-E12.png`。
 
 ## 8 异常与边界状态
