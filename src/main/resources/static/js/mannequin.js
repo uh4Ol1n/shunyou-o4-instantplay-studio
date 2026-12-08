@@ -50,10 +50,23 @@
   var thumbCounter = 0;
   var boundStages = typeof WeakSet === "function" ? new WeakSet() : null;
 
+  var TRYON_ASSET_BASE = "assets/tryon/";
+  var TRYON_TOP_IDS = ["C004", "C008", "C003"];
+  var TRYON_BOTTOM_IDS = ["C002", "C006", "C062"];
+  var TRYON_TOP_SET = { C004: true, C008: true, C003: true };
+  var TRYON_BOTTOM_SET = { C002: true, C006: true, C062: true };
+  var preloadedTryonUrls = false;
+
   var state = {
     stageEl: null,
     cardEl: null,
     svgEl: null,
+    tryonStageEl: null,
+    photoLayers: [],
+    activePhotoIdx: 0,
+    currentPhotoSrc: "",
+    photoSeq: 0,
+    hitZones: { top: null, bottom: null },
     layers: {},
     presetAngle: 0,
     gender: "female",
@@ -1239,6 +1252,154 @@
     renderSlotLayer("top");
     renderSlotLayer("dress");
     renderSlotLayer("outerwear");
+    syncFemaleTryonPhoto(false);
+  }
+
+  function preloadFemaleTryonAssets() {
+    if (preloadedTryonUrls || typeof Image !== "function") return;
+    preloadedTryonUrls = true;
+    var tops = ["NONE"].concat(TRYON_TOP_IDS);
+    var bottoms = ["NONE"].concat(TRYON_BOTTOM_IDS);
+    for (var i = 0; i < tops.length; i += 1) {
+      for (var j = 0; j < bottoms.length; j += 1) {
+        var img = new Image();
+        img.decoding = "async";
+        img.src = TRYON_ASSET_BASE + tops[i] + "_" + bottoms[j] + ".webp";
+      }
+    }
+  }
+
+  function resolveFemalePhotoSrc() {
+    if (state.equipped.dress || state.equipped.outerwear) {
+      return null;
+    }
+    var topId = state.equipped.top ? state.equipped.top.itemId : null;
+    var bottomId = state.equipped.bottom ? state.equipped.bottom.itemId : null;
+    if ((topId && !TRYON_TOP_SET[topId]) || (bottomId && !TRYON_BOTTOM_SET[bottomId])) {
+      return null;
+    }
+    return TRYON_ASSET_BASE + (topId || "NONE") + "_" + (bottomId || "NONE") + ".webp";
+  }
+
+  function syncFemaleHitZones() {
+    if (state.hitZones.top) {
+      state.hitZones.top.hidden = !Boolean(state.equipped.top);
+    }
+    if (state.hitZones.bottom) {
+      state.hitZones.bottom.hidden = !Boolean(state.equipped.bottom);
+    }
+  }
+
+  function syncFemaleTryonPhoto(immediate) {
+    syncFemaleHitZones();
+    if (!state.stageEl || !state.tryonStageEl || state.photoLayers.length < 2) {
+      return;
+    }
+    var src = resolveFemalePhotoSrc();
+    if (!src) {
+      state.stageEl.setAttribute("data-tryon-fallback", "true");
+      return;
+    }
+    state.stageEl.removeAttribute("data-tryon-fallback");
+
+    if (src === state.currentPhotoSrc) {
+      return;
+    }
+
+    var seq = state.photoSeq + 1;
+    state.photoSeq = seq;
+    var currIdx = state.activePhotoIdx;
+    var nextIdx = 1 - currIdx;
+    var currImg = state.photoLayers[currIdx];
+    var nextImg = state.photoLayers[nextIdx];
+
+    var commitSwap = function () {
+      if (state.photoSeq !== seq) return;
+      nextImg.classList.add("is-active");
+      currImg.classList.remove("is-active");
+      state.activePhotoIdx = nextIdx;
+      state.currentPhotoSrc = src;
+    };
+
+    if (immediate) {
+      currImg.classList.remove("is-active");
+      currImg.onload = null;
+      nextImg.onload = null;
+      nextImg.src = src;
+      nextImg.classList.add("is-active");
+      state.activePhotoIdx = nextIdx;
+      state.currentPhotoSrc = src;
+      return;
+    }
+
+    nextImg.onload = null;
+    nextImg.onerror = null;
+    nextImg.src = src;
+    if (nextImg.complete && nextImg.naturalWidth > 0) {
+      commitSwap();
+    } else {
+      nextImg.onload = commitSwap;
+    }
+  }
+
+  function buildFemaleTryonStage(cardEl) {
+    var existing = typeof cardEl.querySelector === "function"
+      ? cardEl.querySelector(".tryon-photo-stage")
+      : null;
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+    }
+
+    var stage = document.createElement("div");
+    stage.className = "tryon-photo-stage";
+    stage.setAttribute("aria-label", "真人女性试穿模特");
+
+    var floorShadow = document.createElement("div");
+    floorShadow.className = "tryon-floor-shadow";
+    floorShadow.setAttribute("aria-hidden", "true");
+    stage.appendChild(floorShadow);
+
+    var initialSrc = TRYON_ASSET_BASE + "NONE_NONE.webp";
+    var img0 = document.createElement("img");
+    img0.className = "tryon-photo-layer is-active";
+    img0.alt = "女装试穿模特";
+    img0.draggable = false;
+    img0.decoding = "async";
+    img0.src = initialSrc;
+
+    var img1 = document.createElement("img");
+    img1.className = "tryon-photo-layer";
+    img1.alt = "女装试穿模特";
+    img1.draggable = false;
+    img1.decoding = "async";
+    img1.src = initialSrc;
+
+    var hitTop = document.createElement("div");
+    hitTop.className = "tryon-hit-zone tryon-hit-zone--top";
+    hitTop.setAttribute("data-slot-hit", "top");
+    hitTop.setAttribute("role", "button");
+    hitTop.setAttribute("aria-label", "点击脱下上衣");
+    hitTop.hidden = true;
+
+    var hitBottom = document.createElement("div");
+    hitBottom.className = "tryon-hit-zone tryon-hit-zone--bottom";
+    hitBottom.setAttribute("data-slot-hit", "bottom");
+    hitBottom.setAttribute("role", "button");
+    hitBottom.setAttribute("aria-label", "点击脱下下装");
+    hitBottom.hidden = true;
+
+    stage.appendChild(img0);
+    stage.appendChild(img1);
+    stage.appendChild(hitTop);
+    stage.appendChild(hitBottom);
+    cardEl.appendChild(stage);
+
+    state.tryonStageEl = stage;
+    state.photoLayers = [img0, img1];
+    state.activePhotoIdx = 0;
+    state.currentPhotoSrc = initialSrc;
+    state.photoSeq = 0;
+    state.hitZones = { top: hitTop, bottom: hitBottom };
   }
 
   function triggerChangePulse() {
@@ -1426,10 +1587,14 @@
   function setGender(gender) {
     if (gender !== "male" && gender !== "female") return false;
     state.gender = gender;
+    if (state.stageEl) {
+      state.stageEl.setAttribute("data-gender", gender);
+    }
     if (state.svgEl) {
       state.svgEl.setAttribute("data-gender", gender);
       applyGenderAriaLabel(gender);
     }
+    syncFemaleTryonPhoto(true);
     triggerChangePulse();
     return true;
   }
@@ -1479,7 +1644,10 @@
     }
     state.svgEl = svgEl;
     svgEl.setAttribute("data-gender", state.gender || "female");
+    stageEl.setAttribute("data-gender", state.gender || "female");
     applyGenderAriaLabel(state.gender || "female");
+    buildFemaleTryonStage(cardEl);
+    preloadFemaleTryonAssets();
 
     var validStructure = verifySvgLayers(svgEl);
     if (!validStructure) {
@@ -1573,6 +1741,7 @@
       renderSlotLayer("outerwear");
     }
 
+    syncFemaleTryonPhoto(false);
     syncBareState();
     triggerChangePulse();
     return {
@@ -1606,6 +1775,7 @@
       state.outerwearVisible = false;
     }
     renderSlotLayer(slot);
+    syncFemaleTryonPhoto(false);
     syncBareState();
     triggerChangePulse();
     return {

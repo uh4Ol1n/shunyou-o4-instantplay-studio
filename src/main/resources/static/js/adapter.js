@@ -869,6 +869,65 @@
     topItems = topItems.slice(0, 7);
     bottomItems = bottomItems.slice(0, 7);
 
+    // Build pure womenswear 3x3 realistic try-on catalog (leaves male topItems/bottomItems/itemsById untouched)
+    var FEMALE_TRYON_TOP_IDS = ["C004", "C008", "C003"];
+    var FEMALE_TRYON_BOTTOM_IDS = ["C002", "C006", "C062"];
+    var TRYON_THUMB_BASE = "assets/tryon/thumbs/";
+
+    function resolveFemaleTryonItem(itemId, targetSlot) {
+      var raw = itemsById[itemId] || fallbackById[itemId];
+      if (!raw) return null;
+      var cloned = clonePlain(raw);
+      cloned.wearable = true;
+      cloned.slot = targetSlot;
+      if (itemId === "C003") {
+        cloned.silhouette = "cardigan";
+      }
+      cloned.thumbUrl = TRYON_THUMB_BASE + itemId + ".webp";
+      return cloned;
+    }
+
+    var femaleItemsById = {};
+    var femaleTopItems = [];
+    var femaleBottomItems = [];
+
+    for (var fti = 0; fti < FEMALE_TRYON_TOP_IDS.length; fti += 1) {
+      var fTop = resolveFemaleTryonItem(FEMALE_TRYON_TOP_IDS[fti], "top");
+      if (fTop) {
+        femaleItemsById[fTop.itemId] = fTop;
+        femaleTopItems.push(fTop);
+      }
+    }
+    for (var fbi = 0; fbi < FEMALE_TRYON_BOTTOM_IDS.length; fbi += 1) {
+      var fBot = resolveFemaleTryonItem(FEMALE_TRYON_BOTTOM_IDS[fbi], "bottom");
+      if (fBot) {
+        femaleItemsById[fBot.itemId] = fBot;
+        femaleBottomItems.push(fBot);
+      }
+    }
+
+    function buildFemaleSet(setId, title, styleTag, topId, bottomId, matchHint) {
+      var topObj = femaleItemsById[topId];
+      var botObj = femaleItemsById[bottomId];
+      if (!topObj || !botObj) return null;
+      return {
+        setId: setId,
+        title: title,
+        styleTag: styleTag,
+        itemIds: [topId, bottomId],
+        slots: { top: topId, bottom: bottomId },
+        origTotalUsd: roundUsd(Number(topObj.origPriceUsd || 0) + Number(botObj.origPriceUsd || 0)),
+        promoTotalUsd: roundUsd(Number(topObj.priceUsd || 0) + Number(botObj.priceUsd || 0)),
+        matchHint: matchHint
+      };
+    }
+
+    var femaleOutfitSets = [
+      buildFemaleSet("F_SET_01", "黑五派对吸睛装", "派对 / 闪耀 / 爆款", "C008", "C006", "焦糖亮片碰撞墨绿百褶，派对氛围直接拉满"),
+      buildFemaleSet("F_SET_02", "摩登通勤气场装", "通勤 / 显瘦 / 爆款", "C004", "C002", "墨绿缎面光泽搭配酒红高腰西装裤，复古显瘦"),
+      buildFemaleSet("F_SET_03", "温柔学院通勤装", "日常 / 质感 / 显高", "C003", "C062", "燕麦针织开衫搭配黑色高腰 A 字半裙，松弛又减龄")
+    ].filter(Boolean);
+
     var result = clonePlain(source);
     result.templateType = source.templateType || "ootd_price_box";
     result.challengeTitle = source.challengeTitle || "黑五派对穿搭 · 选一套 OOTD 并猜大促折后总价";
@@ -884,6 +943,10 @@
     result.accessoryItems = accessoryItems;
     result.topItems = topItems;
     result.bottomItems = bottomItems;
+    result.femaleTopItems = femaleTopItems;
+    result.femaleBottomItems = femaleBottomItems;
+    result.femaleItemsById = femaleItemsById;
+    result.femaleOutfitSets = femaleOutfitSets;
     return result;
   }
 
