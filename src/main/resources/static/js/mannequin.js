@@ -57,6 +57,13 @@
   var TRYON_BOTTOM_SET = { C002: true, C006: true, C062: true };
   var preloadedTryonUrls = false;
 
+  var MALE_TRYON_ASSET_BASE = "assets/tryon-male/";
+  var MALE_TRYON_TOP_IDS = ["C013", "C014", "C018"];
+  var MALE_TRYON_BOTTOM_IDS = ["M002", "C012", "C016"];
+  var MALE_TRYON_TOP_SET = { C013: true, C014: true, C018: true };
+  var MALE_TRYON_BOTTOM_SET = { M002: true, C012: true, C016: true };
+  var preloadedMaleTryonUrls = false;
+
   var state = {
     stageEl: null,
     cardEl: null,
@@ -1269,6 +1276,20 @@
     }
   }
 
+  function preloadMaleTryonAssets() {
+    if (preloadedMaleTryonUrls || typeof Image !== "function") return;
+    preloadedMaleTryonUrls = true;
+    var tops = ["NONE"].concat(MALE_TRYON_TOP_IDS);
+    var bottoms = ["NONE"].concat(MALE_TRYON_BOTTOM_IDS);
+    for (var i = 0; i < tops.length; i += 1) {
+      for (var j = 0; j < bottoms.length; j += 1) {
+        var img = new Image();
+        img.decoding = "async";
+        img.src = MALE_TRYON_ASSET_BASE + tops[i] + "_" + bottoms[j] + ".webp";
+      }
+    }
+  }
+
   function resolveFemalePhotoSrc() {
     if (state.equipped.dress || state.equipped.outerwear) {
       return null;
@@ -1279,6 +1300,18 @@
       return null;
     }
     return TRYON_ASSET_BASE + (topId || "NONE") + "_" + (bottomId || "NONE") + ".webp";
+  }
+
+  function resolveMalePhotoSrc() {
+    if (state.equipped.dress || state.equipped.outerwear) {
+      return null;
+    }
+    var topId = state.equipped.top ? state.equipped.top.itemId : null;
+    var bottomId = state.equipped.bottom ? state.equipped.bottom.itemId : null;
+    if ((topId && !MALE_TRYON_TOP_SET[topId]) || (bottomId && !MALE_TRYON_BOTTOM_SET[bottomId])) {
+      return null;
+    }
+    return MALE_TRYON_ASSET_BASE + (topId || "NONE") + "_" + (bottomId || "NONE") + ".webp";
   }
 
   function syncFemaleHitZones() {
@@ -1295,7 +1328,11 @@
     if (!state.stageEl || !state.tryonStageEl || state.photoLayers.length < 2) {
       return;
     }
-    var src = resolveFemalePhotoSrc();
+    var isMale = state.gender === "male";
+    if (state.tryonStageEl.classList) {
+      state.tryonStageEl.classList.toggle("is-male", isMale);
+    }
+    var src = isMale ? resolveMalePhotoSrc() : resolveFemalePhotoSrc();
     if (!src) {
       state.stageEl.setAttribute("data-tryon-fallback", "true");
       return;
@@ -1648,6 +1685,7 @@
     applyGenderAriaLabel(state.gender || "female");
     buildFemaleTryonStage(cardEl);
     preloadFemaleTryonAssets();
+    preloadMaleTryonAssets();
 
     var validStructure = verifySvgLayers(svgEl);
     if (!validStructure) {

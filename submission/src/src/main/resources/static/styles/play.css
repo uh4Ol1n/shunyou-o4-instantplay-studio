@@ -690,11 +690,11 @@ input {
   will-change: transform;
 }
 
-.mannequin-stage[data-gender="female"]:not([data-tryon-fallback="true"]) #mannequin-svg {
+.mannequin-stage[data-gender="female"]:not([data-tryon-fallback="true"]) #mannequin-svg,
+.mannequin-stage[data-gender="male"]:not([data-tryon-fallback="true"]) #mannequin-svg {
   display: none;
 }
 
-.mannequin-stage[data-gender="male"] .tryon-photo-stage,
 .mannequin-stage[data-tryon-fallback="true"] .tryon-photo-stage {
   display: none;
 }
@@ -710,6 +710,15 @@ input {
   justify-content: center;
   background: transparent;
   pointer-events: auto;
+}
+
+/* 男舞台与女模同高、按男素材原比例（292:960，rembg 精修裁边）定宽，
+   contain 零拉伸等比放大到相近体量；略宽于中列的部分落入列间隙 */
+.tryon-photo-stage.is-male {
+  height: min(98cqh, calc(98cqw * 1080 / 299));
+  width: auto;
+  aspect-ratio: 292 / 960;
+  max-width: none;
 }
 
 .tryon-floor-shadow {
@@ -761,6 +770,16 @@ input {
 .tryon-hit-zone--bottom {
   top: 49%;
   height: 44%;
+}
+
+.tryon-photo-stage.is-male .tryon-hit-zone--top {
+  top: 12%;
+  height: 38%;
+}
+
+.tryon-photo-stage.is-male .tryon-hit-zone--bottom {
+  top: 50%;
+  height: 47%;
 }
 
 #mannequin-svg {
@@ -1807,8 +1826,8 @@ input {
 .gender-switch-btn {
   padding: 7px 18px;
   border: 0;
-  background: transparent;
-  color: #FFF;
+  background: rgba(255, 255, 255, 0.95);
+  color: #1E2128;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
@@ -1817,13 +1836,13 @@ input {
 }
 
 .gender-switch-btn[aria-pressed="true"] {
-  background: rgba(255, 255, 255, 0.95);
-  color: #1E2128;
+  background: rgba(30, 33, 40, 0.92);
+  color: #FFF;
 }
 
 .gender-switch-divider {
   width: 1.5px;
-  background: rgba(255, 255, 255, 0.75);
+  background: rgba(100, 104, 115, 0.55);
 }
 
 #mannequin-svg .mannequin-body,

@@ -345,6 +345,18 @@
   function getActiveGenderCatalog() {
     var cfg = state.h5Config || {};
     if (
+      state.mannequinGender === "male" &&
+      Array.isArray(cfg.maleTopItems) &&
+      cfg.maleTopItems.length > 0
+    ) {
+      return {
+        topItems: cfg.maleTopItems,
+        bottomItems: cfg.maleBottomItems || [],
+        outfitSets: Array.isArray(cfg.maleOutfitSets) ? cfg.maleOutfitSets : [],
+        itemsById: cfg.maleItemsById || cfg.itemsById || {}
+      };
+    }
+    if (
       state.mannequinGender === "female" &&
       Array.isArray(cfg.femaleTopItems) &&
       cfg.femaleTopItems.length > 0
@@ -365,7 +377,7 @@
   }
 
   function buildGarmentThumbElement(item) {
-    if (state.mannequinGender === "female" && item && item.thumbUrl) {
+    if ((state.mannequinGender === "female" || state.mannequinGender === "male") && item && item.thumbUrl) {
       var img = document.createElement("img");
       img.className = "rack-thumb-img";
       img.src = item.thumbUrl;
@@ -409,6 +421,9 @@
     if (gender === "female") {
       if (eq.dress) root.MannequinEngine.unequipSlot("dress");
       if (eq.outerwear) root.MannequinEngine.unequipSlot("outerwear");
+    } else if (gender === "male") {
+      if (eq.dress) root.MannequinEngine.unequipSlot("dress");
+      if (eq.outerwear) root.MannequinEngine.unequipSlot("outerwear");
     }
     var slots = ["top", "bottom"];
     for (var i = 0; i < slots.length; i += 1) {
@@ -429,9 +444,6 @@
       root.MannequinEngine.setGender(gender);
     }
     reconcileEquippedForGender(gender);
-    try {
-      global.localStorage.setItem("ootd_mannequin_gender", gender);
-    } catch (_e) {}
     syncGenderSwitchUI();
     syncFeedCategoryTab(gender);
     renderRacks();
@@ -2150,15 +2162,8 @@
       root.MannequinEngine.setAngle(0);
       root.MannequinEngine.clearAll();
 
-      var storedGender = null;
-      try {
-        storedGender = global.localStorage ? global.localStorage.getItem("ootd_mannequin_gender") : null;
-      } catch (_e) {
-        storedGender = null;
-      }
-      if (storedGender === "male" || storedGender === "female") {
-        state.mannequinGender = storedGender;
-      }
+      // 初始固定女档：不记忆上次性别，每次进入默认女模
+      state.mannequinGender = "female";
       root.MannequinEngine.setGender(state.mannequinGender);
       syncGenderSwitchUI();
       syncFeedCategoryTab(state.mannequinGender);

@@ -928,6 +928,80 @@
       buildFemaleSet("F_SET_03", "温柔学院通勤装", "日常 / 质感 / 显高", "C003", "C062", "燕麦针织开衫搭配黑色高腰 A 字半裙，松弛又减龄")
     ].filter(Boolean);
 
+    // Build pure menswear 3x3 realistic try-on catalog (leaves generic topItems/bottomItems/itemsById untouched)
+    var MALE_TRYON_TOP_IDS = ["C013", "C014", "C018"];
+    var MALE_TRYON_BOTTOM_IDS = ["M002", "C012", "C016"];
+    var TRYON_MALE_THUMB_BASE = "assets/tryon-male/thumbs/";
+
+    var MALE_TRYON_VIRTUAL_ITEMS = {
+      M002: {
+        itemId: "M002",
+        nameZh: "酒红高腰西装裤（男款）",
+        nameEn: "Burgundy Straight Trousers (Men)",
+        category: "男装",
+        slot: "bottom",
+        silhouette: "trousers",
+        priceUsd: 22.99,
+        origPriceUsd: 29.99,
+        colorHex: "#722F37",
+        shadeHex: "#531F26",
+        wearable: true,
+        tags: ["通勤", "四季"],
+        rating: 4
+      }
+    };
+
+    function resolveMaleTryonItem(itemId, targetSlot) {
+      var raw = itemsById[itemId] || fallbackById[itemId] || MALE_TRYON_VIRTUAL_ITEMS[itemId];
+      if (!raw) return null;
+      var cloned = clonePlain(raw);
+      cloned.wearable = true;
+      cloned.slot = targetSlot;
+      cloned.thumbUrl = TRYON_MALE_THUMB_BASE + itemId + ".webp";
+      return cloned;
+    }
+
+    var maleItemsById = {};
+    var maleTopItems = [];
+    var maleBottomItems = [];
+
+    for (var mti = 0; mti < MALE_TRYON_TOP_IDS.length; mti += 1) {
+      var mTop = resolveMaleTryonItem(MALE_TRYON_TOP_IDS[mti], "top");
+      if (mTop) {
+        maleItemsById[mTop.itemId] = mTop;
+        maleTopItems.push(mTop);
+      }
+    }
+    for (var mbi = 0; mbi < MALE_TRYON_BOTTOM_IDS.length; mbi += 1) {
+      var mBot = resolveMaleTryonItem(MALE_TRYON_BOTTOM_IDS[mbi], "bottom");
+      if (mBot) {
+        maleItemsById[mBot.itemId] = mBot;
+        maleBottomItems.push(mBot);
+      }
+    }
+
+    function buildMaleSet(setId, title, styleTag, topId, bottomId, matchHint) {
+      var topObj = maleItemsById[topId];
+      var botObj = maleItemsById[bottomId];
+      if (!topObj || !botObj) return null;
+      return {
+        setId: setId,
+        title: title,
+        styleTag: styleTag,
+        itemIds: [topId, bottomId],
+        slots: { top: topId, bottom: bottomId },
+        origTotalUsd: roundUsd(Number(topObj.origPriceUsd || 0) + Number(botObj.origPriceUsd || 0)),
+        promoTotalUsd: roundUsd(Number(topObj.priceUsd || 0) + Number(botObj.priceUsd || 0)),
+        matchHint: matchHint
+      };
+    }
+
+    var maleOutfitSets = [
+      buildMaleSet("M_SET_01", "街头通勤卫衣装", "街头 / 通勤 / 百搭", "C014", "C012", "藏青连帽卫衣搭配藏青工装束脚裤，同色系轻松出街"),
+      buildMaleSet("M_SET_02", "商务休闲衬衫装", "通勤 / 商务休闲 / 质感", "C013", "C016", "雾霾蓝牛津纺衬衫搭配焦糖直筒牛仔裤，清爽又显精神"),
+      buildMaleSet("M_SET_03", "轻奢针织 Polo 装", "商务休闲 / 质感 / 四季", "C018", "M002", "象牙白针织 Polo 搭配酒红高腰西装裤，低调有型")
+    ].filter(Boolean);
+
     var result = clonePlain(source);
     result.templateType = source.templateType || "ootd_price_box";
     result.challengeTitle = source.challengeTitle || "黑五派对穿搭 · 选一套 OOTD 并猜大促折后总价";
@@ -947,6 +1021,10 @@
     result.femaleBottomItems = femaleBottomItems;
     result.femaleItemsById = femaleItemsById;
     result.femaleOutfitSets = femaleOutfitSets;
+    result.maleTopItems = maleTopItems;
+    result.maleBottomItems = maleBottomItems;
+    result.maleItemsById = maleItemsById;
+    result.maleOutfitSets = maleOutfitSets;
     return result;
   }
 
