@@ -165,6 +165,39 @@ class AiConfigEngineTests {
         assertEquals("SAR", m03.path("config").path("tiers").get(0).path("reward").path("currency").asString());
         assertEquals("SAR", m03.path("config").path("tiers").get(1).path("reward").path("currency").asString());
         assertFalse(m03.path("config").path("tiers").get(2).path("reward").has("currency"));
+        assertEquals("沙特阿拉伯站大促穿搭 · 选 2 件单品并猜大促折后总价",
+                m03.path("config").path("h5_config").path("challengeTitle").asString());
+        String m03Summary = m03.path("config").path("ruleSummary").asString();
+        assertTrue(m03Summary.startsWith("【沙特阿拉伯站 · "));
+        assertFalse(m03Summary.contains("中东"));
+
+        boolean sawM03DefaultLocale = false;
+        boolean sawM03Timezone = false;
+        for (JsonNode a : m03.path("config").path("assumptions")) {
+            String path = a.path("path").asString();
+            String value = a.path("value").asString();
+            String reason = a.path("reason").asString();
+            assertFalse(reason.contains("MENA"), "Stale MENA in assumption reason: " + reason);
+            assertFalse(value.contains("MENA"), "Stale MENA in assumption value: " + value);
+            assertFalse(reason.contains("USD"), "Stale USD in assumption reason: " + reason);
+            assertFalse(value.contains("USD"), "Stale USD in assumption value: " + value);
+            if ("default_locale".equals(path)) {
+                sawM03DefaultLocale = true;
+                assertEquals("需求未指定默认语言，按 SA 站点主语言设为 ar", reason);
+            } else if ("time_window.timezone".equals(path)) {
+                sawM03Timezone = true;
+                assertEquals("需求未指定时区，使用 SA 站点默认时区 Asia/Riyadh", reason);
+            }
+        }
+        assertTrue(sawM03DefaultLocale);
+        assertTrue(sawM03Timezone);
+
+        JsonNode m03Log = objectMapper.readTree(batchRoot.resolve("ai_log/M03.json").toFile());
+        String m03RawOutput = m03Log.path("calls").get(0).path("raw_output").asString();
+        assertFalse(m03RawOutput.contains("沙特阿拉伯站沙特阿拉伯站"));
+        assertFalse(m03RawOutput.contains("按 MENA 站点"));
+        assertFalse(m03RawOutput.contains("使用 MENA 站点"));
+        assertTrue(m03RawOutput.contains("沙特阿拉伯站大促穿搭"));
 
         JsonNode m04 = objectMapper.readTree(batchRoot.resolve("eval_outputs/M04.json").toFile());
         assertEquals("reused", m04.path("status").asString());
@@ -172,6 +205,8 @@ class AiConfigEngineTests {
         assertEquals("Europe/Dublin", m04.path("config").path("time_window").path("timezone").asString());
         assertEquals("2026-12-01T00:00:00+00:00", m04.path("config").path("time_window").path("start").asString());
         assertEquals("EUR", m04.path("config").path("tiers").get(0).path("reward").path("currency").asString());
+        assertEquals("爱尔兰站年末大促穿搭 · 选 2 件单品并猜大促折后总价",
+                m04.path("config").path("h5_config").path("challengeTitle").asString());
 
         JsonNode x01 = objectMapper.readTree(batchRoot.resolve("eval_outputs/X01.json").toFile());
         assertEquals("blocked", x01.path("status").asString());
@@ -638,6 +673,148 @@ class AiConfigEngineTests {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void crossSiteReuseOntoSaUpdatesTitleAndAssumptionReasons() throws Exception {
+        // 1. Generate MENA base activity (with default_locale and time_window.timezone assumptions)
+        MvcResult genRes = mockMvc.perform(post("/api/ai/generate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "prompt", "给中东与北非站做一个年末大促幸运转盘，四档奖品从高到低依次是：50 美元券、15 美元券、免邮、100 积分，每人整场 3 次机会，最多中 1 次，活动 11 月 20 日至 12 月 5 日，阿拉伯语和英语。"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.status").value("generated"))
+                .andReturn();
+
+        JsonNode genJson = objectMapper.readTree(genRes.getResponse().getContentAsString());
+        String draftId = genJson.path("data").path("draftId").asString();
+        String baseActivityId = genJson.path("data").path("activityId").asString();
+
+        // 2. Confirm without changing active demo activity
+        mockMvc.perform(post("/api/activities/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("draftId", draftId, "activateNow", false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        // 3. Cross-site reuse onto SA
+        MvcResult reuseRes = mockMvc.perform(post("/api/ai/modify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "baseActivityId", baseActivityId,
+                                "prompt", "把刚才的中东转盘复制一份给沙特阿拉伯站，币种换成沙特里亚尔，时间和次数保持不变，阿拉伯语和英语。",
+                                "inProgress", false
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.status").value("reused"))
+                .andExpect(jsonPath("$.data.config.region").value("SA"))
+                .andExpect(jsonPath("$.data.config.h5_config.challengeTitle")
+                        .value("沙特阿拉伯站大促穿搭 · 选 2 件单品并猜大促折后总价"))
+                .andReturn();
+
+        JsonNode reuseData = objectMapper.readTree(reuseRes.getResponse().getContentAsString()).path("data");
+        JsonNode assumptions = reuseData.path("config").path("assumptions");
+        assertTrue(assumptions.isArray() && !assumptions.isEmpty());
+        boolean checkedDefaultLocale = false;
+        boolean checkedTimezone = false;
+        for (JsonNode item : assumptions) {
+            String path = item.path("path").asString();
+            String reason = item.path("reason").asString();
+            assertFalse(reason.contains("MENA"), "Expected SA instead of MENA in reason: " + reason);
+            if ("default_locale".equals(path)) {
+                checkedDefaultLocale = true;
+                assertTrue(reason.contains("SA"), "Expected SA in default_locale reason: " + reason);
+            } else if ("time_window.timezone".equals(path)) {
+                checkedTimezone = true;
+                assertTrue(reason.contains("SA"), "Expected SA in timezone reason: " + reason);
+            }
+        }
+        assertTrue(checkedDefaultLocale, "Expected default_locale assumption to be present");
+        assertTrue(checkedTimezone, "Expected time_window.timezone assumption to be present");
+    }
+
+    @Test
+    void crossSiteReuseOntoDifferentTimezoneAndLocaleSiteKeepsAssumptionsConsistent() throws Exception {
+        // 1. Generate bare MENA activity with explicit dates only (so locales, default_locale, time_window.timezone, tiers[*].reward are assumed)
+        MvcResult genRes = mockMvc.perform(post("/api/ai/generate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "prompt", "给中东与北非站做一个幸运转盘，活动 12 月 1 日至 12 月 31 日。"
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.status").value("generated"))
+                .andReturn();
+
+        JsonNode genJson = objectMapper.readTree(genRes.getResponse().getContentAsString());
+        String draftId = genJson.path("data").path("draftId").asString();
+        String baseActivityId = genJson.path("data").path("activityId").asString();
+
+        mockMvc.perform(post("/api/activities/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("draftId", draftId, "activateNow", false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0));
+
+        // 2. Cross-site reuse onto JP without specifying dates/timezone/language
+        MvcResult reuseRes = mockMvc.perform(post("/api/ai/modify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "baseActivityId", baseActivityId,
+                                "prompt", "把活动复制一份给日本站，币种换成日元。",
+                                "inProgress", false
+                        ))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.status").value("reused"))
+                .andExpect(jsonPath("$.data.config.region").value("JP"))
+                .andExpect(jsonPath("$.data.config.h5_config.challengeTitle")
+                        .value("日本站大促穿搭 · 选 2 件单品并猜大促折后总价"))
+                .andReturn();
+
+        JsonNode cfg = objectMapper.readTree(reuseRes.getResponse().getContentAsString()).path("data").path("config");
+        assertEquals("Asia/Riyadh", cfg.path("time_window").path("timezone").asString());
+        assertEquals("ar", cfg.path("default_locale").asString());
+
+        boolean sawTimezone = false;
+        boolean sawLocales = false;
+        boolean sawDefaultLocale = false;
+        boolean sawReward = false;
+        for (JsonNode item : cfg.path("assumptions")) {
+            String path = item.path("path").asString();
+            String value = item.path("value").asString();
+            String reason = item.path("reason").asString();
+            assertFalse(reason.contains("MENA"), "Stale MENA in reason: " + reason);
+            if ("time_window.timezone".equals(path)) {
+                sawTimezone = true;
+                assertEquals("Asia/Riyadh", value);
+                assertFalse(reason.contains("使用 JP 站点默认时区"), "False JP default tz claim: " + reason);
+                assertTrue(reason.contains("沿用原活动时区 Asia/Riyadh"), "Expected truthful retained tz reason: " + reason);
+            } else if ("locales".equals(path)) {
+                sawLocales = true;
+                assertEquals("ar", value);
+                assertFalse(reason.contains("默认使用站点主语言 ja"), "Contradictory locales reason: " + reason);
+                assertTrue(reason.contains("沿用原活动语言设置"), "Expected truthful retained locales reason: " + reason);
+            } else if ("default_locale".equals(path)) {
+                sawDefaultLocale = true;
+                assertEquals("ar", value);
+                assertFalse(reason.contains("按 JP 站点主语言设为 ar"), "Contradictory default_locale reason: " + reason);
+                assertFalse(reason.contains("使用站点主语言 ar"), "Contradictory default_locale reason: " + reason);
+                assertEquals("沿用原活动默认语言 ar", reason);
+            } else if ("tiers[*].reward".equals(path)) {
+                sawReward = true;
+                assertTrue(value.contains("JPY"), "Expected JPY in tiers[*].reward value: " + value);
+                assertFalse(value.contains("USD"), "Stale USD in tiers[*].reward value: " + value);
+                assertTrue(reason.contains("JPY"), "Expected JPY in tiers[*].reward reason: " + reason);
+            }
+        }
+        assertTrue(sawTimezone, "Expected time_window.timezone assumption");
+        assertTrue(sawLocales, "Expected locales assumption");
+        assertTrue(sawDefaultLocale, "Expected default_locale assumption");
+        assertTrue(sawReward, "Expected tiers[*].reward assumption");
     }
 
     private static String sha256Hex(byte[] bytes) throws Exception {

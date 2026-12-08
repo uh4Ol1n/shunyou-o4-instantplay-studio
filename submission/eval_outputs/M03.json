@@ -107,11 +107,11 @@
     "assumptions" : [ {
       "path" : "default_locale",
       "value" : "ar",
-      "reason" : "需求未指定默认语言，按 MENA 站点主语言设为 ar"
+      "reason" : "需求未指定默认语言，按 SA 站点主语言设为 ar"
     }, {
       "path" : "time_window.timezone",
       "value" : "Asia/Riyadh",
-      "reason" : "需求未指定时区，使用 MENA 站点默认时区 Asia/Riyadh"
+      "reason" : "需求未指定时区，使用 SA 站点默认时区 Asia/Riyadh"
     }, {
       "path" : "tiers[*].probability",
       "value" : "0.01 / 0.05 / 0.20 / 0.30",
@@ -124,7 +124,7 @@
     "ruleSummary" : "【沙特阿拉伯站 · 2026-11-20 至 2026-12-05】每位模拟用户整场可参与 3 次、最多中奖 1 次；奖池共 4 档，综合中奖率 56%（其余 44% 为未中奖），各档名额抢完即止、不回落。",
     "h5_config" : {
       "templateType" : "ootd_price_box",
-      "challengeTitle" : "沙特阿拉伯站沙特阿拉伯站大促穿搭 · 选 2 件单品并猜大促折后总价",
+      "challengeTitle" : "沙特阿拉伯站大促穿搭 · 选 2 件单品并猜大促折后总价",
       "challengeHint" : "挑选官方目录潮流单品完成 OOTD 搭配并猜折后价，即可解锁趣味称号并参与抽奖！",
       "theme" : {
         "primaryColor" : "#C9A227",

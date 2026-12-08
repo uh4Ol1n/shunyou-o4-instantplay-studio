@@ -1130,9 +1130,9 @@ public class AiConfigEngineService {
 
         // 6. Sync assumptions
         List<AssumptionItem> newAssumptions = syncAssumptions(
-                baseConfig.assumptions(), newTiers, newLimits, newTimeWindow, newDefaultLocale, effectiveSite);
+                baseConfig.assumptions(), newTiers, newLimits, newTimeWindow, newLocales, newDefaultLocale, effectiveSite);
 
-        String eventTitle = prompt.contains("年末") ? "年末大促" : (isCrossSiteReuse ? effectiveSite.nameZh() + "大促" : "大促");
+        String eventTitle = prompt.contains("年末") ? "年末大促" : "大促";
         H5Config newH5 = isCrossSiteReuse
                 ? buildH5Config(effectiveSite, prompt, eventTitle)
                 : baseConfig.h5_config();
@@ -2255,6 +2255,7 @@ public class AiConfigEngineService {
             List<TierConfig> tiers,
             Limits limits,
             TimeWindow tw,
+            List<String> locales,
             String defaultLocale,
             SiteInfo site) {
         if (baseAssumptions == null || baseAssumptions.isEmpty()) {
@@ -2269,20 +2270,94 @@ public class AiConfigEngineService {
                 val = tiers.stream().map(t -> String.valueOf(t.stock_total())).reduce((a, b) -> a + " / " + b).orElse(val);
             } else if ("tiers[*].probability".equals(path)) {
                 val = tiers.stream().map(t -> formatProb(t.probability())).reduce((a, b) -> a + " / " + b).orElse(val);
+                double totalProb = tiers.stream().mapToDouble(TierConfig::probability).sum();
+                reason = String.format(Locale.ROOT, "需求未指定各档概率，按梯度分配并控制总中奖率为 %.0f%%", totalProb * 100.0);
+            } else if ("tiers[*].reward".equals(path)) {
+                String recomputed = describeTiersReward(tiers);
+                if (!recomputed.isEmpty()) {
+                    val = recomputed;
+                }
+                if (site != null) {
+                    reason = "需求未指定具体奖品，按 " + site.currency() + " 站点常规梯度奖池补全";
+                }
             } else if ("limits.per_user_draws".equals(path)) {
                 val = String.valueOf(limits.per_user_draws());
+                reason = "需求未明确参与次数上限，默认每人 " + limits.per_user_draws() + " 次";
             } else if ("limits.per_user_wins".equals(path)) {
                 val = limits.per_user_wins() == null ? "null" : String.valueOf(limits.per_user_wins());
             } else if ("limits.reset_period".equals(path)) {
                 val = limits.reset_period();
+            } else if ("time_window".equals(path)) {
+                String startDateStr = tw.start().length() >= 10 ? tw.start().substring(0, 10) : tw.start();
+                String endDateStr = tw.end().length() >= 10 ? tw.end().substring(0, 10) : tw.end();
+                val = startDateStr + " 至 " + endDateStr + "（" + tw.timezone() + "）";
+                if (site != null) {
+                    reason = tw.timezone().equals(site.defaultTimezone())
+                            ? "需求未给出具体起止日期与时区，按 2026 电商档期与站点默认时区补全"
+                            : "沿用原活动档期与时区 " + tw.timezone() + "（未指定新日期与时区）";
+                }
             } else if ("time_window.timezone".equals(path)) {
                 val = tw.timezone();
+                if (site != null) {
+                    reason = tw.timezone().equals(site.defaultTimezone())
+                            ? "需求未指定时区，使用 " + site.region() + " 站点默认时区 " + tw.timezone()
+                            : "沿用原活动时区 " + tw.timezone() + "（未指定新时区）";
+                }
+            } else if ("locales".equals(path)) {
+                if (locales != null && !locales.isEmpty()) {
+                    val = String.join(", ", locales);
+                }
+                if (site != null) {
+                    if (locales != null && locales.equals(List.of(site.mainLocale()))) {
+                        reason = "需求未指定活动语言，默认使用站点主语言 " + site.mainLocale();
+                    } else if (locales != null && !locales.isEmpty()) {
+                        reason = "沿用原活动语言设置（" + String.join(", ", locales) + "）";
+                    }
+                }
             } else if ("default_locale".equals(path)) {
                 val = defaultLocale;
+                if (site != null) {
+                    if (defaultLocale != null && defaultLocale.equals(site.mainLocale())) {
+                        boolean multiLocale = locales != null ? locales.size() > 1 : reason.contains("按 ");
+                        reason = multiLocale
+                                ? "需求未指定默认语言，按 " + site.region() + " 站点主语言设为 " + defaultLocale
+                                : "需求未指定默认语言，使用站点主语言 " + defaultLocale;
+                    } else if (defaultLocale != null) {
+                        reason = "沿用原活动默认语言 " + defaultLocale;
+                    }
+                }
             }
             synced.add(new AssumptionItem(path, val, reason));
         }
         return synced;
+    }
+
+    private static String describeTiersReward(List<TierConfig> tiers) {
+        if (tiers == null || tiers.isEmpty()) {
+            return "";
+        }
+        List<String> parts = new ArrayList<>(tiers.size());
+        for (TierConfig t : tiers) {
+            Reward r = t.reward();
+            if (r == null) {
+                continue;
+            }
+            String valStr = r.value() == Math.rint(r.value())
+                    ? String.valueOf((long) r.value())
+                    : String.valueOf(r.value());
+            String cur = r.currency() == null ? "" : r.currency().trim();
+            String part = switch (r.type()) {
+                case "coupon" -> cur.isEmpty() ? (valStr + " 券") : (valStr + " " + cur + " 券");
+                case "free_shipping" -> "免邮";
+                case "points" -> valStr + " 积分";
+                case "product" -> cur.isEmpty()
+                        ? ("指定商品（" + valStr + "）")
+                        : ("指定商品（" + valStr + " " + cur + "）");
+                default -> cur.isEmpty() ? valStr : (valStr + " " + cur);
+            };
+            parts.add(part);
+        }
+        return String.join(" / ", parts);
     }
 
     private Map<String, Map<String, String>> rebuildI18nForLocales(Reward rw, List<String> locales) {
@@ -2370,9 +2445,16 @@ public class AiConfigEngineService {
 
     private H5Config buildH5Config(SiteInfo site, String prompt, String eventNameZh) {
         String keywordHint = prompt.contains("年末") || prompt.contains("派对") ? "派对" : "大促爆款";
+        String safeEventName = (eventNameZh == null || eventNameZh.isBlank()) ? "大促" : eventNameZh.trim();
+        if (safeEventName.startsWith(site.nameZh())) {
+            safeEventName = safeEventName.substring(site.nameZh().length()).trim();
+            if (safeEventName.isEmpty()) {
+                safeEventName = "大促";
+            }
+        }
         return new H5Config(
                 "ootd_price_box",
-                site.nameZh() + eventNameZh + "穿搭 · 选 2 件单品并猜大促折后总价",
+                site.nameZh() + safeEventName + "穿搭 · 选 2 件单品并猜大促折后总价",
                 "挑选官方目录潮流单品完成 OOTD 搭配并猜折后价，即可解锁趣味称号并参与抽奖！",
                 new H5Theme("#C9A227", "#1F5C4A", "gradient-dark"),
                 2,
