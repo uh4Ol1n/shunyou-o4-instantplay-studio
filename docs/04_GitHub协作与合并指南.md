@@ -1,6 +1,6 @@
 # SHEIN O4「一键小游戏」GitHub 协作与合并指南
 
-> **仓库模式**：单个 **GitHub 私有仓库（Private）**，由同学 A 创建并添加同学 B 为 Collaborator。
+> **仓库模式**：单个 **GitHub 私有仓库（Private）**，由吴昊林创建并添加王廷凯为 Collaborator。
 > **核心原则**：按目录物理隔离（后端 `java/` vs 前端 `static/`），实现**日常合并零冲突**。
 
 ---
@@ -12,15 +12,15 @@ main          ──●───────────────────
                  \                       /              /
 develop           ●──────●──────●───────●──────●───────●     (日常联调主干：合入后跑 mvnw spring-boot:run 联调)
                   │      ▲      │       ▲      ▲
-feat/backend  ────┴──●───┘      │       │      │             (同学 A：Java 后端 / AI / 压测)
+feat/backend  ────┴──●───┘      │       │      │             (吴昊林：Java 后端 / AI / 压测)
                                 │       │      │
-feat/frontend ──────────────────┴──●────┘──────┘             (同学 B：static H5 / 设计卡 / 截图)
+feat/frontend ──────────────────┴──●────┘──────┘             (王廷凯：static H5 / 设计卡 / 截图)
 ```
 
 * **`main`**：只接收经过 `develop` 联调、编译通过且跑通自检的里程碑版本（例如 12/8 联调里程碑、12/9 20:00 最终封板）。
 * **`develop`**：日常联调分支。你和队友完成一小步功能后，合入 `develop` 即可在各自电脑上拉下来一条命令联调。
-* **`feat/backend`**（同学 A 专用）：开发后端接口、AI 引擎、并发抽奖与评测脚本。
-* **`feat/frontend`**（同学 B 专用）：开发 `index.html`、`play.html`、设计卡与界面截图。
+* **`feat/backend`**（吴昊林专用）：开发后端接口、AI 引擎、并发抽奖与评测脚本。
+* **`feat/frontend`**（王廷凯专用）：开发 `index.html`、`play.html`、设计卡与界面截图。
 
 ---
 
@@ -28,15 +28,15 @@ feat/frontend ──────────────────┴──●
 
 | 人员 | 独占修改目录 / 文件 | 禁止随意修改 |
 | --- | --- | --- |
-| **同学 A（后端）** | `src/main/java/**`、`src/main/resources/application*.yml`、`pom.xml`、`mvnw*`、评测脚本与 `eval_outputs/` | 不要改 `src/main/resources/static/` 下的业务页面 |
-| **同学 B（前端）** | `src/main/resources/static/**`、`submission/design_card.md`、`submission/screenshots/**` | 不要改 `src/main/java/**` 与 `pom.xml` |
+| **吴昊林（后端）** | `src/main/java/**`、`src/main/resources/application*.yml`、`pom.xml`、`mvnw*`、评测脚本与 `eval_outputs/` | 不要改 `src/main/resources/static/` 下的业务页面 |
+| **王廷凯（前端）** | `src/main/resources/static/**`、`submission/design_card.md`、`submission/screenshots/**` | 不要改 `src/main/java/**` 与 `pom.xml` |
 | **共同协商后修改** | `docs/**`、`submission/submission.json`、`submission/evidence.json` | 修改前在微信群说一声，谁改谁合 |
 
 ---
 
 ## 3. 首次初始化与上云流程（等骨架搭好后执行）
 
-### 第 1 步：同学 A 在 GitHub 建库并推上初始化骨架
+### 第 1 步：吴昊林在 GitHub 建库并推上初始化骨架
 1. 登录 GitHub → 点击 **New repository** → 仓库名建议 `shein-o4-ootd-game` → 选择 **Private** → 不勾选 README/.gitignore（本地生成）。
 2. 进入仓库 **Settings → Collaborators → Add people**，输入队友的 GitHub 用户名/邮箱发邀请。
 3. 在本地 `E:\ChatGPT\shein_o4_game`（待 Spring Boot 骨架生成后）执行：
@@ -54,10 +54,10 @@ feat/frontend ──────────────────┴──●
    git push -u origin feat/backend
    ```
 
-### 第 2 步：同学 B 克隆仓库并切出前端分支
+### 第 2 步：王廷凯克隆仓库并切出前端分支
 队友接受 Collaborator 邀请后，在自己电脑打开终端执行：
 ```bash
-git clone https://github.com/<同学A用户名>/shein-o4-ootd-game.git
+git clone https://github.com/<吴昊林GitHub用户名>/shein-o4-ootd-game.git
 cd shein-o4-ootd-game
 git checkout -b feat/frontend origin/develop
 ```
@@ -72,7 +72,7 @@ git checkout -b feat/frontend origin/develop
 git status
 git add .
 git commit -m "feat: 完成 play.html 三步 OOTD 交互与 375px 适配"
-git push origin feat/frontend   # 同学 A 则是 git push origin feat/backend
+git push origin feat/frontend   # 吴昊林则是 git push origin feat/backend
 ```
 
 ### 4.2 合并到 `develop` 进行前后端联调
@@ -90,7 +90,7 @@ git push origin feat/frontend   # 同学 A 则是 git push origin feat/backend
   ```
 
 ### 4.3 拉取对方合进 `develop` 的最新代码（联调前必做）
-例如同学 A 把后端接口合进 `develop` 后，同学 B 在 `feat/frontend` 同步后端最新接口：
+例如吴昊林把后端接口合进 `develop` 后，王廷凯在 `feat/frontend` 同步后端最新接口：
 ```bash
 git fetch origin
 git merge origin/develop
