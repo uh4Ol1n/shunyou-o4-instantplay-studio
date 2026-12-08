@@ -10,9 +10,9 @@
   },
   "checker_report": "checker_report.json",
   "deliverables": {
-    "report": "方案报告_瞬游工坊.pdf（Markdown 源文件：report.md，含第 1-2 页作品说明单）",
-    "video": "video/演示视频_瞬游工坊.mp4（198 秒，2560×1440，满足\"不超过 5 分钟\"；按顺序覆盖官方指引 5 个必录片段：一句话生成、一句话修改、消费者完整一轮、异常状态、运行 checker）",
-    "ai_collab_log": "ai_collab_log.md"
+    "report": "官网「方案报告」上传槽提交：方案报告_瞬游工坊.pdf（Markdown 源 report.md 同包留存于团队交付目录）",
+    "video": "官网「O4 演示视频」上传槽提交：演示视频_瞬游工坊.mp4（198 秒，2560×1440，按顺序覆盖一句话生成、一句话修改、消费者完整一轮、异常状态、运行 checker 五个必录片段；各评分项对应时间段见本目录 evidence.json 的 type=video 条目）",
+    "ai_collab_log": "官网「AI 协作记录」上传槽提交：ai_collab_log.md（按官方模板：工具与模型、分工、8 条关键节点、纠错记录、成本）"
   },
   "ai_services": [
     {
