@@ -16,12 +16,12 @@
   },
   "ai_services": [
     {
-      "name": "OpenAI 兼容大模型 API（AI_BASE_URL / AI_MODEL 可配置）+ 本地规则与 sites.csv 容灾引擎",
-      "usage": "用于运营一句话生成/修改/跨站点复用活动配置、合法性与合规性校验、生成规则摘要与参数补全说明（未配置 AI_API_KEY 时自动切换本地规则引擎，保证发奖核心独立可用）"
+      "name": "OpenAI 兼容大模型接口（可选模式）：默认 deepseek-chat（DeepSeek-V3 在线 API，版本随官网快照），经 AI_BASE_URL / AI_MODEL 环境变量可切换任意 OpenAI 兼容模型；密钥仅通过环境变量 AI_API_KEY 注入，提交物不含任何密钥",
+      "usage": "运营一句话生成/修改/跨站点复用活动配置的语义解析与草稿生成、合法性与合规校验、规则摘要与参数补全说明。注意：官方评测集 14 用例的标准输出（eval_outputs/ 与 ai_log/，日志 model 均为内置引擎 o4-rule-fallback-v1）由确定性内置规则+sites.csv 引擎生成，评委无需任何 API Key 即可离线复现全部结果；配置大模型时同一指令走 LLM 链路，评测集不受影响"
     },
     {
-      "name": "AI 编程助手",
-      "usage": "辅助完成后端接口开发、并发压测排查、文档同步与官方工具自检验证"
+      "name": "AI 编程助手（代码与文档协作）：ZCode（Qwen3.8-Flash 基座）等，详见 ai_collab_log.md 工具与模型章节",
+      "usage": "辅助完成后端接口开发与并发压测排查、原生运营工作台与消费者端页面实现、文档同步与官方工具自检验证"
     }
   ],
   "declarations": {
