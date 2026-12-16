@@ -4,7 +4,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 玩法名称 | OOTD 穿搭猜价拆礼盒（男/女双模实拍与 2.5D 换装 + 猜折后价 + 拆礼盒） |
+| 玩法名称 | OOTD 穿搭猜价拆礼盒（男/女双模透明真人实拍换装 + 猜折后价 + 拆礼盒） |
 | 玩法类型（`gameplay` 取值） | `quiz`（导购猜价互动，前端主题模板 `ootd_price_box`） |
 | 演示用的活动配置 | `eval_outputs/G01.json` / 预置演示活动 `demo_ootd_blackfriday_2026` |
 
@@ -18,7 +18,7 @@
 - 内容：一轮游戏严格控制在 3 步：
   1. **双模换装**：页面通过 `GET /api/activities/{id}`（或 `/api/activities/active`）拉取配置与 `h5_config`（后端同步提供 `GET /api/outfits`），支持「男 / 女」一键切换且按性别自动联动衣架：
      - **女模模式（默认）**：中央呈现透明底真人棚拍女模（16 张 3×3 完整状态矩阵 + 本地 ISNet 透明抠图与发丝边缘去灰污精修 + 统一外接框零位移 220ms 交叉淡入淡出），左右衣架陈列 3 件上衣（`C004`/`C008`/`C003`）+ 3 件下装（`C002`/`C006`/`C062`）共 6 张白底紧贴裁边独立实拍服装卡（同步作为拖拽幽灵图），支持点击上/下半身直接脱衣与「✨一键穿搭」循环轮换 3 套女模专属搭配；
-     - **男模模式**：完整保留 2.5D 立体矢量男模与 6–7 件全量矢量上衣/下装衣架及套装推荐，切性别时自动清理不兼容槽位并联动背景分类高亮。
+     - **男模模式**：同步内置 16 张透明真人实拍 Lookbook（`assets/tryon-male/`，与女模等比同体量对齐）+ 6 张独立实拍服装卡（上衣 `C013`/`C014`/`C018` × 下装 `M002`/`C012`/`C016`）与专属「✨一键穿搭」，底层保留 2.5D 矢量人台兜底；切性别时自动清理不兼容槽位并联动背景分类高亮。
      - 两种模式换装前均严格只展示吊牌原价，隐藏大促折后价。
   2. **猜价**：左右衣品就位后解锁底部滑块，拖动猜测整套大促折后总价并点击「确认」，弹窗揭晓真实折后价与直省金额，在礼盒上方独立放大展示分级配色徽章（S 级橙色「火眼金睛神价猎手」、A 级紫色「时尚捡漏达人」、B 级蓝色「潜力穿搭玩家」）。
   3. **拆礼盒**：点击「打开礼盒」调用 `POST /api/draw`，显示加载摇晃态并实时消耗 1 次机会，展示中奖券面/未中奖省钱清单、「复制/分享穿搭战绩」与更新后的「剩 X 次」。
@@ -26,8 +26,8 @@
 
 ## 3 吸引力来源
 
-- 内容：以「双模真实换装掌控感 + 价格盲盒揭晓期待感」替代单调转盘：女模采用 16 张像素级锁定姿势/光影的透明真人实拍 Lookbook 与 6 张电商级纯服装白底图，搭配 3D 水平微倾视差与柔和脚底投影，彻底告别传统剪纸感；男模依托 `catalog.csv` 60 件虚构单品的 `slot` 与 12 色 `colorHex` 实时渲染 2.5D 矢量服饰，兼顾男女装全量展示；无论礼盒是否中奖，确认猜价后均立即在礼盒上方以独立 S/A/B 级徽章揭晓大促直省金额与时尚称号，让每次试穿都有即时反馈。
-- 证据：`src/src/main/java/com/o4/ootd/service/DataCatalogService.java`（lines 37–241）、`src/src/main/resources/static/js/mannequin.js`、`src/src/main/resources/static/assets/tryon/`、`screenshots/CX-E01.png`、`screenshots/CX-E04.png`、`screenshots/CX-E11.png`。
+- 内容：以「双模真实换装掌控感 + 价格盲盒揭晓期待感」替代单调转盘：女模（`assets/tryon/`）与男模（`assets/tryon-male/`）双模均内置 16 张像素级锁定姿势/光影的透明真人实拍 Lookbook 与 6 张独立服装卡（共 32 张全状态透明实拍 + 12 张单品图），搭配 3D 水平微倾视差与柔和脚底投影，同时保留 2.5D 矢量人台底层兼容，彻底告别传统剪纸感；无论礼盒是否中奖，确认猜价后均立即在礼盒上方以独立 S/A/B 级徽章揭晓大促直省金额与时尚称号，让每次试穿都有即时反馈。
+- 证据：`src/src/main/java/com/o4/ootd/service/DataCatalogService.java`（lines 37–241）、`src/src/main/resources/static/js/mannequin.js`、`src/src/main/resources/static/assets/tryon/`、`src/src/main/resources/static/assets/tryon-male/`、`screenshots/CX-E01.png`、`screenshots/CX-E04.png`、`screenshots/CX-E11.png`。
 
 ## 4 奖励设计
 
@@ -68,4 +68,4 @@
 
 | 差异点 | 和常见玩法相比 | 证据 |
 |---|---|---|
-| 男/女双模换装（女模透明真人实拍 + 男模 2.5D 矢量）+ 猜价分层反馈 | 传统转盘/刮刮卡只有单调点击抽奖；本玩法提供默认女模 3×3 真人透明实拍试穿与白底独立单品衣架、并保留男模全量 2.5D 矢量衣架一键切换，结合「✨一键穿搭」、折后价竞猜 S/A/B 级称号徽章与「复制/分享穿搭战绩」，同时保持抽奖概率与玩法严格解耦 | `src/src/main/java/com/o4/ootd/service/DataCatalogService.java`（lines 210–241）、`src/src/main/resources/static/play.html`、`src/src/main/resources/static/js/mannequin.js`、`screenshots/CX-E01.png`、`screenshots/CX-E04.png`、`screenshots/CX-E11.png` |
+| 男/女双模透明真人实拍换装 + 猜价分层反馈 | 传统转盘/刮刮卡只有单调点击抽奖；本玩法女模与男模均升级为 16 张透明真人实拍试穿 + 6 张独立单品衣架一键切换（并保留 2.5D 矢量人台底层兼容），结合「✨一键穿搭」、折后价竞猜 S/A/B 级称号徽章与「复制/分享穿搭战绩」，同时保持抽奖概率与玩法严格解耦 | `src/src/main/java/com/o4/ootd/service/DataCatalogService.java`（lines 210–241）、`src/src/main/resources/static/play.html`、`src/src/main/resources/static/js/mannequin.js`、`src/src/main/resources/static/assets/tryon/`、`src/src/main/resources/static/assets/tryon-male/`、`screenshots/CX-E01.png`、`screenshots/CX-E04.png`、`screenshots/CX-E11.png` |
