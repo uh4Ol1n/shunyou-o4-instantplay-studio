@@ -7,7 +7,6 @@
   var API_USER_STATE_PREFIX = "ootd_api_user_";
   var DAY_MS = 24 * 60 * 60 * 1000;
   var DEFAULT_TIMEOUT_MS = 8000;
-  var WARDROBE_TIMEOUT_MS = 5000;
 
   function resolveLocationObject() {
     try {
@@ -615,24 +614,6 @@
       };
     },
 
-    resolveAssetUrl: function (rawUrl) {
-      if (typeof rawUrl !== "string") {
-        return "";
-      }
-      var trimmed = rawUrl.trim();
-      if (!trimmed) {
-        return "";
-      }
-      if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
-        return trimmed;
-      }
-      var base = (this && typeof this.apiBase === "string") ? this.apiBase : DataService.apiBase;
-      if (trimmed.charAt(0) === "/" && trimmed.charAt(1) !== "/") {
-        return base ? (base + trimmed) : trimmed;
-      }
-      return trimmed;
-    },
-
     getOrCreateUserId: function () {
       var existing = safeGetStorage(USER_ID_STORAGE_KEY);
       if (typeof existing === "string" && existing.length >= 1 && existing.length <= 128) {
@@ -786,69 +767,6 @@
               ? "连接服务器超时，请确认后端服务已启动后重试"
               : "无法连接活动服务器，请检查网络或切换离线体验模式"
           };
-        });
-    },
-
-    loadTryonWardrobe: function (gender, timeoutMs) {
-      var self = this;
-      var normalizedGender = typeof gender === "string" && gender.trim().toLowerCase() === "male"
-        ? "male"
-        : "female";
-
-      if (self.mode !== "api") {
-        return Promise.resolve(null);
-      }
-
-      var effectiveTimeout = Number.isFinite(Number(timeoutMs)) && Number(timeoutMs) > 0
-        ? Number(timeoutMs)
-        : WARDROBE_TIMEOUT_MS;
-      var url = self.apiBase + "/api/tryon/wardrobe?gender=" + encodeURIComponent(normalizedGender);
-
-      return self.fetchWithTimeout(url, {
-        method: "GET",
-        headers: {
-          Accept: "application/json"
-        }
-      }, effectiveTimeout)
-        .then(function (res) {
-          if (!res || !res.ok || typeof res.text !== "function") {
-            return null;
-          }
-          return res.text().then(function (text) {
-            if (!text) {
-              return null;
-            }
-            var body = null;
-            try {
-              body = JSON.parse(text);
-            } catch (_err) {
-              return null;
-            }
-            if (
-              !body ||
-              typeof body !== "object" ||
-              !Array.isArray(body.tops) ||
-              !Array.isArray(body.bottoms) ||
-              !body.matrixMap ||
-              typeof body.matrixMap !== "object"
-            ) {
-              return null;
-            }
-            var maxCustom = Number(body.maxCustomItems);
-            var customCount = Number(body.customCount);
-            return {
-              gender: body.gender === "male" ? "male" : normalizedGender,
-              maxCustomItems: Number.isFinite(maxCustom) ? maxCustom : 5,
-              customCount: Number.isFinite(customCount) ? customCount : 0,
-              tops: body.tops,
-              bottoms: body.bottoms,
-              customItems: Array.isArray(body.customItems) ? body.customItems : [],
-              matrixMap: body.matrixMap
-            };
-          });
-        })
-        .catch(function () {
-          return null;
         });
     },
 
