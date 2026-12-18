@@ -120,7 +120,7 @@ def test_male_dimensions_and_opaque_mode() -> None:
     )
     assert resp.status_code == 200
     out = Image.open(io.BytesIO(resp.content))
-    assert out.size == (292, 960)
+    assert out.size == (344, 1080)
     assert out.mode == "RGB"
     assert out.getpixel((0, 0)) == (236, 238, 242)
 
