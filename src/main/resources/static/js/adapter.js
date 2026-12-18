@@ -294,7 +294,7 @@
     }
 
     base.itemId = String(base.itemId || base.item_id || "");
-    base.nameZh = String(base.nameZh || base.name_zh || base.nameEn || base.itemId || "时尚单品");
+    base.nameZh = String(base.nameZh || base.name_zh || base.name || base.nameEn || base.itemId || "时尚单品");
     base.nameEn = String(base.nameEn || base.name_en || base.nameZh || "");
     base.category = String(base.category || "");
     base.color = String(base.color || "");
@@ -305,6 +305,10 @@
     base.silhouette = slotInfo.silhouette;
     base.origPriceUsd = origPriceUsd;
     base.priceUsd = priceUsd;
+    base.thumbUrl = typeof base.thumbUrl === "string" ? base.thumbUrl.trim() : "";
+    base.custom = Boolean(base.custom);
+    base.status = typeof base.status === "string" ? base.status.trim() : "";
+    base.gender = typeof base.gender === "string" ? base.gender.trim().toLowerCase() : "";
     base.tags = Array.isArray(base.tags) ? base.tags.slice() : [];
     base.rating = Number.isFinite(Number(base.rating)) ? Number(base.rating) : 4.5;
     return base;
@@ -1025,7 +1029,156 @@
     result.maleBottomItems = maleBottomItems;
     result.maleItemsById = maleItemsById;
     result.maleOutfitSets = maleOutfitSets;
+    result.baseTryonCatalog = {
+      female: {
+        topItems: clonePlain(femaleTopItems),
+        bottomItems: clonePlain(femaleBottomItems),
+        itemsById: clonePlain(femaleItemsById),
+        outfitSets: clonePlain(femaleOutfitSets)
+      },
+      male: {
+        topItems: clonePlain(maleTopItems),
+        bottomItems: clonePlain(maleBottomItems),
+        itemsById: clonePlain(maleItemsById),
+        outfitSets: clonePlain(maleOutfitSets)
+      }
+    };
     return result;
+  }
+
+  function mergeTryonWardrobe(h5Config, gender, wardrobeData) {
+    if (!h5Config || typeof h5Config !== "object") {
+      return h5Config;
+    }
+    var g = (typeof gender === "string" && gender.trim().toLowerCase() === "male") ? "male" : "female";
+    var baseCatalog = h5Config.baseTryonCatalog && h5Config.baseTryonCatalog[g]
+      ? h5Config.baseTryonCatalog[g]
+      : {
+        topItems: clonePlain(g === "male" ? (h5Config.maleTopItems || []) : (h5Config.femaleTopItems || [])),
+        bottomItems: clonePlain(g === "male" ? (h5Config.maleBottomItems || []) : (h5Config.femaleBottomItems || [])),
+        itemsById: clonePlain(g === "male" ? (h5Config.maleItemsById || {}) : (h5Config.femaleItemsById || {})),
+        outfitSets: clonePlain(g === "male" ? (h5Config.maleOutfitSets || []) : (h5Config.femaleOutfitSets || []))
+      };
+
+    if (!wardrobeData || typeof wardrobeData !== "object") {
+      if (g === "male") {
+        h5Config.maleTopItems = clonePlain(baseCatalog.topItems || []);
+        h5Config.maleBottomItems = clonePlain(baseCatalog.bottomItems || []);
+        h5Config.maleItemsById = clonePlain(baseCatalog.itemsById || {});
+        h5Config.maleOutfitSets = clonePlain(baseCatalog.outfitSets || []);
+      } else {
+        h5Config.femaleTopItems = clonePlain(baseCatalog.topItems || []);
+        h5Config.femaleBottomItems = clonePlain(baseCatalog.bottomItems || []);
+        h5Config.femaleItemsById = clonePlain(baseCatalog.itemsById || {});
+        h5Config.femaleOutfitSets = clonePlain(baseCatalog.outfitSets || []);
+      }
+      return h5Config;
+    }
+
+    var baseById = baseCatalog.itemsById || {};
+
+    function buildMergedList(remoteItems, expectedSlot, baseList) {
+      if (!Array.isArray(remoteItems) || remoteItems.length === 0) {
+        return clonePlain(baseList || []);
+      }
+      var list = [];
+      var seen = {};
+      for (var i = 0; i < remoteItems.length; i += 1) {
+        var raw = remoteItems[i];
+        if (!raw || typeof raw !== "object") continue;
+        var hasRawOrig = raw.origPriceUsd !== undefined && raw.origPriceUsd !== null && raw.origPriceUsd !== "" &&
+          Number.isFinite(Number(raw.origPriceUsd)) && Number(raw.origPriceUsd) > 0;
+        var hasRawPrice = raw.priceUsd !== undefined && raw.priceUsd !== null && raw.priceUsd !== "" &&
+          Number.isFinite(Number(raw.priceUsd)) && Number(raw.priceUsd) > 0;
+        var norm = normalizeItem(raw);
+        if (!norm.itemId || seen[norm.itemId]) continue;
+        seen[norm.itemId] = true;
+
+        norm.wearable = true;
+        norm.slot = expectedSlot;
+        norm.gender = g;
+
+        var builtin = baseById[norm.itemId];
+        if (builtin) {
+          norm.custom = false;
+          norm.status = norm.status || "COMPLETED";
+          if (!norm.color && builtin.color) norm.color = builtin.color;
+          if ((!norm.tags || norm.tags.length === 0) && Array.isArray(builtin.tags)) {
+            norm.tags = builtin.tags.slice();
+          }
+          if (builtin.rating) norm.rating = builtin.rating;
+          if (builtin.silhouette) norm.silhouette = builtin.silhouette;
+          if (!norm.nameEn && builtin.nameEn) norm.nameEn = builtin.nameEn;
+          if (!norm.nameZh && builtin.nameZh) norm.nameZh = builtin.nameZh;
+          if (!norm.thumbUrl && builtin.thumbUrl) norm.thumbUrl = builtin.thumbUrl;
+          if (!norm.colorHex && builtin.colorHex) norm.colorHex = builtin.colorHex;
+          if (!norm.shadeHex && builtin.shadeHex) norm.shadeHex = builtin.shadeHex;
+          if ((!hasRawOrig || !(norm.origPriceUsd > 0)) && builtin.origPriceUsd > 0) {
+            norm.origPriceUsd = builtin.origPriceUsd;
+          }
+          if ((!hasRawPrice || !(norm.priceUsd > 0)) && builtin.priceUsd > 0) {
+            norm.priceUsd = builtin.priceUsd;
+          }
+          if (norm.origPriceUsd < norm.priceUsd) {
+            norm.origPriceUsd = norm.priceUsd;
+          }
+        } else {
+          norm.custom = raw.custom !== undefined ? Boolean(raw.custom) : true;
+          norm.status = norm.status || "BASE_READY";
+          if (!hasRawOrig) {
+            norm.origPriceUsd = 39.99;
+          }
+          if (!hasRawPrice) {
+            norm.priceUsd = roundUsd(Math.min(27.99, norm.origPriceUsd));
+          }
+          if (!(norm.origPriceUsd > 0)) {
+            norm.origPriceUsd = 39.99;
+          }
+          if (!(norm.priceUsd > 0)) {
+            norm.priceUsd = roundUsd(Math.min(27.99, norm.origPriceUsd));
+          }
+          if (norm.origPriceUsd < norm.priceUsd) {
+            norm.origPriceUsd = norm.priceUsd;
+          }
+        }
+        list.push(norm);
+      }
+
+      if (Array.isArray(baseList)) {
+        for (var j = 0; j < baseList.length; j += 1) {
+          var bItem = baseList[j];
+          if (bItem && bItem.itemId && !seen[bItem.itemId]) {
+            seen[bItem.itemId] = true;
+            list.push(clonePlain(bItem));
+          }
+        }
+      }
+      return list;
+    }
+
+    var mergedTops = buildMergedList(wardrobeData.tops, "top", baseCatalog.topItems);
+    var mergedBottoms = buildMergedList(wardrobeData.bottoms, "bottom", baseCatalog.bottomItems);
+    var mergedById = {};
+
+    for (var ti = 0; ti < mergedTops.length; ti += 1) {
+      mergedById[mergedTops[ti].itemId] = mergedTops[ti];
+    }
+    for (var bi = 0; bi < mergedBottoms.length; bi += 1) {
+      mergedById[mergedBottoms[bi].itemId] = mergedBottoms[bi];
+    }
+
+    if (g === "male") {
+      h5Config.maleTopItems = mergedTops;
+      h5Config.maleBottomItems = mergedBottoms;
+      h5Config.maleItemsById = mergedById;
+      h5Config.maleOutfitSets = clonePlain(baseCatalog.outfitSets || []);
+    } else {
+      h5Config.femaleTopItems = mergedTops;
+      h5Config.femaleBottomItems = mergedBottoms;
+      h5Config.femaleItemsById = mergedById;
+      h5Config.femaleOutfitSets = clonePlain(baseCatalog.outfitSets || []);
+    }
+    return h5Config;
   }
 
   function resolveTierName(tier, defaultLocale) {
@@ -1176,6 +1329,7 @@
     normalizeOutfitSet: normalizeOutfitSet,
     filterWearableItems: filterWearableItems,
     adaptH5Config: adaptH5Config,
+    mergeTryonWardrobe: mergeTryonWardrobe,
     resolveTierName: resolveTierName,
     getTopRewardLabel: getTopRewardLabel,
     getNoPrizePct: getNoPrizePct,

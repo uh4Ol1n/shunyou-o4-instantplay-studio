@@ -39,7 +39,11 @@
     activeOutfitKey: "",
     outfitCycleIndex: -1,
     currentAngle: 0,
-    mannequinGender: "female"
+    mannequinGender: "female",
+    wardrobeSeqByGender: { female: 0, male: 0 },
+    pendingTryonInfo: null,
+    wardrobePollTimer: null,
+    unsubscribePendingCombo: null
   };
 
   var dom = {};
@@ -380,10 +384,24 @@
     if ((state.mannequinGender === "female" || state.mannequinGender === "male") && item && item.thumbUrl) {
       var img = document.createElement("img");
       img.className = "rack-thumb-img";
-      img.src = item.thumbUrl;
+      var resolvedThumb = (root.DataService && typeof root.DataService.resolveAssetUrl === "function")
+        ? root.DataService.resolveAssetUrl(item.thumbUrl)
+        : item.thumbUrl;
+      img.src = resolvedThumb || item.thumbUrl;
       img.alt = item.nameZh || item.itemId || "服装单品";
       img.draggable = false;
       img.decoding = "async";
+      img.onerror = function () {
+        img.onerror = null;
+        if (root.MannequinEngine && typeof root.MannequinEngine.buildGarmentThumbnailSvg === "function") {
+          var fallbackSvg = root.MannequinEngine.buildGarmentThumbnailSvg(item);
+          if (fallbackSvg && img.parentNode) {
+            img.parentNode.replaceChild(fallbackSvg, img);
+            return;
+          }
+        }
+        img.style.display = "none";
+      };
       return img;
     }
     if (root.MannequinEngine && typeof root.MannequinEngine.buildGarmentThumbnailSvg === "function") {
@@ -429,26 +447,103 @@
     for (var i = 0; i < slots.length; i += 1) {
       var s = slots[i];
       var cur = eq[s];
-      if (cur && (!allowedMap[cur.itemId] || allowedMap[cur.itemId].slot !== s)) {
+      if (!cur) continue;
+      var latest = allowedMap[cur.itemId];
+      if (!latest || latest.slot !== s) {
         root.MannequinEngine.unequipSlot(s);
+      } else if (
+        Number(cur.origPriceUsd) !== Number(latest.origPriceUsd) ||
+        Number(cur.priceUsd) !== Number(latest.priceUsd) ||
+        cur.nameZh !== latest.nameZh
+      ) {
+        root.MannequinEngine.equipItem(latest);
       }
     }
+  }
+
+  function stopWardrobePoll() {
+    if (state.wardrobePollTimer !== null) {
+      clearTimeout(state.wardrobePollTimer);
+      state.wardrobePollTimer = null;
+    }
+  }
+
+  function scheduleWardrobePoll() {
+    stopWardrobePoll();
+    if (!root.DataService || root.DataService.mode !== "api") {
+      return;
+    }
+    if (!state.pendingTryonInfo || !state.pendingTryonInfo.pending) {
+      return;
+    }
+    var pollGender = state.mannequinGender === "male" ? "male" : "female";
+    state.wardrobePollTimer = setTimeout(function () {
+      state.wardrobePollTimer = null;
+      if (state.mannequinGender !== pollGender) return;
+      loadAndApplyWardrobe(pollGender).then(function () {
+        if (state.pendingTryonInfo && state.pendingTryonInfo.pending && state.mannequinGender === pollGender) {
+          scheduleWardrobePoll();
+        }
+      });
+    }, 4000);
+  }
+
+  function loadAndApplyWardrobe(targetGender) {
+    if (!root.DataService || typeof root.DataService.loadTryonWardrobe !== "function") {
+      return Promise.resolve(null);
+    }
+    var g = targetGender === "male" ? "male" : "female";
+    if (!state.wardrobeSeqByGender) {
+      state.wardrobeSeqByGender = { female: 0, male: 0 };
+    }
+    var reqSeq = (state.wardrobeSeqByGender[g] || 0) + 1;
+    state.wardrobeSeqByGender[g] = reqSeq;
+
+    return root.DataService.loadTryonWardrobe(g).then(function (wardrobeData) {
+      if (!wardrobeData) {
+        return null;
+      }
+      if (reqSeq !== state.wardrobeSeqByGender[g]) {
+        return null;
+      }
+      if (state.h5Config && root.H5ConfigAdapter && typeof root.H5ConfigAdapter.mergeTryonWardrobe === "function") {
+        state.h5Config = root.H5ConfigAdapter.mergeTryonWardrobe(state.h5Config, g, wardrobeData);
+      }
+      if (g === state.mannequinGender) {
+        reconcileEquippedForGender(g);
+      }
+      if (root.MannequinEngine && typeof root.MannequinEngine.setTryonWardrobe === "function") {
+        root.MannequinEngine.setTryonWardrobe(g, wardrobeData);
+      }
+      if (g !== state.mannequinGender) {
+        return wardrobeData;
+      }
+      renderRacks();
+      renderCornerMeta();
+      syncBottomGuessBar();
+      syncAllRackSelections();
+      return wardrobeData;
+    }).catch(function () {
+      return null;
+    });
   }
 
   function setMannequinGender(gender) {
     if (gender !== "male" && gender !== "female") return;
     if (gender === state.mannequinGender) return;
+    stopWardrobePoll();
     state.mannequinGender = gender;
     state.outfitCycleIndex = -1;
+    reconcileEquippedForGender(gender);
     if (root.MannequinEngine && typeof root.MannequinEngine.setGender === "function") {
       root.MannequinEngine.setGender(gender);
     }
-    reconcileEquippedForGender(gender);
     syncGenderSwitchUI();
     syncFeedCategoryTab(gender);
     renderRacks();
     renderCornerMeta();
     onOutfitMutated();
+    loadAndApplyWardrobe(gender);
   }
 
   function syncBottomGuessBar() {
@@ -1766,6 +1861,7 @@
       if (dom.poolModal && !dom.poolModal.hidden) {
         renderPoolModal();
       }
+      loadAndApplyWardrobe(state.mannequinGender);
     }).catch(function () {
       state.isRefreshing = false;
       state.drawError = "刷新状态失败，请检查网络连接后重试";
@@ -1962,6 +2058,7 @@
       if (dom.historyModal && !dom.historyModal.hidden) {
         renderHistoryModal();
       }
+      loadAndApplyWardrobe(state.mannequinGender);
     });
   }
 
@@ -2162,6 +2259,21 @@
       root.MannequinEngine.setAngle(0);
       root.MannequinEngine.clearAll();
 
+      if (typeof state.unsubscribePendingCombo === "function") {
+        state.unsubscribePendingCombo();
+        state.unsubscribePendingCombo = null;
+      }
+      if (typeof root.MannequinEngine.onPendingComboChange === "function") {
+        state.unsubscribePendingCombo = root.MannequinEngine.onPendingComboChange(function (info) {
+          state.pendingTryonInfo = (info && info.pending) ? info : null;
+          if (state.pendingTryonInfo) {
+            scheduleWardrobePoll();
+          } else {
+            stopWardrobePoll();
+          }
+        });
+      }
+
       // 初始固定女档：不记忆上次性别，每次进入默认女模
       state.mannequinGender = "female";
       root.MannequinEngine.setGender(state.mannequinGender);
@@ -2174,6 +2286,9 @@
     }
 
     bindEvents();
+    if (typeof global.addEventListener === "function") {
+      global.addEventListener("beforeunload", stopWardrobePoll);
+    }
     setupDebugGate();
     syncBottomGuessBar();
     renderCornerMeta();
