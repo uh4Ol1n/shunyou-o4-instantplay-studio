@@ -298,6 +298,18 @@
       color: var(--ink-primary);
     }
 
+    .btn-danger {
+      background: var(--err-bg);
+      border-color: var(--err-bd);
+      color: var(--err-fg);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #FEE2E2;
+      border-color: #F87171;
+      color: #7F1D1D;
+    }
+
     .btn-sm {
       height: 28px;
       padding: 0 9px;
@@ -940,9 +952,317 @@
       display: none !important;
     }
 
+    /* Merchant Try-On Upload & Wardrobe Panel (M3) */
+    .tryon-header-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tryon-gender-switch {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--bg-surface);
+    }
+
+    .tryon-seg-btn {
+      height: 28px;
+      padding: 0 10px;
+      border: 0;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .tryon-seg-btn:last-child {
+      border-right: 0;
+    }
+
+    .tryon-seg-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+    }
+
+    .tryon-seg-btn.is-active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .tryon-offline-notice {
+      padding: 10px 18px;
+      background: var(--warn-bg);
+      border-bottom: 1px solid var(--warn-bd);
+      color: var(--warn-fg);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
+    .tryon-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 1.05fr) minmax(0, 1.15fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .tryon-col-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      background: var(--bg-surface);
+    }
+
+    .tryon-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .tryon-file-preview {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+    }
+
+    .tryon-file-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .tryon-file-meta {
+      min-width: 0;
+      flex: 1;
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .tryon-color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tryon-color-picker {
+      width: 42px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .tryon-form-error {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--err-bd);
+      border-radius: var(--radius-sm);
+      background: var(--err-bg);
+      color: var(--err-fg);
+      font-size: 0.75rem;
+      line-height: 1.45;
+    }
+
+    .tryon-form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .tryon-progress-card {
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+    }
+
+    .tryon-progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+    }
+
+    .tryon-progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .tryon-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 220ms ease;
+    }
+
+    .tryon-progress-fill.is-ok {
+      background: var(--ok-fg);
+    }
+
+    .tryon-progress-fill.is-err {
+      background: var(--err-fg);
+    }
+
+    .tryon-progress-sub {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+    }
+
+    .tryon-stage-preview {
+      margin-top: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: repeating-conic-gradient(#F3F4F6 0% 25%, #FFFFFF 0% 50%) 50% / 16px 16px;
+      text-align: center;
+    }
+
+    .tryon-stage-preview img {
+      max-width: 100%;
+      max-height: 240px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .tryon-stage-caption {
+      margin-top: 6px;
+      font-size: 0.75rem;
+      color: var(--ok-fg);
+      font-weight: 500;
+    }
+
+    .tryon-wardrobe-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tryon-item-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+    }
+
+    .tryon-item-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .tryon-item-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tryon-item-title {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .tryon-item-meta {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--ink-secondary);
+    }
+
+    .tryon-swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      vertical-align: middle;
+    }
+
+    .tryon-price-now {
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .tryon-price-orig {
+      text-decoration: line-through;
+      color: var(--ink-muted);
+    }
+
+    .tryon-item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tryon-empty {
+      padding: 20px 12px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+    }
+
     /* Responsive Breakpoints */
     @media (max-width: 1079px) {
-      .workspace {
+      .workspace,
+      .tryon-grid {
         grid-template-columns: minmax(0, 1fr);
       }
     }
@@ -978,6 +1298,14 @@
       }
       .selector-group {
         width: 100%;
+      }
+      .tryon-item-row {
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .tryon-item-actions {
+        width: 100%;
+        justify-content: flex-end;
       }
     }
   </style>
@@ -1382,6 +1710,139 @@
         </div>
       </section>
 
+      <!-- Merchant Try-On Upload & Dynamic Wardrobe Panel (M3) -->
+      <section class="panel" id="tryonMerchantPanel" data-testid="tryon-merchant-panel" aria-labelledby="tryonMerchantHeading">
+        <div class="panel-header">
+          <h2 class="panel-title" id="tryonMerchantHeading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path>
+            </svg>
+            商家新品试衣上传与动态衣橱管理
+          </h2>
+          <div class="tryon-header-tools">
+            <span class="badge" id="tryonHealthBadge" data-testid="tryon-health-badge">引擎检测中...</span>
+            <div class="tryon-gender-switch" role="group" aria-label="试衣性别切换">
+              <button type="button" class="tryon-seg-btn is-active" id="tryonGenderTabFemale" data-tryon-gender="female" data-testid="tryon-gender-tab-female">女模</button>
+              <button type="button" class="tryon-seg-btn" id="tryonGenderTabMale" data-tryon-gender="male" data-testid="tryon-gender-tab-male">男模</button>
+            </div>
+            <button type="button" class="btn btn-sm" id="btnTryonRefreshHealth" data-testid="btn-tryon-refresh-health">刷新引擎状态</button>
+          </div>
+        </div>
+
+        <div class="tryon-offline-notice hidden" id="tryonOfflineNotice" data-testid="tryon-offline-notice" role="status">
+          试衣生成引擎当前离线，上传新衣试穿暂不可用；内置男女模 16+16 换装与上方运营配置工作台均不受影响。
+        </div>
+
+        <div class="panel-body">
+          <div class="tryon-grid">
+            <div class="tryon-col-box">
+              <div class="tryon-col-head">
+                <span>上传新品并生成试穿</span>
+                <span class="badge badge-info">单性别上限 5 件</span>
+              </div>
+
+              <form id="tryonUploadForm" novalidate>
+                <div class="field">
+                  <label class="field-label" for="tryonFileInput">
+                    <span>新品平铺图（必传）</span>
+                    <span class="help-text">JPG / PNG / WebP · ≤ 5MB</span>
+                  </label>
+                  <input class="input" type="file" id="tryonFileInput" data-testid="tryon-file-input" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+                  <div class="tryon-file-preview hidden" id="tryonFileInfo">
+                    <img class="tryon-file-thumb" id="tryonLocalThumbImg" alt="本地选图预览" />
+                    <div class="tryon-file-meta" id="tryonLocalFileText"></div>
+                    <button type="button" class="btn btn-sm btn-subtle" id="btnTryonClearFile">清除</button>
+                  </div>
+                </div>
+
+                <div class="field" style="margin-top: 10px;">
+                  <label class="field-label" for="tryonNameInput">
+                    <span>商品名称（1-60 字符）</span>
+                  </label>
+                  <input class="input" type="text" id="tryonNameInput" data-testid="tryon-name-input" maxlength="60" placeholder="例如：法式复古针织开衫" />
+                </div>
+
+                <div class="field-grid-2" style="margin-top: 10px;">
+                  <div class="field">
+                    <label class="field-label" for="tryonGenderSelect"><span>适用模特</span></label>
+                    <select class="select" id="tryonGenderSelect" data-testid="tryon-gender-select">
+                      <option value="female">女模（female）</option>
+                      <option value="male">男模（male）</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="tryonSlotSelect"><span>服装部位</span></label>
+                    <select class="select" id="tryonSlotSelect" data-testid="tryon-slot-select">
+                      <option value="top">上衣（top）</option>
+                      <option value="bottom">下装（bottom）</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="field" style="margin-top: 10px;">
+                  <label class="field-label" for="tryonColorHexInput">
+                    <span>主色值（Hex）</span>
+                    <span class="help-text">默认 #3A4659</span>
+                  </label>
+                  <div class="tryon-color-row">
+                    <input class="tryon-color-picker" type="color" id="tryonColorPicker" value="#3A4659" aria-label="选择服装主色" />
+                    <input class="input mono" type="text" id="tryonColorHexInput" data-testid="tryon-color-input" maxlength="7" value="#3A4659" placeholder="#3A4659" />
+                  </div>
+                </div>
+
+                <div class="field-grid-2" style="margin-top: 10px;">
+                  <div class="field">
+                    <label class="field-label" for="tryonOrigPriceInput"><span>吊牌原价 USD（可选）</span></label>
+                    <input class="input num" type="number" id="tryonOrigPriceInput" data-testid="tryon-orig-price-input" step="0.01" min="0.01" placeholder="默认 $39.99（可留空）" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="tryonPriceInput"><span>大促现价 USD（可选）</span></label>
+                    <input class="input num" type="number" id="tryonPriceInput" data-testid="tryon-price-input" step="0.01" min="0.01" placeholder="默认 $27.99（可留空）" />
+                  </div>
+                </div>
+                <p class="help-text" style="margin-top: 4px;">留空默认原价 $39.99 / 现价 $27.99；填写时须满足 原价 ≥ 现价 &gt; 0，同步联动 H5 猜价玩法。</p>
+
+                <div class="tryon-form-error hidden" id="tryonFormError" data-testid="tryon-form-error" role="alert"></div>
+
+                <div class="tryon-form-actions">
+                  <button type="submit" class="btn btn-primary" id="btnTryonUpload" data-testid="tryon-upload-btn">上传并排队生成</button>
+                  <button type="button" class="btn btn-subtle" id="btnTryonReset">重置表单</button>
+                </div>
+              </form>
+
+              <div class="tryon-progress-card hidden" id="tryonTaskCard" data-testid="tryon-task-card">
+                <div class="tryon-progress-head">
+                  <span class="mono" id="tryonTaskMeta">—</span>
+                  <span class="badge" id="tryonTaskBadge">—</span>
+                </div>
+                <div class="tryon-progress-track">
+                  <div class="tryon-progress-fill" id="tryonProgressBar"></div>
+                </div>
+                <div class="tryon-progress-sub">
+                  <span id="tryonTaskStageText">等待队列...</span>
+                  <span class="mono num" id="tryonProgressText">0 / 0</span>
+                </div>
+                <div class="tryon-form-error hidden" id="tryonTaskError"></div>
+                <div class="tryon-stage-preview hidden" id="tryonPreviewWrap">
+                  <img id="tryonPreviewImg" data-testid="tryon-preview-img" alt="Stage 1 单穿预览图" />
+                  <div class="tryon-stage-caption">Stage 1 单穿图已就绪，消费者 H5 已可试穿该新品</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tryon-col-box">
+              <div class="tryon-col-head">
+                <span id="tryonWardrobeTitle">女模自定义新品衣橱</span>
+                <span class="badge num" id="tryonQuotaBadge" data-testid="tryon-quota-badge">0 / 5 件</span>
+              </div>
+              <div class="tryon-wardrobe-list" id="tryonWardrobeList" data-testid="tryon-wardrobe-list">
+                <div class="tryon-empty">当前性别暂无自定义新品，上传后将在此展示进度与管理。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- OPS-05 Live Stats & Trial Draw -->
       <section class="panel" id="ops05Panel" data-testid="ops05-panel" aria-labelledby="ops05Heading">
         <div class="panel-header">
@@ -1621,6 +2082,36 @@
         busy: false
       };
 
+      const tryonState = {
+        gender: 'female',
+        health: {
+          checked: false,
+          available: false,
+          provider: 'unknown',
+          message: '检测中...',
+          readyGenders: []
+        },
+        wardrobe: {
+          gender: 'female',
+          loaded: false,
+          loadError: null,
+          maxCustomItems: 5,
+          customCount: 0,
+          customItems: []
+        },
+        wardrobeFetchSeq: 0,
+        selectedFile: null,
+        selectedFileObjectUrl: null,
+        submitting: false,
+        activeTaskId: null,
+        activeTaskItemId: null,
+        activeTaskData: null,
+        lastObservedStatus: null,
+        pollTimerId: null,
+        pollSeq: 0,
+        deletingIds: new Set()
+      };
+
       const el = {
         activeActivityBadge: document.querySelector('[data-testid="active-activity-badge"]'),
         activeWindowBadge: document.querySelector('[data-testid="active-window-badge"]'),
@@ -1692,6 +2183,42 @@
         btnRefreshLogs: document.getElementById('btnRefreshLogs'),
         aiLogsBody: document.getElementById('aiLogsBody'),
         toastRegion: document.getElementById('toastRegion')
+      };
+
+      const tryonEl = {
+        healthBadge: document.getElementById('tryonHealthBadge'),
+        genderTabFemale: document.getElementById('tryonGenderTabFemale'),
+        genderTabMale: document.getElementById('tryonGenderTabMale'),
+        btnRefreshHealth: document.getElementById('btnTryonRefreshHealth'),
+        offlineNotice: document.getElementById('tryonOfflineNotice'),
+        uploadForm: document.getElementById('tryonUploadForm'),
+        fileInput: document.getElementById('tryonFileInput'),
+        fileInfo: document.getElementById('tryonFileInfo'),
+        localThumbImg: document.getElementById('tryonLocalThumbImg'),
+        localFileText: document.getElementById('tryonLocalFileText'),
+        btnClearFile: document.getElementById('btnTryonClearFile'),
+        nameInput: document.getElementById('tryonNameInput'),
+        genderSelect: document.getElementById('tryonGenderSelect'),
+        slotSelect: document.getElementById('tryonSlotSelect'),
+        colorPicker: document.getElementById('tryonColorPicker'),
+        colorHexInput: document.getElementById('tryonColorHexInput'),
+        origPriceInput: document.getElementById('tryonOrigPriceInput'),
+        priceInput: document.getElementById('tryonPriceInput'),
+        formError: document.getElementById('tryonFormError'),
+        btnUpload: document.getElementById('btnTryonUpload'),
+        btnReset: document.getElementById('btnTryonReset'),
+        taskCard: document.getElementById('tryonTaskCard'),
+        taskMeta: document.getElementById('tryonTaskMeta'),
+        taskBadge: document.getElementById('tryonTaskBadge'),
+        progressBar: document.getElementById('tryonProgressBar'),
+        taskStageText: document.getElementById('tryonTaskStageText'),
+        progressText: document.getElementById('tryonProgressText'),
+        taskError: document.getElementById('tryonTaskError'),
+        previewWrap: document.getElementById('tryonPreviewWrap'),
+        previewImg: document.getElementById('tryonPreviewImg'),
+        wardrobeTitle: document.getElementById('tryonWardrobeTitle'),
+        quotaBadge: document.getElementById('tryonQuotaBadge'),
+        wardrobeList: document.getElementById('tryonWardrobeList')
       };
 
       function esc(val) {
@@ -1823,6 +2350,46 @@
           payload = null;
         }
         return { ok: res.ok, status: res.status, data: payload };
+      }
+
+      // Flat JSON helper with AbortController timeout (used by independent try-on module)
+      async function apiFlatTimeout(url, options, timeoutMs) {
+        const ms = Number.isFinite(Number(timeoutMs)) && Number(timeoutMs) > 0 ? Number(timeoutMs) : 4000;
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const opts = options ? Object.assign({}, options) : {};
+        let timerId = null;
+        if (ctrl) {
+          opts.signal = ctrl.signal;
+          timerId = window.setTimeout(() => {
+            try {
+              ctrl.abort();
+            } catch (_e) {
+              // ignore abort error
+            }
+          }, ms);
+        }
+        try {
+          const res = await fetch(url, opts);
+          let payload = null;
+          try {
+            payload = await res.json();
+          } catch (_err) {
+            payload = null;
+          }
+          return { ok: res.ok, status: res.status, aborted: false, data: payload, error: null };
+        } catch (err) {
+          return {
+            ok: false,
+            status: 0,
+            aborted: Boolean(err && err.name === 'AbortError'),
+            data: null,
+            error: err ? String(err.message || err) : 'network_error'
+          };
+        } finally {
+          if (timerId !== null) {
+            window.clearTimeout(timerId);
+          }
+        }
       }
 
       // Normalize Draft (config) vs Confirmed (detailView)
@@ -2982,9 +3549,838 @@
         }
       });
 
+      // =========================================================================
+      // Independent Merchant Try-On & Dynamic Wardrobe Panel (M3)
+      // =========================================================================
+
+      const TRYON_MAX_FILE_BYTES = 5 * 1024 * 1024;
+      const TRYON_ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+      const TRYON_ALLOWED_EXT_RE = /\.(jpe?g|png|webp)$/i;
+      const TRYON_HEX_RE = /^#[0-9A-Fa-f]{6}$/;
+
+      function formatTryonUsd(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return '0.00';
+        return n.toFixed(2);
+      }
+
+      function formatTryonFileSize(bytes) {
+        const n = Number(bytes || 0);
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function getTryonTaskStatusMeta(status) {
+        if (status === 'GENERATING_BASE') {
+          return { badgeClass: 'badge-info', label: 'Stage 1 生成素体单穿中', fillClass: '' };
+        }
+        if (status === 'BASE_READY') {
+          return { badgeClass: 'badge-info', label: 'Stage 1 已就绪 · Stage 2 组合补图中', fillClass: '' };
+        }
+        if (status === 'COMPLETED') {
+          return { badgeClass: 'badge-ok', label: 'COMPLETED 全部组合已完成', fillClass: 'is-ok' };
+        }
+        if (status === 'FAILED') {
+          return { badgeClass: 'badge-err', label: 'FAILED 生成失败', fillClass: 'is-err' };
+        }
+        if (status === 'CANCELLED') {
+          return { badgeClass: 'badge-warn', label: 'CANCELLED 已取消', fillClass: '' };
+        }
+        return { badgeClass: '', label: status || '排队中', fillClass: '' };
+      }
+
+      function showTryonFormError(msg) {
+        if (!tryonEl.formError) return;
+        if (!msg) {
+          tryonEl.formError.textContent = '';
+          tryonEl.formError.classList.add('hidden');
+          return;
+        }
+        tryonEl.formError.textContent = msg;
+        tryonEl.formError.classList.remove('hidden');
+      }
+
+      function revokeTryonLocalObjectUrl() {
+        if (tryonState.selectedFileObjectUrl) {
+          try {
+            URL.revokeObjectURL(tryonState.selectedFileObjectUrl);
+          } catch (_e) {
+            // ignore
+          }
+          tryonState.selectedFileObjectUrl = null;
+        }
+      }
+
+      function clearTryonSelectedFile() {
+        revokeTryonLocalObjectUrl();
+        tryonState.selectedFile = null;
+        if (tryonEl.fileInput) {
+          tryonEl.fileInput.value = '';
+        }
+        if (tryonEl.localThumbImg) {
+          tryonEl.localThumbImg.removeAttribute('src');
+        }
+        if (tryonEl.localFileText) {
+          tryonEl.localFileText.textContent = '';
+        }
+        if (tryonEl.fileInfo) {
+          tryonEl.fileInfo.classList.add('hidden');
+        }
+      }
+
+      function handleTryonFileSelection(file) {
+        showTryonFormError('');
+        revokeTryonLocalObjectUrl();
+        if (!file) {
+          clearTryonSelectedFile();
+          return;
+        }
+        tryonState.selectedFile = file;
+        if (tryonEl.localFileText) {
+          tryonEl.localFileText.textContent = `${file.name} (${formatTryonFileSize(file.size)})`;
+        }
+        if (tryonEl.localThumbImg) {
+          try {
+            const objUrl = URL.createObjectURL(file);
+            tryonState.selectedFileObjectUrl = objUrl;
+            tryonEl.localThumbImg.src = objUrl;
+          } catch (_e) {
+            tryonEl.localThumbImg.removeAttribute('src');
+          }
+        }
+        if (tryonEl.fileInfo) {
+          tryonEl.fileInfo.classList.remove('hidden');
+        }
+      }
+
+      function renderTryonHealth() {
+        const h = tryonState.health;
+        if (tryonEl.healthBadge) {
+          if (!h.checked) {
+            tryonEl.healthBadge.className = 'badge';
+            tryonEl.healthBadge.textContent = '引擎检测中...';
+          } else if (h.available) {
+            tryonEl.healthBadge.className = 'badge badge-ok';
+            const prov = h.provider ? ` (${h.provider})` : '';
+            tryonEl.healthBadge.textContent = `引擎在线${prov}`;
+          } else {
+            tryonEl.healthBadge.className = 'badge badge-warn';
+            tryonEl.healthBadge.textContent = '引擎离线';
+          }
+        }
+        if (tryonEl.offlineNotice) {
+          if (h.checked && !h.available) {
+            const detail = h.message ? `（${h.message}）` : '';
+            tryonEl.offlineNotice.textContent = `试衣生成引擎当前离线${detail}：上传新衣试穿暂不可用，内置男女模 16+16 换装与上方运营配置工作台均不受影响。`;
+            tryonEl.offlineNotice.classList.remove('hidden');
+          } else {
+            tryonEl.offlineNotice.classList.add('hidden');
+          }
+        }
+      }
+
+      function syncTryonGenderUI() {
+        const g = tryonState.gender === 'male' ? 'male' : 'female';
+        if (tryonEl.genderTabFemale) {
+          tryonEl.genderTabFemale.classList.toggle('is-active', g === 'female');
+        }
+        if (tryonEl.genderTabMale) {
+          tryonEl.genderTabMale.classList.toggle('is-active', g === 'male');
+        }
+        if (tryonEl.genderSelect && tryonEl.genderSelect.value !== g) {
+          tryonEl.genderSelect.value = g;
+        }
+        if (tryonEl.wardrobeTitle) {
+          tryonEl.wardrobeTitle.textContent = g === 'male' ? '男模自定义新品衣橱' : '女模自定义新品衣橱';
+        }
+      }
+
+      function renderTryonTaskCard() {
+        const card = tryonEl.taskCard;
+        const data = tryonState.activeTaskData;
+        if (!card) return;
+        if (!data) {
+          card.classList.add('hidden');
+          if (tryonEl.previewWrap && tryonEl.previewImg) {
+            tryonEl.previewWrap.classList.add('hidden');
+            tryonEl.previewImg.removeAttribute('src');
+            tryonEl.previewImg.removeAttribute('data-base-src');
+          }
+          return;
+        }
+        card.classList.remove('hidden');
+
+        const itemId = data.itemId || tryonState.activeTaskItemId || '—';
+        const taskId = data.taskId || tryonState.activeTaskId || '—';
+        const status = data.status || 'GENERATING_BASE';
+        const done = Math.max(0, Number(data.progressDone || 0));
+        const total = Math.max(0, Number(data.progressTotal || 0));
+        const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : (status === 'COMPLETED' ? 100 : 12);
+        const meta = getTryonTaskStatusMeta(status);
+
+        if (tryonEl.taskMeta) {
+          tryonEl.taskMeta.textContent = `${itemId} · ${taskId}`;
+        }
+        if (tryonEl.taskBadge) {
+          tryonEl.taskBadge.className = `badge ${meta.badgeClass}`.trim();
+          tryonEl.taskBadge.textContent = status;
+        }
+        if (tryonEl.progressBar) {
+          tryonEl.progressBar.style.width = `${pct}%`;
+          tryonEl.progressBar.className = `tryon-progress-fill ${meta.fillClass}`.trim();
+        }
+        if (tryonEl.taskStageText) {
+          tryonEl.taskStageText.textContent = meta.label;
+        }
+        if (tryonEl.progressText) {
+          tryonEl.progressText.textContent = `${done} / ${total}`;
+        }
+        if (tryonEl.taskError) {
+          if (data.error) {
+            tryonEl.taskError.textContent = `错误信息：${data.error}`;
+            tryonEl.taskError.classList.remove('hidden');
+          } else {
+            tryonEl.taskError.textContent = '';
+            tryonEl.taskError.classList.add('hidden');
+          }
+        }
+        if (tryonEl.previewWrap && tryonEl.previewImg) {
+          const canShowPreview = Boolean(
+            data.previewUrl &&
+            (status === 'BASE_READY' || status === 'COMPLETED')
+          );
+          if (canShowPreview) {
+            const sep = data.previewUrl.includes('?') ? '&' : '?';
+            const bustedUrl = `${data.previewUrl}${sep}v=${encodeURIComponent(taskId + '_' + status + '_' + done)}`;
+            if (tryonEl.previewImg.getAttribute('data-base-src') !== bustedUrl) {
+              tryonEl.previewImg.setAttribute('data-base-src', bustedUrl);
+              tryonEl.previewImg.src = bustedUrl;
+            }
+            tryonEl.previewWrap.classList.remove('hidden');
+          } else {
+            tryonEl.previewWrap.classList.add('hidden');
+            tryonEl.previewImg.removeAttribute('src');
+            tryonEl.previewImg.removeAttribute('data-base-src');
+          }
+        }
+      }
+
+      function renderTryonWardrobe() {
+        const w = tryonState.wardrobe;
+        const maxN = Number.isFinite(Number(w.maxCustomItems)) ? Number(w.maxCustomItems) : 5;
+        const cntN = Number.isFinite(Number(w.customCount)) ? Number(w.customCount) : 0;
+
+        if (tryonEl.quotaBadge) {
+          tryonEl.quotaBadge.textContent = `${cntN} / ${maxN} 件`;
+          tryonEl.quotaBadge.className = 'badge num' + (cntN >= maxN ? ' badge-warn' : ' badge-info');
+        }
+        if (!tryonEl.wardrobeList) return;
+
+        const items = Array.isArray(w.customItems) ? w.customItems : [];
+        if (items.length === 0) {
+          const gLabel = tryonState.gender === 'male' ? '男模' : '女模';
+          let emptyMsg;
+          if (w.loadError) {
+            emptyMsg = `${esc(gLabel)}自定义新品衣橱加载失败（${esc(w.loadError)}），请点击右上角“刷新引擎状态”重试。`;
+          } else if (!w.loaded) {
+            emptyMsg = `正在加载${esc(gLabel)}自定义新品衣橱...`;
+          } else {
+            emptyMsg = `${esc(gLabel)}当前暂无自定义新品。上传平铺图后将在此实时显示阶段进度、价格与删除管理。`;
+          }
+          tryonEl.wardrobeList.innerHTML = `<div class="tryon-empty">${emptyMsg}</div>`;
+          return;
+        }
+
+        tryonEl.wardrobeList.innerHTML = items.map((item) => {
+          const itemId = String(item.itemId || '');
+          const name = String(item.name || item.nameZh || itemId);
+          const slotLabel = item.slot === 'bottom' ? '下装' : '上衣';
+          const colorHex = TRYON_HEX_RE.test(String(item.colorHex || '')) ? String(item.colorHex).toUpperCase() : '#3A4659';
+          const status = String(item.status || 'COMPLETED');
+          const stMeta = getTryonTaskStatusMeta(status);
+          const done = Number(item.progressDone || 0);
+          const total = Number(item.progressTotal || 0);
+          const isDeleting = tryonState.deletingIds.has(itemId);
+          const hasInspect = Boolean(item.taskId || item.previewUrl);
+          const rawThumb = typeof item.thumbUrl === 'string' ? item.thumbUrl.trim() : '';
+          const safeThumb = /^(\/runtime-assets\/|assets\/)/.test(rawThumb) ? rawThumb : '';
+          const thumbSrc = safeThumb ? esc(safeThumb) : '';
+          const failedReasonHtml = (status === 'FAILED' && item.error)
+            ? `<div class="tryon-form-error" style="margin-top:6px;padding:4px 8px;">失败原因：${esc(item.error)}</div>`
+            : '';
+
+          return `
+            <div class="tryon-item-row" data-item-id="${esc(itemId)}">
+              ${thumbSrc
+                ? `<img class="tryon-item-thumb" src="${thumbSrc}" alt="${esc(name)}" onerror="this.style.visibility='hidden'" />`
+                : `<div class="tryon-item-thumb"></div>`}
+              <div class="tryon-item-main">
+                <div class="tryon-item-title">
+                  <span>${esc(name)}</span>
+                  <span class="badge ${esc(stMeta.badgeClass)}">${esc(status)}</span>
+                </div>
+                <div class="tryon-item-meta">
+                  <span class="mono">${esc(itemId)}</span>
+                  <span>${esc(slotLabel)}</span>
+                  <span><span class="tryon-swatch" style="background:${esc(colorHex)};"></span> ${esc(colorHex)}</span>
+                  <span class="tryon-price-now num">$${esc(formatTryonUsd(item.priceUsd))}</span>
+                  <span class="tryon-price-orig num">$${esc(formatTryonUsd(item.origPriceUsd))}</span>
+                  <span class="mono num">${esc(done)}/${esc(total)}</span>
+                </div>
+                ${failedReasonHtml}
+              </div>
+              <div class="tryon-item-actions">
+                ${hasInspect
+                  ? `<button type="button" class="btn btn-sm btn-subtle" data-tryon-inspect="${esc(itemId)}">查看预览</button>`
+                  : ''}
+                <button type="button" class="btn btn-sm btn-danger" data-tryon-delete="${esc(itemId)}" data-testid="btn-delete-item-${esc(itemId)}" ${isDeleting ? 'disabled' : ''}>
+                  ${isDeleting ? '删除中...' : '删除'}
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function fetchTryonHealth(showFeedback) {
+        const res = await apiFlatTimeout('/api/tryon/health', { method: 'GET' }, 4000);
+        if (res.ok && res.data && typeof res.data === 'object') {
+          tryonState.health = {
+            checked: true,
+            available: Boolean(res.data.available),
+            provider: res.data.provider || 'unknown',
+            message: res.data.message || '',
+            readyGenders: Array.isArray(res.data.readyGenders) ? res.data.readyGenders : []
+          };
+        } else {
+          tryonState.health = {
+            checked: true,
+            available: false,
+            provider: 'unknown',
+            message: res.aborted ? '健康检查超时' : (res.status === 0 ? '网络连接失败，后端试衣服务暂不可达' : '后端试衣服务暂不可达'),
+            readyGenders: []
+          };
+        }
+        renderTryonHealth();
+        if (showFeedback) {
+          showToast(
+            tryonState.health.available ? '试衣引擎在线，可以上传新品' : '试衣引擎当前离线',
+            tryonState.health.available ? 'ok' : 'warn'
+          );
+        }
+      }
+
+      async function fetchTryonWardrobe(gender) {
+        const g = gender === 'male' ? 'male' : 'female';
+        const seq = ++tryonState.wardrobeFetchSeq;
+        const res = await apiFlatTimeout(`/api/tryon/wardrobe?gender=${encodeURIComponent(g)}`, { method: 'GET' }, 5000);
+        if (seq !== tryonState.wardrobeFetchSeq || g !== tryonState.gender) {
+          return;
+        }
+        if (res.ok && res.data && typeof res.data === 'object') {
+          tryonState.wardrobe = {
+            gender: g,
+            loaded: true,
+            loadError: null,
+            maxCustomItems: Number.isFinite(Number(res.data.maxCustomItems)) ? Number(res.data.maxCustomItems) : 5,
+            customCount: Number.isFinite(Number(res.data.customCount)) ? Number(res.data.customCount) : 0,
+            customItems: Array.isArray(res.data.customItems) ? res.data.customItems : []
+          };
+          renderTryonWardrobe();
+        } else {
+          const loadErrMsg = res.aborted
+            ? '请求超时'
+            : (res.status === 0
+              ? '网络连接失败'
+              : ((res.data && res.data.message) ? res.data.message : `HTTP ${res.status}`));
+          if (tryonState.wardrobe.gender !== g || !tryonState.wardrobe.loaded) {
+            tryonState.wardrobe = {
+              gender: g,
+              loaded: false,
+              loadError: loadErrMsg,
+              maxCustomItems: 5,
+              customCount: 0,
+              customItems: []
+            };
+          } else {
+            tryonState.wardrobe.loadError = loadErrMsg;
+          }
+          renderTryonWardrobe();
+        }
+      }
+
+      function stopTryonPolling() {
+        tryonState.pollSeq += 1;
+        if (tryonState.pollTimerId !== null) {
+          window.clearTimeout(tryonState.pollTimerId);
+          tryonState.pollTimerId = null;
+        }
+      }
+
+      async function pollTryonTaskTick(taskId, expectedSeq) {
+        if (expectedSeq !== tryonState.pollSeq || tryonState.activeTaskId !== taskId) {
+          return;
+        }
+        const res = await apiFlatTimeout(`/api/tryon/tasks/${encodeURIComponent(taskId)}`, { method: 'GET' }, 5000);
+        if (expectedSeq !== tryonState.pollSeq || tryonState.activeTaskId !== taskId) {
+          return;
+        }
+
+        if (res.status === 404) {
+          stopTryonPolling();
+          tryonState.activeTaskId = null;
+          tryonState.activeTaskItemId = null;
+          tryonState.activeTaskData = null;
+          tryonState.lastObservedStatus = null;
+          renderTryonTaskCard();
+          showToast('试衣任务已不存在，已同步最新衣橱', 'warn');
+          fetchTryonWardrobe(tryonState.gender);
+          return;
+        }
+
+        if (res.ok && res.data && typeof res.data === 'object') {
+          const prevStatus = tryonState.lastObservedStatus;
+          const nextStatus = res.data.status;
+          tryonState.activeTaskData = res.data;
+          tryonState.lastObservedStatus = nextStatus;
+          renderTryonTaskCard();
+
+          if (nextStatus === 'BASE_READY' && prevStatus !== 'BASE_READY') {
+            fetchTryonWardrobe(tryonState.gender);
+          }
+
+          if (nextStatus === 'COMPLETED' || nextStatus === 'FAILED' || nextStatus === 'CANCELLED') {
+            stopTryonPolling();
+            fetchTryonWardrobe(tryonState.gender);
+            if (nextStatus === 'COMPLETED') {
+              showToast(`新品 ${res.data.itemId || ''} 全套试穿图生成完成`, 'ok');
+            } else if (nextStatus === 'FAILED') {
+              showToast(`新品 ${res.data.itemId || ''} 生成失败：${res.data.error || '请重试'}`, 'err');
+            } else if (nextStatus === 'CANCELLED') {
+              showToast(`新品 ${res.data.itemId || ''} 任务已取消`, 'warn');
+            }
+            return;
+          }
+        }
+
+        tryonState.pollTimerId = window.setTimeout(() => {
+          pollTryonTaskTick(taskId, expectedSeq);
+        }, 1200);
+      }
+
+      function startTryonPolling(taskId, itemId, initialData) {
+        stopTryonPolling();
+        const mySeq = tryonState.pollSeq;
+        tryonState.activeTaskId = taskId;
+        tryonState.activeTaskItemId = itemId;
+        tryonState.lastObservedStatus = initialData && initialData.status ? initialData.status : 'GENERATING_BASE';
+        tryonState.activeTaskData = initialData || {
+          taskId,
+          itemId,
+          status: 'GENERATING_BASE',
+          progressDone: 0,
+          progressTotal: 0,
+          previewUrl: null,
+          error: null
+        };
+        renderTryonTaskCard();
+        tryonState.pollTimerId = window.setTimeout(() => {
+          pollTryonTaskTick(taskId, mySeq);
+        }, 800);
+      }
+
+      function validateTryonForm() {
+        const file = tryonState.selectedFile || (tryonEl.fileInput && tryonEl.fileInput.files ? tryonEl.fileInput.files[0] : null);
+        if (!file) {
+          return { ok: false, message: '请选择要上传的新品平铺图（JPG / PNG / WebP，不超过 5MB）。' };
+        }
+        const mime = String(file.type || '').toLowerCase();
+        const fileName = String(file.name || '');
+        if (!TRYON_ALLOWED_MIMES.has(mime) && !TRYON_ALLOWED_EXT_RE.test(fileName)) {
+          return { ok: false, message: '仅支持 JPG、PNG、WebP 格式图片。' };
+        }
+        if (!(file.size > 0 && file.size <= TRYON_MAX_FILE_BYTES)) {
+          return { ok: false, message: '图片大小须大于 0 且不超过 5MB。' };
+        }
+
+        const name = (tryonEl.nameInput ? tryonEl.nameInput.value : '').trim();
+        if (name.length < 1 || name.length > 60) {
+          return { ok: false, message: '商品名称不能为空且长度需在 1-60 个字符之间。' };
+        }
+        if (/[\x00-\x1F\x7F]/.test(name)) {
+          return { ok: false, message: '商品名称不能包含控制字符。' };
+        }
+
+        const gender = tryonEl.genderSelect ? tryonEl.genderSelect.value : 'female';
+        const slot = tryonEl.slotSelect ? tryonEl.slotSelect.value : 'top';
+        if (gender !== 'female' && gender !== 'male') {
+          return { ok: false, message: '适用模特仅支持女模（female）或男模（male）。' };
+        }
+        if (slot !== 'top' && slot !== 'bottom') {
+          return { ok: false, message: '服装部位仅支持上衣（top）或下装（bottom）。' };
+        }
+
+        const rawColor = (tryonEl.colorHexInput ? tryonEl.colorHexInput.value : '').trim();
+        const colorHex = (rawColor || '#3A4659').toUpperCase();
+        if (!TRYON_HEX_RE.test(colorHex)) {
+          return { ok: false, message: '主色值需为 6 位十六进制颜色，例如 #3A4659。' };
+        }
+        if (tryonEl.colorHexInput && tryonEl.colorHexInput.value !== colorHex) {
+          tryonEl.colorHexInput.value = colorHex;
+        }
+        if (tryonEl.colorPicker && tryonEl.colorPicker.value.toUpperCase() !== colorHex) {
+          tryonEl.colorPicker.value = colorHex;
+        }
+
+        if (tryonEl.origPriceInput && tryonEl.origPriceInput.validity && tryonEl.origPriceInput.validity.badInput) {
+          return { ok: false, message: '吊牌原价格式不合法，请输入有效数字。' };
+        }
+        if (tryonEl.priceInput && tryonEl.priceInput.validity && tryonEl.priceInput.validity.badInput) {
+          return { ok: false, message: '大促现价格式不合法，请输入有效数字。' };
+        }
+
+        const rawOrig = (tryonEl.origPriceInput ? tryonEl.origPriceInput.value : '').trim();
+        const rawPrice = (tryonEl.priceInput ? tryonEl.priceInput.value : '').trim();
+        const hasOrig = rawOrig.length > 0;
+        const hasPrice = rawPrice.length > 0;
+
+        let origRounded = 39.99;
+        if (hasOrig) {
+          const parsedOrig = Number(rawOrig);
+          if (!Number.isFinite(parsedOrig) || parsedOrig <= 0) {
+            return { ok: false, message: '吊牌原价必须是大于 0 的有效数字。' };
+          }
+          origRounded = Math.round(parsedOrig * 100) / 100;
+          if (origRounded <= 0) {
+            return { ok: false, message: '吊牌原价保留两位小数后必须大于 0。' };
+          }
+          if (origRounded > 999999.99) {
+            return { ok: false, message: '吊牌原价不能超过 999999.99。' };
+          }
+        }
+
+        let priceRounded = Math.min(27.99, origRounded);
+        if (hasPrice) {
+          const parsedPrice = Number(rawPrice);
+          if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+            return { ok: false, message: '大促现价必须是大于 0 的有效数字。' };
+          }
+          priceRounded = Math.round(parsedPrice * 100) / 100;
+          if (priceRounded <= 0) {
+            return { ok: false, message: '大促现价保留两位小数后必须大于 0。' };
+          }
+          if (priceRounded > 999999.99) {
+            return { ok: false, message: '大促现价不能超过 999999.99。' };
+          }
+        }
+
+        if (origRounded < priceRounded) {
+          return {
+            ok: false,
+            message: `价格区间不合法：须满足 原价 ($${origRounded.toFixed(2)}) ≥ 现价 ($${priceRounded.toFixed(2)}) > 0。`
+          };
+        }
+
+        if (
+          tryonState.wardrobe.loaded &&
+          tryonState.wardrobe.gender === gender &&
+          Number(tryonState.wardrobe.customCount || 0) >= Number(tryonState.wardrobe.maxCustomItems || 5)
+        ) {
+          return { ok: false, message: '该性别自定义新品已达上限（最多 5 件），请先删除后再上传。' };
+        }
+
+        return {
+          ok: true,
+          payload: {
+            file,
+            name,
+            gender,
+            slot,
+            colorHex,
+            hasOrig,
+            hasPrice,
+            origStr: hasOrig ? origRounded.toFixed(2) : '',
+            priceStr: hasPrice ? priceRounded.toFixed(2) : ''
+          }
+        };
+      }
+
+      function setTryonSubmitting(isSubmitting) {
+        tryonState.submitting = Boolean(isSubmitting);
+        if (tryonEl.btnUpload) {
+          tryonEl.btnUpload.disabled = tryonState.submitting;
+          tryonEl.btnUpload.textContent = tryonState.submitting ? '上传并排队中...' : '上传并排队生成';
+        }
+      }
+
+      async function submitTryonUpload(e) {
+        e.preventDefault();
+        if (tryonState.submitting) return;
+        showTryonFormError('');
+
+        const validation = validateTryonForm();
+        if (!validation.ok) {
+          showTryonFormError(validation.message);
+          return;
+        }
+
+        const p = validation.payload;
+        const formData = new FormData();
+        formData.append('file', p.file);
+        formData.append('name', p.name);
+        formData.append('gender', p.gender);
+        formData.append('slot', p.slot);
+        formData.append('colorHex', p.colorHex);
+        if (p.hasOrig) {
+          formData.append('origPriceUsd', p.origStr);
+        }
+        if (p.hasPrice) {
+          formData.append('priceUsd', p.priceStr);
+        }
+
+        setTryonSubmitting(true);
+        try {
+          const res = await apiFlatTimeout('/api/tryon/items', {
+            method: 'POST',
+            body: formData
+          }, 15000);
+
+          if (!res.ok || !res.data || !res.data.taskId) {
+            const errMsg = (res.data && res.data.message)
+              ? res.data.message
+              : (res.aborted
+                ? '上传请求超时，请检查后端服务状态'
+                : (res.status === 0 ? '网络连接失败，请检查后端服务状态' : `上传失败 (HTTP ${res.status})`));
+            showTryonFormError(errMsg);
+            showToast(errMsg, 'err');
+            if (res.status === 503) {
+              fetchTryonHealth(false);
+            } else if (res.status === 409) {
+              fetchTryonWardrobe(tryonState.gender);
+            }
+            return;
+          }
+
+          if (tryonState.gender !== p.gender) {
+            tryonState.gender = p.gender;
+            tryonState.wardrobe = {
+              gender: p.gender,
+              loaded: false,
+              loadError: null,
+              maxCustomItems: 5,
+              customCount: 0,
+              customItems: []
+            };
+            syncTryonGenderUI();
+            renderTryonWardrobe();
+          }
+
+          clearTryonSelectedFile();
+          if (tryonEl.nameInput) tryonEl.nameInput.value = '';
+          if (tryonEl.origPriceInput) tryonEl.origPriceInput.value = '';
+          if (tryonEl.priceInput) tryonEl.priceInput.value = '';
+
+          showToast(`新品 ${res.data.itemId} 已入队生成`, 'ok');
+          startTryonPolling(res.data.taskId, res.data.itemId, {
+            taskId: res.data.taskId,
+            itemId: res.data.itemId,
+            gender: res.data.gender || p.gender,
+            slot: res.data.slot || p.slot,
+            status: res.data.status || 'GENERATING_BASE',
+            progressDone: 0,
+            progressTotal: 0,
+            previewUrl: null,
+            error: null
+          });
+          fetchTryonWardrobe(tryonState.gender);
+        } finally {
+          setTryonSubmitting(false);
+        }
+      }
+
+      async function deleteTryonItem(itemId) {
+        if (!itemId || tryonState.deletingIds.has(itemId)) return;
+        tryonState.deletingIds.add(itemId);
+        renderTryonWardrobe();
+
+        try {
+          const res = await apiFlatTimeout(`/api/tryon/items/${encodeURIComponent(itemId)}`, {
+            method: 'DELETE'
+          }, 8000);
+
+          if (res.status === 404) {
+            if (itemId === tryonState.activeTaskItemId) {
+              stopTryonPolling();
+              tryonState.activeTaskId = null;
+              tryonState.activeTaskItemId = null;
+              tryonState.activeTaskData = null;
+              tryonState.lastObservedStatus = null;
+              renderTryonTaskCard();
+            }
+            showToast('该新品已不存在，已同步最新衣橱', 'warn');
+            await fetchTryonWardrobe(tryonState.gender);
+            return;
+          }
+
+          if (!res.ok || !res.data) {
+            const errMsg = (res.data && res.data.message)
+              ? res.data.message
+              : (res.aborted
+                ? '删除请求超时'
+                : (res.status === 0 ? '网络连接失败，删除请求未送达' : `删除失败 (HTTP ${res.status})`));
+            showToast(errMsg, 'err');
+            return;
+          }
+
+          if (
+            itemId === tryonState.activeTaskItemId ||
+            (res.data.cancelledTaskId && res.data.cancelledTaskId === tryonState.activeTaskId)
+          ) {
+            stopTryonPolling();
+            tryonState.activeTaskId = null;
+            tryonState.activeTaskItemId = null;
+            tryonState.activeTaskData = null;
+            tryonState.lastObservedStatus = null;
+            renderTryonTaskCard();
+          }
+
+          showToast(`已删除新品 ${itemId}（清理文件 ${res.data.removedFiles || 0} 个）`, 'ok');
+          await fetchTryonWardrobe(tryonState.gender);
+        } finally {
+          tryonState.deletingIds.delete(itemId);
+          renderTryonWardrobe();
+        }
+      }
+
+      function switchTryonGender(nextGender) {
+        const g = nextGender === 'male' ? 'male' : 'female';
+        if (g === tryonState.gender) {
+          syncTryonGenderUI();
+          return;
+        }
+        tryonState.gender = g;
+        tryonState.wardrobe = {
+          gender: g,
+          loaded: false,
+          loadError: null,
+          maxCustomItems: 5,
+          customCount: 0,
+          customItems: []
+        };
+        syncTryonGenderUI();
+        renderTryonWardrobe();
+        fetchTryonWardrobe(g);
+      }
+
+      function initTryonPanel() {
+        syncTryonGenderUI();
+        renderTryonHealth();
+        renderTryonWardrobe();
+        renderTryonTaskCard();
+
+        if (tryonEl.fileInput) {
+          tryonEl.fileInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+            handleTryonFileSelection(file);
+          });
+        }
+        if (tryonEl.btnClearFile) {
+          tryonEl.btnClearFile.addEventListener('click', clearTryonSelectedFile);
+        }
+        if (tryonEl.colorPicker && tryonEl.colorHexInput) {
+          tryonEl.colorPicker.addEventListener('input', (e) => {
+            tryonEl.colorHexInput.value = String(e.target.value || '#3A4659').toUpperCase();
+          });
+          tryonEl.colorHexInput.addEventListener('input', (e) => {
+            const v = String(e.target.value || '').trim();
+            if (TRYON_HEX_RE.test(v)) {
+              tryonEl.colorPicker.value = v;
+            }
+          });
+          tryonEl.colorHexInput.addEventListener('blur', () => {
+            const raw = String(tryonEl.colorHexInput.value || '').trim().toUpperCase();
+            if (!raw) {
+              tryonEl.colorHexInput.value = '#3A4659';
+              tryonEl.colorPicker.value = '#3A4659';
+            } else if (TRYON_HEX_RE.test(raw)) {
+              tryonEl.colorHexInput.value = raw;
+              tryonEl.colorPicker.value = raw;
+            }
+          });
+        }
+        if (tryonEl.genderTabFemale) {
+          tryonEl.genderTabFemale.addEventListener('click', () => switchTryonGender('female'));
+        }
+        if (tryonEl.genderTabMale) {
+          tryonEl.genderTabMale.addEventListener('click', () => switchTryonGender('male'));
+        }
+        if (tryonEl.genderSelect) {
+          tryonEl.genderSelect.addEventListener('change', (e) => {
+            switchTryonGender(e.target.value);
+          });
+        }
+        if (tryonEl.btnRefreshHealth) {
+          tryonEl.btnRefreshHealth.addEventListener('click', () => {
+            fetchTryonHealth(true);
+            fetchTryonWardrobe(tryonState.gender);
+          });
+        }
+        if (tryonEl.btnReset) {
+          tryonEl.btnReset.addEventListener('click', () => {
+            clearTryonSelectedFile();
+            showTryonFormError('');
+            if (tryonEl.nameInput) tryonEl.nameInput.value = '';
+            if (tryonEl.slotSelect) tryonEl.slotSelect.value = 'top';
+            if (tryonEl.colorPicker) tryonEl.colorPicker.value = '#3A4659';
+            if (tryonEl.colorHexInput) tryonEl.colorHexInput.value = '#3A4659';
+            if (tryonEl.origPriceInput) tryonEl.origPriceInput.value = '';
+            if (tryonEl.priceInput) tryonEl.priceInput.value = '';
+          });
+        }
+        if (tryonEl.uploadForm) {
+          tryonEl.uploadForm.addEventListener('submit', submitTryonUpload);
+        }
+        if (tryonEl.wardrobeList) {
+          tryonEl.wardrobeList.addEventListener('click', (e) => {
+            const delBtn = e.target.closest('button[data-tryon-delete]');
+            if (delBtn && !delBtn.disabled) {
+              const delId = delBtn.getAttribute('data-tryon-delete');
+              if (delId) deleteTryonItem(delId);
+              return;
+            }
+            const inspectBtn = e.target.closest('button[data-tryon-inspect]');
+            if (inspectBtn) {
+              const inspectId = inspectBtn.getAttribute('data-tryon-inspect');
+              const hit = (tryonState.wardrobe.customItems || []).find((x) => x.itemId === inspectId);
+              if (!hit) return;
+              if (hit.taskId && (hit.status === 'GENERATING_BASE' || hit.status === 'BASE_READY')) {
+                startTryonPolling(hit.taskId, hit.itemId, hit);
+              } else {
+                stopTryonPolling();
+                tryonState.activeTaskId = hit.taskId || hit.itemId;
+                tryonState.activeTaskItemId = hit.itemId;
+                tryonState.activeTaskData = hit;
+                tryonState.lastObservedStatus = hit.status || 'COMPLETED';
+                renderTryonTaskCard();
+              }
+            }
+          });
+        }
+
+        window.addEventListener('beforeunload', () => {
+          stopTryonPolling();
+          revokeTryonLocalObjectUrl();
+        });
+
+        fetchTryonHealth(false);
+        fetchTryonWardrobe(tryonState.gender);
+      }
+
       document.addEventListener('DOMContentLoaded', () => {
         el.inputApiKey.value = '';
         refreshAll();
+        initTryonPanel();
       });
     })();
   </script>
