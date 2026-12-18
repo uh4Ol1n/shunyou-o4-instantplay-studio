@@ -12,9 +12,10 @@ from fastapi.responses import JSONResponse, Response
 from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
+from app.autocrop import autocrop_garment
 from app.config import VALID_GENDERS, VALID_SLOTS, WorkerSettings, load_settings
 from app.providers import TryonProviderError, TryonRequest, build_provider
-from app.providers.mock_provider import zero_transparent_rgb
+from app.providers.base import zero_transparent_rgb
 
 SOLID_BG_COLOR = (236, 238, 242)
 
@@ -139,6 +140,49 @@ def create_app(custom_settings: Optional[WorkerSettings] = None) -> FastAPI:
             return _error_response(exc.status_code, exc.code, exc.message)
         except Exception as exc:
             return _error_response(500, "INTERNAL_ERROR", f"试衣服务内部异常: {exc}")
+
+    @application.post("/v1/garment/autocrop")
+    async def garment_autocrop(
+        file: UploadFile = File(...),
+        padding_ratio: float = Form(0.06),
+        target_size: int = Form(512),
+    ) -> Response:
+        if not (0.0 <= padding_ratio <= 0.35):
+            return _error_response(
+                400,
+                "INVALID_PADDING",
+                "padding_ratio 必须在 0.0 到 0.35 之间",
+            )
+        if not (64 <= target_size <= 2048):
+            return _error_response(
+                400,
+                "INVALID_TARGET_SIZE",
+                "target_size 必须在 64 到 2048 之间",
+            )
+
+        try:
+            garment_img = await _read_and_decode_image(
+                file, "file", settings.max_upload_bytes
+            )
+            started = time.perf_counter()
+            cropped_img, orig_bbox = await run_in_threadpool(
+                autocrop_garment, garment_img, padding_ratio, target_size
+            )
+            webp_bytes = await run_in_threadpool(_encode_webp, cropped_img, True)
+            elapsed_ms = int(round((time.perf_counter() - started) * 1000))
+            return Response(
+                content=webp_bytes,
+                media_type="image/webp",
+                headers={
+                    "X-Crop-Original-Box": ",".join(str(v) for v in orig_bbox),
+                    "X-Crop-Output-Size": f"{target_size}x{target_size}",
+                    "X-Crop-Elapsed-Ms": str(elapsed_ms),
+                },
+            )
+        except TryonProviderError as exc:
+            return _error_response(exc.status_code, exc.code, exc.message)
+        except Exception as exc:
+            return _error_response(500, "INTERNAL_ERROR", f"商品图裁剪失败: {exc}")
 
     return application
 
