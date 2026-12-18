@@ -25,6 +25,13 @@ class WorkerSettings:
     host: str
     port: int
     cloud_api_key: str
+    catvton_root: Path = Path(r"E:\tryon_local\CatVTON")
+    catvton_manifest: Path = Path(r"E:\tryon_local\models_manifest.json")
+    catvton_masks_dir: Path = Path(r"E:\tryon_local\masks")
+    catvton_steps: int = 30
+    catvton_guidance: float = 2.5
+    catvton_seed: int = 42
+    hf_home: str = r"E:\tryon_local\cache\hf"
 
     @property
     def max_upload_bytes(self) -> int:
@@ -41,6 +48,15 @@ def load_settings() -> WorkerSettings:
     host = os.getenv("TRYON_HOST", "127.0.0.1").strip() or "127.0.0.1"
     port = int(os.getenv("TRYON_PORT", "8091"))
     cloud_api_key = os.getenv("TRYON_CLOUD_API_KEY", "").strip()
+    catvton_root = Path(os.getenv("TRYON_CATVTON_ROOT", r"E:\tryon_local\CatVTON").strip())
+    catvton_manifest = Path(
+        os.getenv("TRYON_CATVTON_MANIFEST", r"E:\tryon_local\models_manifest.json").strip()
+    )
+    catvton_masks_dir = Path(os.getenv("TRYON_CATVTON_MASKS_DIR", r"E:\tryon_local\masks").strip())
+    catvton_steps = max(10, int(os.getenv("TRYON_CATVTON_STEPS", "30")))
+    catvton_guidance = max(1.0, float(os.getenv("TRYON_CATVTON_GUIDANCE", "2.5")))
+    catvton_seed = int(os.getenv("TRYON_CATVTON_SEED", "42"))
+    hf_home = os.getenv("HF_HOME", r"E:\tryon_local\cache\hf").strip() or r"E:\tryon_local\cache\hf"
     return WorkerSettings(
         provider=provider,
         mock_delay_ms=mock_delay_ms,
@@ -49,4 +65,11 @@ def load_settings() -> WorkerSettings:
         host=host,
         port=port,
         cloud_api_key=cloud_api_key,
+        catvton_root=catvton_root,
+        catvton_manifest=catvton_manifest,
+        catvton_masks_dir=catvton_masks_dir,
+        catvton_steps=catvton_steps,
+        catvton_guidance=catvton_guidance,
+        catvton_seed=catvton_seed,
+        hf_home=hf_home,
     )
