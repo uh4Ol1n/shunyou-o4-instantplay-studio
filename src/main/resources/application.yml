@@ -7,10 +7,15 @@ server:
     accept-count: 1000
     max-connections: 8192
     max-keep-alive-requests: -1
+    max-swallow-size: 16MB
 
 spring:
   application:
     name: ootd-game
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 6MB
 
 o4:
   reset-token: ${O4_RESET_TOKEN:}
@@ -20,3 +25,13 @@ o4:
     model: ${AI_MODEL:deepseek-chat}
     timeout-ms: 15000
   logs-dir: ${O4_LOGS_DIR:logs}
+
+tryon:
+  worker:
+    base-url: ${TRYON_WORKER_URL:http://127.0.0.1:8091}
+    health-timeout-ms: 3000
+    generate-timeout-ms: 120000
+  storage:
+    root: ${TRYON_STORAGE_ROOT:runtime-data/tryon}
+  wardrobe:
+    max-custom-items-per-gender: 5
