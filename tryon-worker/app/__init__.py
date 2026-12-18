@@ -1,1 +1,0 @@
-"""tryon-worker package."""
