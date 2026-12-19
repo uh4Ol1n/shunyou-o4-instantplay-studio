@@ -16,6 +16,7 @@ __pycache__/
 /checker_report*.json
 chk/
 proof_archive/
+local_archive/
 UnityMoveDemo/
 .agents/
 
