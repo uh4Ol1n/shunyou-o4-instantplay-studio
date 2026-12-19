@@ -53,15 +53,55 @@
   var TRYON_ASSET_BASE = "assets/tryon/";
   var TRYON_TOP_IDS = ["C004", "C008", "C003"];
   var TRYON_BOTTOM_IDS = ["C002", "C006", "C062"];
-  var TRYON_TOP_SET = { C004: true, C008: true, C003: true };
-  var TRYON_BOTTOM_SET = { C002: true, C006: true, C062: true };
-  var preloadedTryonUrls = false;
 
   var MALE_TRYON_ASSET_BASE = "assets/tryon-male/";
   var MALE_TRYON_TOP_IDS = ["C013", "C014", "C018"];
   var MALE_TRYON_BOTTOM_IDS = ["M002", "C012", "C016"];
-  var MALE_TRYON_TOP_SET = { C013: true, C014: true, C018: true };
-  var MALE_TRYON_BOTTOM_SET = { M002: true, C012: true, C016: true };
+
+  var HIDDEN_UNLOCK_STORAGE_KEY = "ootd_hidden_unlocked";
+  var HIDDEN_TRANSFORM_DURATION_MS = 1200;
+
+  function createDefaultGenderWardrobe(gender) {
+    var isMale = gender === "male";
+    var baseUrl = isMale ? MALE_TRYON_ASSET_BASE : TRYON_ASSET_BASE;
+    var topIds = isMale ? MALE_TRYON_TOP_IDS : TRYON_TOP_IDS;
+    var bottomIds = isMale ? MALE_TRYON_BOTTOM_IDS : TRYON_BOTTOM_IDS;
+    var topSet = {};
+    var bottomSet = {};
+    var matrixMap = {};
+    var i;
+    var j;
+
+    for (i = 0; i < topIds.length; i += 1) {
+      topSet[topIds[i]] = true;
+    }
+    for (j = 0; j < bottomIds.length; j += 1) {
+      bottomSet[bottomIds[j]] = true;
+    }
+
+    var allTops = ["NONE"].concat(topIds);
+    var allBottoms = ["NONE"].concat(bottomIds);
+    for (i = 0; i < allTops.length; i += 1) {
+      for (j = 0; j < allBottoms.length; j += 1) {
+        var key = allTops[i] + "_" + allBottoms[j];
+        matrixMap[key] = baseUrl + key + ".webp";
+      }
+    }
+
+    return {
+      topSet: topSet,
+      bottomSet: bottomSet,
+      matrixMap: matrixMap,
+      hiddenSets: []
+    };
+  }
+
+  var wardrobeStore = {
+    female: createDefaultGenderWardrobe("female"),
+    male: createDefaultGenderWardrobe("male")
+  };
+  var preloadedUrlSet = {};
+  var preloadedTryonUrls = false;
   var preloadedMaleTryonUrls = false;
 
   var state = {
@@ -72,8 +112,22 @@
     photoLayers: [],
     activePhotoIdx: 0,
     currentPhotoSrc: "",
+    targetPhotoSrc: "",
     photoSeq: 0,
     hitZones: { top: null, bottom: null },
+    pendingPillEl: null,
+    lastEquippedSlot: "",
+    pendingTryonState: {
+      pending: false,
+      reason: "",
+      gender: "female",
+      topId: null,
+      bottomId: null
+    },
+    pendingListeners: [],
+    hiddenListeners: [],
+    lastHiddenSetId: null,
+    hiddenTransformTimer: null,
     layers: {},
     presetAngle: 0,
     gender: "female",
@@ -1262,6 +1316,27 @@
     syncFemaleTryonPhoto(false);
   }
 
+  function resolveTryonAssetUrl(rawUrl) {
+    if (typeof rawUrl !== "string") return "";
+    var trimmed = rawUrl.trim();
+    if (!trimmed) return "";
+    var ds = globalScope && globalScope.OOTDApp && globalScope.OOTDApp.DataService;
+    if (ds && typeof ds.resolveAssetUrl === "function") {
+      return ds.resolveAssetUrl(trimmed);
+    }
+    return trimmed;
+  }
+
+  function preloadImageUrl(url) {
+    var resolved = resolveTryonAssetUrl(url);
+    if (!resolved || typeof resolved !== "string" || preloadedUrlSet[resolved]) return;
+    preloadedUrlSet[resolved] = true;
+    if (typeof Image !== "function") return;
+    var img = new Image();
+    img.decoding = "async";
+    img.src = resolved;
+  }
+
   function preloadFemaleTryonAssets() {
     if (preloadedTryonUrls || typeof Image !== "function") return;
     preloadedTryonUrls = true;
@@ -1269,9 +1344,7 @@
     var bottoms = ["NONE"].concat(TRYON_BOTTOM_IDS);
     for (var i = 0; i < tops.length; i += 1) {
       for (var j = 0; j < bottoms.length; j += 1) {
-        var img = new Image();
-        img.decoding = "async";
-        img.src = TRYON_ASSET_BASE + tops[i] + "_" + bottoms[j] + ".webp";
+        preloadImageUrl(TRYON_ASSET_BASE + tops[i] + "_" + bottoms[j] + ".webp");
       }
     }
   }
@@ -1283,35 +1356,370 @@
     var bottoms = ["NONE"].concat(MALE_TRYON_BOTTOM_IDS);
     for (var i = 0; i < tops.length; i += 1) {
       for (var j = 0; j < bottoms.length; j += 1) {
-        var img = new Image();
-        img.decoding = "async";
-        img.src = MALE_TRYON_ASSET_BASE + tops[i] + "_" + bottoms[j] + ".webp";
+        preloadImageUrl(MALE_TRYON_ASSET_BASE + tops[i] + "_" + bottoms[j] + ".webp");
       }
     }
   }
 
-  function resolveFemalePhotoSrc() {
-    if (state.equipped.dress || state.equipped.outerwear) {
-      return null;
-    }
-    var topId = state.equipped.top ? state.equipped.top.itemId : null;
-    var bottomId = state.equipped.bottom ? state.equipped.bottom.itemId : null;
-    if ((topId && !TRYON_TOP_SET[topId]) || (bottomId && !TRYON_BOTTOM_SET[bottomId])) {
-      return null;
-    }
-    return TRYON_ASSET_BASE + (topId || "NONE") + "_" + (bottomId || "NONE") + ".webp";
+  function clonePendingState(s) {
+    return {
+      pending: Boolean(s && s.pending),
+      reason: (s && s.reason) || "",
+      gender: (s && s.gender) || "female",
+      topId: (s && s.topId) || null,
+      bottomId: (s && s.bottomId) || null
+    };
   }
 
-  function resolveMalePhotoSrc() {
+  function getHiddenStorage() {
+    try {
+      if (globalScope && globalScope.localStorage) {
+        return globalScope.localStorage;
+      }
+      if (typeof localStorage !== "undefined" && localStorage) {
+        return localStorage;
+      }
+    } catch (_err) {
+      return null;
+    }
+    return null;
+  }
+
+  function readUnlockedHiddenIds() {
+    var storage = getHiddenStorage();
+    if (!storage) return [];
+    try {
+      var raw = storage.getItem(HIDDEN_UNLOCK_STORAGE_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      var ids = [];
+      var seen = {};
+      for (var i = 0; i < parsed.length; i += 1) {
+        var val = parsed[i];
+        if (typeof val === "string" && val && !seen[val]) {
+          seen[val] = true;
+          ids.push(val);
+        }
+      }
+      return ids;
+    } catch (_err2) {
+      return [];
+    }
+  }
+
+  function writeUnlockedHiddenIds(ids) {
+    var storage = getHiddenStorage();
+    if (!storage) return;
+    try {
+      storage.setItem(HIDDEN_UNLOCK_STORAGE_KEY, JSON.stringify(Array.isArray(ids) ? ids : []));
+    } catch (_err) {
+      // Ignore storage failures under restricted browsing modes
+    }
+  }
+
+  function notifyHiddenSetUnlock(setId, rule, gender, isNewUnlock) {
+    if (!Array.isArray(state.hiddenListeners) || state.hiddenListeners.length === 0) {
+      return;
+    }
+    var listeners = state.hiddenListeners.slice();
+    var payload = {
+      setId: setId,
+      rule: rule,
+      gender: gender,
+      isNewUnlock: isNewUnlock
+    };
+    for (var i = 0; i < listeners.length; i += 1) {
+      var listener = listeners[i];
+      if (typeof listener === "function") {
+        try {
+          listener(payload);
+        } catch (_err) {
+          // ignore listener errors
+        }
+      }
+    }
+  }
+
+  function triggerHiddenSetUnlock(setId, rule, gender) {
+    if (state.hiddenTransformTimer !== null) {
+      clearTimeout(state.hiddenTransformTimer);
+      state.hiddenTransformTimer = null;
+    }
+    var unlockedIds = readUnlockedHiddenIds();
+    var isNewUnlock = unlockedIds.indexOf(setId) === -1;
+    if (isNewUnlock) {
+      unlockedIds.push(setId);
+      writeUnlockedHiddenIds(unlockedIds);
+    }
+    if (state.stageEl && state.stageEl.classList) {
+      state.stageEl.classList.add("is-hidden-transform");
+      state.hiddenTransformTimer = setTimeout(function () {
+        state.hiddenTransformTimer = null;
+        if (state.stageEl && state.stageEl.classList) {
+          state.stageEl.classList.remove("is-hidden-transform");
+        }
+      }, HIDDEN_TRANSFORM_DURATION_MS);
+    }
+    notifyHiddenSetUnlock(setId, rule, gender, isNewUnlock);
+  }
+
+  function syncPendingPill(isPending) {
+    if (!state.pendingPillEl) return;
+    state.pendingPillEl.hidden = !Boolean(isPending);
+  }
+
+  function setPendingTryonState(nextState) {
+    var normalized = clonePendingState(nextState);
+    var prev = state.pendingTryonState;
+    var changed = !prev ||
+      prev.pending !== normalized.pending ||
+      prev.reason !== normalized.reason ||
+      prev.gender !== normalized.gender ||
+      prev.topId !== normalized.topId ||
+      prev.bottomId !== normalized.bottomId;
+
+    state.pendingTryonState = normalized;
+    syncPendingPill(normalized.pending);
+
+    if (changed && Array.isArray(state.pendingListeners) && state.pendingListeners.length > 0) {
+      for (var i = 0; i < state.pendingListeners.length; i += 1) {
+        var listener = state.pendingListeners[i];
+        if (typeof listener === "function") {
+          try {
+            listener(clonePendingState(normalized));
+          } catch (_err) {
+            // ignore listener errors
+          }
+        }
+      }
+    }
+  }
+
+  function getTryonPendingState() {
+    return clonePendingState(state.pendingTryonState);
+  }
+
+  function onPendingComboChange(cb) {
+    if (typeof cb !== "function") {
+      return function () {};
+    }
+    state.pendingListeners.push(cb);
+    return function () {
+      state.pendingListeners = state.pendingListeners.filter(function (fn) {
+        return fn !== cb;
+      });
+    };
+  }
+
+  function onHiddenSetUnlock(cb) {
+    if (typeof cb !== "function") {
+      return function () {};
+    }
+    state.hiddenListeners.push(cb);
+    return function () {
+      state.hiddenListeners = state.hiddenListeners.filter(function (fn) {
+        return fn !== cb;
+      });
+    };
+  }
+
+  function normalizeHiddenSetRule(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var setId = typeof raw.setId === "string" ? raw.setId.trim() : "";
+    var requiredTopId = typeof raw.requiredTopId === "string" ? raw.requiredTopId.trim() : "";
+    var requiredBottomId = typeof raw.requiredBottomId === "string" ? raw.requiredBottomId.trim() : "";
+    var transformImageUrl = typeof raw.transformImageUrl === "string" ? raw.transformImageUrl.trim() : "";
+    if (!setId || !requiredTopId || !requiredBottomId || !transformImageUrl) {
+      return null;
+    }
+    var copy = {};
+    var keys = Object.keys(raw);
+    for (var i = 0; i < keys.length; i += 1) {
+      copy[keys[i]] = raw[keys[i]];
+    }
+    copy.setId = setId;
+    copy.requiredTopId = requiredTopId;
+    copy.requiredBottomId = requiredBottomId;
+    copy.transformImageUrl = transformImageUrl;
+    return copy;
+  }
+
+  function setTryonWardrobe(gender, wardrobeData) {
+    var g = (typeof gender === "string" && gender.trim().toLowerCase() === "male") ? "male" : "female";
+    if (!wardrobeData || typeof wardrobeData !== "object") {
+      wardrobeStore[g] = createDefaultGenderWardrobe(g);
+      if (state.gender === g && state.stageEl && state.tryonStageEl) {
+        syncFemaleTryonPhoto(false);
+      }
+      return wardrobeStore[g];
+    }
+
+    var nextStore = createDefaultGenderWardrobe(g);
+    if (Array.isArray(wardrobeData.tops)) {
+      for (var ti = 0; ti < wardrobeData.tops.length; ti += 1) {
+        var tItem = wardrobeData.tops[ti];
+        if (tItem && tItem.itemId) {
+          nextStore.topSet[String(tItem.itemId)] = true;
+        }
+      }
+    }
+    if (Array.isArray(wardrobeData.bottoms)) {
+      for (var bi = 0; bi < wardrobeData.bottoms.length; bi += 1) {
+        var bItem = wardrobeData.bottoms[bi];
+        if (bItem && bItem.itemId) {
+          nextStore.bottomSet[String(bItem.itemId)] = true;
+        }
+      }
+    }
+    if (wardrobeData.matrixMap && typeof wardrobeData.matrixMap === "object") {
+      var keys = Object.keys(wardrobeData.matrixMap);
+      for (var ki = 0; ki < keys.length; ki += 1) {
+        var k = keys[ki];
+        var val = wardrobeData.matrixMap[k];
+        if (typeof val === "string" && val.trim()) {
+          var rawClean = val.trim();
+          var cleanUrl = resolveTryonAssetUrl(rawClean);
+          nextStore.matrixMap[k] = cleanUrl;
+          var parts = k.split("_");
+          if (parts.length === 2) {
+            if (parts[0] && parts[0] !== "NONE") nextStore.topSet[parts[0]] = true;
+            if (parts[1] && parts[1] !== "NONE") nextStore.bottomSet[parts[1]] = true;
+          }
+          if (rawClean.indexOf("/runtime-assets/") === 0 || cleanUrl.indexOf("/runtime-assets/") !== -1) {
+            preloadImageUrl(cleanUrl);
+          }
+        }
+      }
+    }
+    if (Array.isArray(wardrobeData.hiddenSets)) {
+      for (var hi = 0; hi < wardrobeData.hiddenSets.length; hi += 1) {
+        var hiddenRule = normalizeHiddenSetRule(wardrobeData.hiddenSets[hi]);
+        if (hiddenRule) {
+          nextStore.hiddenSets.push(hiddenRule);
+        }
+      }
+    }
+
+    wardrobeStore[g] = nextStore;
+    if (state.gender === g && state.stageEl && state.tryonStageEl) {
+      syncFemaleTryonPhoto(false);
+    }
+    return nextStore;
+  }
+
+  function resolveFallbackSoloSrc(store, topId, bottomId, gender) {
+    var topSolo = topId ? store.matrixMap[topId + "_NONE"] : null;
+    var bottomSolo = bottomId ? store.matrixMap["NONE_" + bottomId] : null;
+    var topSoloReady = typeof topSolo === "string" && Boolean(topSolo);
+    var bottomSoloReady = typeof bottomSolo === "string" && Boolean(bottomSolo);
+    var topIsCustom = Boolean(state.equipped.top && state.equipped.top.custom);
+    var bottomIsCustom = Boolean(state.equipped.bottom && state.equipped.bottom.custom);
+
+    var preferred = [];
+    if (topIsCustom && !bottomIsCustom && topSoloReady) {
+      preferred.push(topSolo);
+      if (bottomSoloReady) preferred.push(bottomSolo);
+    } else if (bottomIsCustom && !topIsCustom && bottomSoloReady) {
+      preferred.push(bottomSolo);
+      if (topSoloReady) preferred.push(topSolo);
+    } else if (state.lastEquippedSlot === "top" && topId) {
+      preferred.push(topSolo);
+      if (bottomId) preferred.push(bottomSolo);
+    } else if (state.lastEquippedSlot === "bottom" && bottomId) {
+      preferred.push(bottomSolo);
+      if (topId) preferred.push(topSolo);
+    } else {
+      if (topId) preferred.push(topSolo);
+      if (bottomId) preferred.push(bottomSolo);
+    }
+
+    for (var i = 0; i < preferred.length; i += 1) {
+      if (typeof preferred[i] === "string" && preferred[i]) {
+        return preferred[i];
+      }
+    }
+
+    var genderMarker = gender === "male" ? "tryon-male" : "tryon/";
+    if (
+      state.currentPhotoSrc &&
+      (state.currentPhotoSrc.indexOf(genderMarker) !== -1 || state.currentPhotoSrc.indexOf("/runtime-assets/tryon/" + gender + "/") !== -1)
+    ) {
+      return state.currentPhotoSrc;
+    }
+
+    return store.matrixMap.NONE_NONE || (gender === "male" ? MALE_TRYON_ASSET_BASE : TRYON_ASSET_BASE) + "NONE_NONE.webp";
+  }
+
+  function resolveTryonPhotoPlan(gender) {
+    var g = gender === "male" ? "male" : "female";
     if (state.equipped.dress || state.equipped.outerwear) {
-      return null;
+      return { mode: "svg", src: null, exact: false, pending: false, reason: "", topId: null, bottomId: null, fallbackSrc: null };
     }
-    var topId = state.equipped.top ? state.equipped.top.itemId : null;
-    var bottomId = state.equipped.bottom ? state.equipped.bottom.itemId : null;
-    if ((topId && !MALE_TRYON_TOP_SET[topId]) || (bottomId && !MALE_TRYON_BOTTOM_SET[bottomId])) {
-      return null;
+    var topItem = state.equipped.top;
+    var bottomItem = state.equipped.bottom;
+    var topId = topItem ? topItem.itemId : null;
+    var bottomId = bottomItem ? bottomItem.itemId : null;
+    var store = wardrobeStore[g] || createDefaultGenderWardrobe(g);
+
+    var topCustomMatch = Boolean(topItem && topItem.custom && (!topItem.gender || topItem.gender === g));
+    var bottomCustomMatch = Boolean(bottomItem && bottomItem.custom && (!bottomItem.gender || bottomItem.gender === g));
+    var topKnown = !topId || Boolean(store.topSet[topId]) || topCustomMatch;
+    var bottomKnown = !bottomId || Boolean(store.bottomSet[bottomId]) || bottomCustomMatch;
+    if (!topKnown || !bottomKnown) {
+      return { mode: "svg", src: null, exact: false, pending: false, reason: "", topId: topId, bottomId: bottomId, fallbackSrc: null };
     }
-    return MALE_TRYON_ASSET_BASE + (topId || "NONE") + "_" + (bottomId || "NONE") + ".webp";
+
+    var exactKey = (topId || "NONE") + "_" + (bottomId || "NONE");
+    if (topId && bottomId && Array.isArray(store.hiddenSets) && store.hiddenSets.length > 0) {
+      for (var hi = 0; hi < store.hiddenSets.length; hi += 1) {
+        var hiddenRule = store.hiddenSets[hi];
+        if (
+          hiddenRule &&
+          hiddenRule.requiredTopId === topId &&
+          hiddenRule.requiredBottomId === bottomId
+        ) {
+          return {
+            mode: "photo",
+            src: resolveTryonAssetUrl(hiddenRule.transformImageUrl),
+            exact: true,
+            pending: false,
+            reason: "",
+            hiddenSetId: hiddenRule.setId,
+            hiddenSet: hiddenRule,
+            topId: topId,
+            bottomId: bottomId,
+            fallbackSrc: store.matrixMap[exactKey] || store.matrixMap.NONE_NONE
+          };
+        }
+      }
+    }
+    var exactSrc = store.matrixMap[exactKey];
+    var fallbackSrc = resolveFallbackSoloSrc(store, topId, bottomId, g);
+
+    if (typeof exactSrc === "string" && exactSrc) {
+      return {
+        mode: "photo",
+        src: exactSrc,
+        exact: true,
+        pending: false,
+        reason: "",
+        topId: topId,
+        bottomId: bottomId,
+        fallbackSrc: fallbackSrc
+      };
+    }
+
+    return {
+      mode: "photo",
+      src: fallbackSrc,
+      exact: false,
+      pending: true,
+      reason: "matrix_pending",
+      topId: topId,
+      bottomId: bottomId,
+      fallbackSrc: store.matrixMap.NONE_NONE || fallbackSrc
+    };
   }
 
   function syncFemaleHitZones() {
@@ -1323,60 +1731,130 @@
     }
   }
 
-  function syncFemaleTryonPhoto(immediate) {
-    syncFemaleHitZones();
-    if (!state.stageEl || !state.tryonStageEl || state.photoLayers.length < 2) {
-      return;
-    }
-    var isMale = state.gender === "male";
-    if (state.tryonStageEl.classList) {
-      state.tryonStageEl.classList.toggle("is-male", isMale);
-    }
-    var src = isMale ? resolveMalePhotoSrc() : resolveFemalePhotoSrc();
-    if (!src) {
-      state.stageEl.setAttribute("data-tryon-fallback", "true");
-      return;
-    }
-    state.stageEl.removeAttribute("data-tryon-fallback");
-
-    if (src === state.currentPhotoSrc) {
-      return;
-    }
-
+  function loadPhotoLayerSafely(src, fallbackOnErrorSrc, immediate, pendingMetaOnFail) {
+    var resolvedSrc = resolveTryonAssetUrl(src) || src;
+    var resolvedFallback = fallbackOnErrorSrc ? (resolveTryonAssetUrl(fallbackOnErrorSrc) || fallbackOnErrorSrc) : null;
     var seq = state.photoSeq + 1;
     state.photoSeq = seq;
+    state.targetPhotoSrc = resolvedSrc;
+
     var currIdx = state.activePhotoIdx;
     var nextIdx = 1 - currIdx;
     var currImg = state.photoLayers[currIdx];
     var nextImg = state.photoLayers[nextIdx];
 
-    var commitSwap = function () {
+    var commitSwap = function (loadedSrc) {
       if (state.photoSeq !== seq) return;
       nextImg.classList.add("is-active");
       currImg.classList.remove("is-active");
       state.activePhotoIdx = nextIdx;
-      state.currentPhotoSrc = src;
+      state.currentPhotoSrc = loadedSrc;
+    };
+
+    var handleLoadError = function () {
+      if (state.photoSeq !== seq) return;
+      nextImg.onload = null;
+      nextImg.onerror = null;
+      // Never set data-tryon-fallback="true" and never display broken img
+      if (pendingMetaOnFail) {
+        setPendingTryonState(pendingMetaOnFail);
+      }
+      if (resolvedFallback && resolvedFallback !== resolvedSrc) {
+        loadPhotoLayerSafely(resolvedFallback, null, immediate, null);
+      }
     };
 
     if (immediate) {
       currImg.classList.remove("is-active");
-      currImg.onload = null;
-      nextImg.onload = null;
-      nextImg.src = src;
-      nextImg.classList.add("is-active");
-      state.activePhotoIdx = nextIdx;
-      state.currentPhotoSrc = src;
-      return;
     }
 
     nextImg.onload = null;
     nextImg.onerror = null;
-    nextImg.src = src;
+    nextImg.src = resolvedSrc;
+
     if (nextImg.complete && nextImg.naturalWidth > 0) {
-      commitSwap();
+      commitSwap(resolvedSrc);
     } else {
-      nextImg.onload = commitSwap;
+      nextImg.onload = function () {
+        commitSwap(resolvedSrc);
+      };
+      nextImg.onerror = handleLoadError;
     }
+  }
+
+  function syncFemaleTryonPhoto(immediate) {
+    syncFemaleHitZones();
+    if (!state.stageEl || !state.tryonStageEl || state.photoLayers.length < 2) {
+      return;
+    }
+    var g = state.gender === "male" ? "male" : "female";
+    var isMale = g === "male";
+    if (state.tryonStageEl.classList) {
+      state.tryonStageEl.classList.toggle("is-male", isMale);
+    }
+
+    var plan = resolveTryonPhotoPlan(g);
+    if (plan.mode === "svg" || !plan.src) {
+      state.lastHiddenSetId = null;
+      setPendingTryonState({
+        pending: false,
+        reason: "",
+        gender: g,
+        topId: null,
+        bottomId: null
+      });
+      state.stageEl.setAttribute("data-tryon-fallback", "true");
+      return;
+    }
+
+    state.stageEl.removeAttribute("data-tryon-fallback");
+    setPendingTryonState({
+      pending: plan.pending,
+      reason: plan.reason,
+      gender: g,
+      topId: plan.topId,
+      bottomId: plan.bottomId
+    });
+
+    if (plan.hiddenSetId) {
+      if (state.lastHiddenSetId !== plan.hiddenSetId) {
+        state.lastHiddenSetId = plan.hiddenSetId;
+        triggerHiddenSetUnlock(plan.hiddenSetId, plan.hiddenSet, g);
+      }
+    } else {
+      state.lastHiddenSetId = null;
+    }
+
+    if (plan.src === state.currentPhotoSrc) {
+      state.photoSeq += 1;
+      state.targetPhotoSrc = plan.src;
+      var activeImg = state.photoLayers[state.activePhotoIdx];
+      if (activeImg && activeImg.classList) {
+        activeImg.classList.add("is-active");
+      }
+      var idleImg = state.photoLayers[1 - state.activePhotoIdx];
+      if (idleImg) {
+        idleImg.onload = null;
+        idleImg.onerror = null;
+        if (idleImg.classList) {
+          idleImg.classList.remove("is-active");
+        }
+      }
+      return;
+    }
+
+    var store = wardrobeStore[g] || createDefaultGenderWardrobe(g);
+    var safeFallback = (plan.fallbackSrc && plan.fallbackSrc !== plan.src)
+      ? plan.fallbackSrc
+      : store.matrixMap.NONE_NONE;
+    var failPendingMeta = {
+      pending: true,
+      reason: "image_error",
+      gender: g,
+      topId: plan.topId,
+      bottomId: plan.bottomId
+    };
+    loadPhotoLayerSafely(plan.src, safeFallback, Boolean(immediate), failPendingMeta);
   }
 
   function buildFemaleTryonStage(cardEl) {
@@ -1425,18 +1903,28 @@
     hitBottom.setAttribute("aria-label", "点击脱下下装");
     hitBottom.hidden = true;
 
+    var pendingPill = document.createElement("div");
+    pendingPill.className = "tryon-pending-pill";
+    pendingPill.setAttribute("role", "status");
+    pendingPill.setAttribute("aria-live", "polite");
+    pendingPill.textContent = "组合补图中，稍候可试穿";
+    pendingPill.hidden = true;
+
     stage.appendChild(img0);
     stage.appendChild(img1);
     stage.appendChild(hitTop);
     stage.appendChild(hitBottom);
+    stage.appendChild(pendingPill);
     cardEl.appendChild(stage);
 
     state.tryonStageEl = stage;
     state.photoLayers = [img0, img1];
     state.activePhotoIdx = 0;
     state.currentPhotoSrc = initialSrc;
+    state.targetPhotoSrc = initialSrc;
     state.photoSeq = 0;
     state.hitZones = { top: hitTop, bottom: hitBottom };
+    state.pendingPillEl = pendingPill;
   }
 
   function triggerChangePulse() {
@@ -1760,6 +2248,7 @@
 
     var slot = item.slot;
     var cloned = cloneItem(item);
+    state.lastEquippedSlot = slot;
 
     if (slot === "dress") {
       state.equipped.top = null;
@@ -1809,6 +2298,9 @@
     }
 
     state.equipped[slot] = null;
+    if (state.lastEquippedSlot === slot) {
+      state.lastEquippedSlot = "";
+    }
     if (slot === "outerwear") {
       state.outerwearVisible = false;
     }
@@ -1854,6 +2346,7 @@
       outerwear: null
     };
     state.outerwearVisible = false;
+    state.lastEquippedSlot = "";
 
     if (setObj && typeof setObj === "object") {
       if (setObj.slots && typeof setObj.slots === "object") {
@@ -1926,6 +2419,23 @@
     };
   }
 
+  function getHiddenCollection() {
+    var femaleCount = wardrobeStore.female && Array.isArray(wardrobeStore.female.hiddenSets)
+      ? wardrobeStore.female.hiddenSets.length
+      : 0;
+    var maleCount = wardrobeStore.male && Array.isArray(wardrobeStore.male.hiddenSets)
+      ? wardrobeStore.male.hiddenSets.length
+      : 0;
+    return {
+      unlockedIds: readUnlockedHiddenIds(),
+      total: femaleCount + maleCount
+    };
+  }
+
+  function getCurrentPhotoSrc() {
+    return state.currentPhotoSrc || null;
+  }
+
   function getSummaryItems() {
     var list = [];
     if (state.equipped.dress) {
@@ -1950,6 +2460,7 @@
       outerwear: null
     };
     state.outerwearVisible = false;
+    state.lastEquippedSlot = "";
     renderAllClothingLayers();
     syncBareState();
     return getEquippedState();
@@ -1966,6 +2477,12 @@
     clearAll: clearAll,
     setAngle: setAngle,
     setGender: setGender,
+    setTryonWardrobe: setTryonWardrobe,
+    getTryonPendingState: getTryonPendingState,
+    onPendingComboChange: onPendingComboChange,
+    onHiddenSetUnlock: onHiddenSetUnlock,
+    getHiddenCollection: getHiddenCollection,
+    getCurrentPhotoSrc: getCurrentPhotoSrc,
     buildGarmentSvg: buildGarmentSvg,
     buildGarmentThumbnailSvg: buildGarmentThumbnailSvg
   };

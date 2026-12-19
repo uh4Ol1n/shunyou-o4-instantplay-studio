@@ -7,6 +7,8 @@
   var API_USER_STATE_PREFIX = "ootd_api_user_";
   var DAY_MS = 24 * 60 * 60 * 1000;
   var DEFAULT_TIMEOUT_MS = 8000;
+  var WARDROBE_TIMEOUT_MS = 5000;
+  var CART_IMPORT_TIMEOUT_MS = 20000;
 
   function resolveLocationObject() {
     try {
@@ -186,13 +188,43 @@
     var debugEnabled = mode === "mock";
     var debugExpanded = params ? params.get("debug") === "1" : false;
 
+    var rawRef = params ? params.get("ref") : null;
+    var refInviter = null;
+    if (typeof rawRef === "string") {
+      var trimmedRef = rawRef.trim();
+      if (trimmedRef.length >= 1 && trimmedRef.length <= 128) {
+        refInviter = trimmedRef;
+      }
+    }
+
     return {
       mode: mode,
       apiBase: apiBase,
       gameId: gameId,
+      refInviter: refInviter,
       debugEnabled: debugEnabled,
       debugExpanded: debugExpanded
     };
+  }
+
+  function parseJsonSafe(text) {
+    if (typeof text !== "string" || !text) {
+      return null;
+    }
+    try {
+      return JSON.parse(text);
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function isSuccessStatus(res) {
+    if (!res) return false;
+    var statusNum = Number(res.status);
+    if (Number.isFinite(statusNum)) {
+      return statusNum >= 200 && statusNum < 300;
+    }
+    return Boolean(res.ok);
   }
 
   function getAppNamespace() {
@@ -409,6 +441,9 @@
   // API local user state mirror (keyed by activityId + "_" + userId)
   var apiUserRecords = Object.create(null);
 
+  // Server-authoritative rewards cache (keyed by activityId + userId)
+  var rewardsCacheByActivity = Object.create(null);
+
   function ensureMockInitialized() {
     var ns = getAppNamespace();
     var hasMockData = Boolean(ns && ns.MockData && ns.MockData.DEFAULT_ACTIVITY_DETAIL);
@@ -550,7 +585,44 @@
     return safeLimit;
   }
 
+  function getRewardsCacheKey(activityId, userId) {
+    var aid = activityId || currentActivityId || DataService.gameId || "active";
+    return String(aid) + String(userId || "");
+  }
+
+  function getCachedRewards(activityId, userId) {
+    var key = getRewardsCacheKey(activityId, userId);
+    if (!Object.prototype.hasOwnProperty.call(rewardsCacheByActivity, key)) {
+      return null;
+    }
+    var rec = rewardsCacheByActivity[key];
+    return rec && typeof rec === "object" ? rec : null;
+  }
+
+  function setCachedRewards(activityId, userId, rewards) {
+    if (!rewards || typeof rewards !== "object") return;
+    rewardsCacheByActivity[getRewardsCacheKey(activityId, userId)] = {
+      remainingChances: rewards.remainingChances,
+      bonusDraws: rewards.bonusDraws,
+      effectiveLimit: rewards.effectiveLimit,
+      perUserDraws: rewards.perUserDraws,
+      drawsUsed: rewards.drawsUsed,
+      activityId: rewards.activityId
+    };
+  }
+
   function resolveCurrentApiLimit(activityId, userId) {
+    var cachedRewards = getCachedRewards(activityId, userId);
+    if (
+      cachedRewards &&
+      cachedRewards.effectiveLimit !== undefined &&
+      cachedRewards.effectiveLimit !== null
+    ) {
+      var cachedLimit = Number(cachedRewards.effectiveLimit);
+      if (Number.isFinite(cachedLimit) && cachedLimit >= 0) {
+        return Math.floor(cachedLimit);
+      }
+    }
     if (currentActivity && currentActivity.limits && currentActivity.limits.per_user_draws != null) {
       var raw = Number(currentActivity.limits.per_user_draws);
       if (Number.isFinite(raw) && raw >= 0) {
@@ -563,6 +635,24 @@
   function syncApiChancesWithLimit(activity, userId) {
     if (!activity) return;
     var aid = activity.activity_id || currentActivityId || DataService.gameId || "active";
+    var cachedRewards = getCachedRewards(aid, userId);
+    if (cachedRewards) {
+      var cachedRemainingRaw = Number(cachedRewards.remainingChances);
+      var cachedRemaining = Number.isFinite(cachedRemainingRaw) && cachedRemainingRaw >= 0
+        ? Math.floor(cachedRemainingRaw)
+        : 0;
+      writeStoredApiChances(aid, userId, cachedRemaining);
+      if (
+        cachedRewards.effectiveLimit !== undefined &&
+        cachedRewards.effectiveLimit !== null
+      ) {
+        var cachedLimitRaw = Number(cachedRewards.effectiveLimit);
+        if (Number.isFinite(cachedLimitRaw) && cachedLimitRaw >= 0) {
+          writeStoredApiLimit(aid, userId, Math.floor(cachedLimitRaw));
+        }
+      }
+      return;
+    }
     var rawLimit = activity.limits && activity.limits.per_user_draws != null
       ? Number(activity.limits.per_user_draws)
       : 3;
@@ -601,6 +691,7 @@
     mode: urlConfig.mode,
     apiBase: urlConfig.apiBase,
     gameId: urlConfig.gameId,
+    refInviter: urlConfig.refInviter,
     debugEnabled: urlConfig.debugEnabled,
     debugExpanded: urlConfig.debugExpanded,
 
@@ -609,9 +700,28 @@
         mode: this.mode,
         apiBase: this.apiBase,
         gameId: this.gameId,
+        refInviter: this.refInviter,
         debugEnabled: this.debugEnabled,
         debugExpanded: this.debugExpanded
       };
+    },
+
+    resolveAssetUrl: function (rawUrl) {
+      if (typeof rawUrl !== "string") {
+        return "";
+      }
+      var trimmed = rawUrl.trim();
+      if (!trimmed) {
+        return "";
+      }
+      if (/^(https?:\/\/|data:|blob:)/i.test(trimmed)) {
+        return trimmed;
+      }
+      var base = (this && typeof this.apiBase === "string") ? this.apiBase : DataService.apiBase;
+      if (trimmed.charAt(0) === "/" && trimmed.charAt(1) !== "/") {
+        return base ? (base + trimmed) : trimmed;
+      }
+      return trimmed;
     },
 
     getOrCreateUserId: function () {
@@ -748,6 +858,15 @@
 
             var uid = self.getOrCreateUserId();
             syncApiChancesWithLimit(activity, uid);
+            if (typeof self.refreshRewards === "function") {
+              self.refreshRewards(uid)
+                .then(function () {
+                  syncApiChancesWithLimit(activity, uid);
+                })
+                .catch(function () {
+                  // Rewards refresh is best-effort and must never block activity loading
+                });
+            }
 
             return {
               ok: true,
@@ -767,6 +886,456 @@
               ? "连接服务器超时，请确认后端服务已启动后重试"
               : "无法连接活动服务器，请检查网络或切换离线体验模式"
           };
+        });
+    },
+
+    loadTryonWardrobe: function (gender, timeoutMs) {
+      var self = this;
+      var normalizedGender = typeof gender === "string" && gender.trim().toLowerCase() === "male"
+        ? "male"
+        : "female";
+
+      if (self.mode !== "api") {
+        return Promise.resolve(null);
+      }
+
+      var effectiveTimeout = Number.isFinite(Number(timeoutMs)) && Number(timeoutMs) > 0
+        ? Number(timeoutMs)
+        : WARDROBE_TIMEOUT_MS;
+      var url = self.apiBase + "/api/tryon/wardrobe?gender=" + encodeURIComponent(normalizedGender);
+
+      return self.fetchWithTimeout(url, {
+        method: "GET",
+        headers: {
+          Accept: "application/json"
+        }
+      }, effectiveTimeout)
+        .then(function (res) {
+          if (!res || !res.ok || typeof res.text !== "function") {
+            return null;
+          }
+          return res.text().then(function (text) {
+            if (!text) {
+              return null;
+            }
+            var body = null;
+            try {
+              body = JSON.parse(text);
+            } catch (_err) {
+              return null;
+            }
+            if (
+              !body ||
+              typeof body !== "object" ||
+              !Array.isArray(body.tops) ||
+              !Array.isArray(body.bottoms) ||
+              !body.matrixMap ||
+              typeof body.matrixMap !== "object"
+            ) {
+              return null;
+            }
+            var maxCustom = Number(body.maxCustomItems);
+            var customCount = Number(body.customCount);
+            return {
+              gender: body.gender === "male" ? "male" : normalizedGender,
+              maxCustomItems: Number.isFinite(maxCustom) ? maxCustom : 5,
+              customCount: Number.isFinite(customCount) ? customCount : 0,
+              tops: body.tops,
+              bottoms: body.bottoms,
+              customItems: Array.isArray(body.customItems) ? body.customItems : [],
+              matrixMap: body.matrixMap,
+              hiddenSets: Array.isArray(body.hiddenSets) ? body.hiddenSets : []
+            };
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+    },
+
+    loadCartItems: function (gender) {
+      var self = this;
+      if (self.mode !== "api") {
+        return Promise.resolve(null);
+      }
+      var normalizedGender = "all";
+      if (typeof gender === "string") {
+        var lowerGender = gender.trim().toLowerCase();
+        if (lowerGender === "female" || lowerGender === "male") {
+          normalizedGender = lowerGender;
+        }
+      }
+      var url = self.apiBase + "/api/cart/items?gender=" + encodeURIComponent(normalizedGender);
+      return self.fetchWithTimeout(url, {
+        method: "GET",
+        headers: {
+          Accept: "application/json"
+        }
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          if (!isSuccessStatus(res) || typeof res.text !== "function") {
+            return null;
+          }
+          return res.text().then(function (text) {
+            var body = parseJsonSafe(text);
+            if (!body || typeof body !== "object" || !Array.isArray(body.items)) {
+              return null;
+            }
+            var rawMax = body.maxItems;
+            var maxItems = (rawMax !== undefined && rawMax !== null && rawMax !== "" && Number.isFinite(Number(rawMax)))
+              ? Number(rawMax)
+              : null;
+            return {
+              items: body.items,
+              maxItems: maxItems
+            };
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+    },
+
+    importCartItem: function (payload) {
+      var self = this;
+      if (self.mode !== "api") {
+        return Promise.resolve(null);
+      }
+      var data = payload && typeof payload === "object" ? payload : {};
+      var formData = null;
+      try {
+        if (typeof FormData !== "undefined") {
+          formData = new FormData();
+        }
+      } catch (_err) {
+        formData = null;
+      }
+      if (!formData) {
+        return Promise.resolve({ ok: false, status: 0, message: "当前环境不支持文件上传" });
+      }
+
+      var appendIfPresent = function (key, value) {
+        if (value === undefined || value === null || value === "") {
+          return;
+        }
+        try {
+          formData.append(key, value);
+        } catch (_err2) {
+          // Ignore individual field append errors
+        }
+      };
+
+      if (data.file !== undefined && data.file !== null && data.file !== "") {
+        try {
+          formData.append("file", data.file);
+        } catch (_err3) {
+          // Let the server reject missing/unreadable file payloads
+        }
+      }
+      appendIfPresent("nameZh", data.nameZh);
+      appendIfPresent("gender", data.gender);
+      appendIfPresent("slot", data.slot);
+      appendIfPresent("priceUsd", data.priceUsd);
+      appendIfPresent("origPriceUsd", data.origPriceUsd);
+      appendIfPresent("colorHex", data.colorHex);
+
+      var url = self.apiBase + "/api/cart/import";
+      return self.fetchWithTimeout(url, {
+        method: "POST",
+        headers: {
+          Accept: "application/json"
+        },
+        body: formData
+      }, CART_IMPORT_TIMEOUT_MS)
+        .then(function (res) {
+          if (!res || typeof res.text !== "function") {
+            return {
+              ok: false,
+              status: res && res.status ? res.status : 0,
+              message: "导入失败"
+            };
+          }
+          return res.text().then(function (text) {
+            var body = parseJsonSafe(text);
+            if (isSuccessStatus(res) && body && typeof body === "object" && body.itemId) {
+              return { ok: true, item: body };
+            }
+            return {
+              ok: false,
+              status: res.status || 0,
+              message: (body && (body.message || body.code)) || "导入失败"
+            };
+          });
+        })
+        .catch(function (err) {
+          var isTimeout = Boolean(err && err.name === "AbortError");
+          return {
+            ok: false,
+            status: 0,
+            message: isTimeout ? "图片导入超时，请稍后重试" : "导入失败，请检查网络连接"
+          };
+        });
+    },
+
+    checkoutMock: function (payload) {
+      var self = this;
+      if (self.mode !== "api") {
+        return Promise.resolve(null);
+      }
+      var data = payload && typeof payload === "object" ? payload : {};
+      var requestBody = {
+        userId: data.userId,
+        items: data.items,
+        appliedCouponId: data.appliedCouponId !== undefined ? data.appliedCouponId : null
+      };
+      var url = self.apiBase + "/api/cart/checkout-mock";
+      return self.fetchWithTimeout(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify(requestBody)
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          if (!res || typeof res.text !== "function") {
+            return {
+              ok: false,
+              status: res && res.status ? res.status : 0,
+              message: "结算失败"
+            };
+          }
+          return res.text().then(function (text) {
+            var body = parseJsonSafe(text);
+            if (isSuccessStatus(res) && body && typeof body === "object" && body.orderNo) {
+              return { ok: true, receipt: body };
+            }
+            return {
+              ok: false,
+              status: res.status || 0,
+              message: (body && (body.message || body.code)) || "结算失败"
+            };
+          });
+        })
+        .catch(function () {
+          return {
+            ok: false,
+            status: 0,
+            message: "结算失败，请检查网络连接"
+          };
+        });
+    },
+
+    analyzeOutfit: function (payload) {
+      var self = this;
+      if (self.mode !== "api") {
+        return Promise.resolve(null);
+      }
+      var data = payload && typeof payload === "object" ? payload : {};
+      var requestBody = {
+        gender: data.gender !== undefined ? data.gender : null,
+        topId: data.topId !== undefined ? data.topId : null,
+        bottomId: data.bottomId !== undefined ? data.bottomId : null,
+        unlockedHiddenSetId: data.unlockedHiddenSetId !== undefined ? data.unlockedHiddenSetId : null
+      };
+      var url = self.apiBase + "/api/outfit/analyze";
+      return self.fetchWithTimeout(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify(requestBody)
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          if (!res || typeof res.text !== "function") {
+            return null;
+          }
+          return res.text().then(function (text) {
+            var body = parseJsonSafe(text);
+            if (
+              isSuccessStatus(res) &&
+              body &&
+              typeof body === "object" &&
+              body.styleTitle &&
+              Array.isArray(body.highlights)
+            ) {
+              return body;
+            }
+            return null;
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+    },
+
+    claimReferral: function (inviterId, visitorId) {
+      var self = this;
+      if (self.mode !== "api") {
+        return Promise.resolve(null);
+      }
+      var url = self.apiBase + "/api/referral/claim";
+      return self.fetchWithTimeout(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          inviterId: inviterId,
+          visitorId: visitorId
+        })
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          if (!res || typeof res.text !== "function") {
+            return null;
+          }
+          return res.text().then(function (text) {
+            var body = parseJsonSafe(text);
+            if (isSuccessStatus(res)) {
+              var safeBody = body && typeof body === "object" ? body : {};
+              var rawInviterRemaining = safeBody.inviterRemainingChances;
+              if (rawInviterRemaining === undefined) {
+                rawInviterRemaining = safeBody.inviter_remaining_chances;
+              }
+              return {
+                ok: true,
+                granted: Boolean(safeBody.granted),
+                reason: safeBody.reason || null,
+                inviterRemainingChances: rawInviterRemaining !== undefined && rawInviterRemaining !== null
+                  ? rawInviterRemaining
+                  : null
+              };
+            }
+            var statusNum = Number(res.status);
+            var isSelfLike = false;
+            if (body && typeof body === "object") {
+              var candidates = [
+                body.code,
+                body.error,
+                body.reason,
+                body.message,
+                body.data && body.data.code,
+                body.data && body.data.error,
+                body.data && body.data.reason
+              ];
+              for (var ci = 0; ci < candidates.length; ci += 1) {
+                if (candidates[ci] === undefined || candidates[ci] === null || candidates[ci] === "") {
+                  continue;
+                }
+                var upperCandidate = String(candidates[ci]).trim().toUpperCase();
+                if (upperCandidate === "SELF_LIKE" || upperCandidate === "SELF_REFERRAL") {
+                  isSelfLike = true;
+                  break;
+                }
+              }
+            }
+            if (statusNum === 400 && isSelfLike) {
+              return { ok: false, reason: "self_referral" };
+            }
+            return null;
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+    },
+
+    loadRewardsChances: function (userId) {
+      var self = this;
+      if (self.mode !== "api") {
+        return Promise.resolve(null);
+      }
+      var uid = userId !== undefined && userId !== null ? userId : self.getOrCreateUserId();
+      var url = self.apiBase + "/api/rewards/chances?userId=" + encodeURIComponent(String(uid));
+      return self.fetchWithTimeout(url, {
+        method: "GET",
+        headers: {
+          Accept: "application/json"
+        }
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          if (!isSuccessStatus(res) || typeof res.text !== "function") {
+            return null;
+          }
+          return res.text().then(function (text) {
+            var body = parseJsonSafe(text);
+            if (!body || typeof body !== "object" || Array.isArray(body)) {
+              return null;
+            }
+            var source = body;
+            if (
+              source.remainingChances === undefined &&
+              source.remaining_chances === undefined &&
+              source.data &&
+              typeof source.data === "object" &&
+              !Array.isArray(source.data)
+            ) {
+              source = source.data;
+            }
+            var rawRemaining = source.remainingChances !== undefined
+              ? source.remainingChances
+              : source.remaining_chances;
+            if (rawRemaining === undefined || rawRemaining === null || rawRemaining === "") {
+              return null;
+            }
+            var remainingNum = Number(rawRemaining);
+            if (!Number.isFinite(remainingNum)) {
+              return null;
+            }
+            var toNum = function (raw) {
+              if (raw === undefined || raw === null || raw === "") {
+                return 0;
+              }
+              var num = Number(raw);
+              if (!Number.isFinite(num) || num < 0) {
+                return 0;
+              }
+              return Math.floor(num);
+            };
+            var rawBonus = source.bonusDraws !== undefined ? source.bonusDraws : source.bonus_draws;
+            var rawEffective = source.effectiveLimit !== undefined ? source.effectiveLimit : source.effective_limit;
+            var rawPerUser = source.perUserDraws !== undefined ? source.perUserDraws : source.per_user_draws;
+            var rawDrawsUsed = source.drawsUsed !== undefined ? source.drawsUsed : source.draws_used;
+            var rawActivityId = source.activityId !== undefined ? source.activityId : source.activity_id;
+            var activityId = rawActivityId !== undefined && rawActivityId !== null && String(rawActivityId).trim()
+              ? String(rawActivityId).trim()
+              : (currentActivityId || "");
+            return {
+              remainingChances: toNum(rawRemaining),
+              bonusDraws: toNum(rawBonus),
+              effectiveLimit: toNum(rawEffective),
+              perUserDraws: toNum(rawPerUser),
+              drawsUsed: toNum(rawDrawsUsed),
+              activityId: activityId
+            };
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+    },
+
+    refreshRewards: function (userId) {
+      var self = this;
+      if (self.mode !== "api") {
+        return Promise.resolve(null);
+      }
+      var uid = userId !== undefined && userId !== null ? userId : self.getOrCreateUserId();
+      return self.loadRewardsChances(uid)
+        .then(function (rewards) {
+          if (rewards && typeof rewards === "object") {
+            var primaryActivityId = currentActivityId || rewards.activityId || "active";
+            setCachedRewards(primaryActivityId, uid, rewards);
+            if (rewards.activityId && rewards.activityId !== primaryActivityId) {
+              setCachedRewards(rewards.activityId, uid, rewards);
+            }
+          }
+          return rewards;
+        })
+        .catch(function () {
+          return null;
         });
     },
 
@@ -813,6 +1382,10 @@
                 : Math.max(0, self.getCurrentRemainingChances(uid) - 1);
 
               writeStoredApiChances(currentActivityId, uid, rem);
+              var cachedRewardsAfterDraw = getCachedRewards(currentActivityId, uid);
+              if (cachedRewardsAfterDraw) {
+                cachedRewardsAfterDraw.remainingChances = rem;
+              }
 
               var userRec = getApiUserRecord(currentActivityId, uid);
               var currentLimit = resolveCurrentApiLimit(currentActivityId, uid);
