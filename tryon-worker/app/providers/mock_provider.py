@@ -15,7 +15,7 @@ from app.providers.base import (
 )
 
 # Target (x0, y0, x1, y1) fractional garment placement boxes per (gender, slot).
-# Female mannequin is 299x1080; male mannequin is 344x1080.
+# Female and male mannequins are both 344x1080.
 SLOT_BOX_RATIOS: dict[tuple[str, str], tuple[float, float, float, float]] = {
     ("female", "top"): (0.21, 0.175, 0.79, 0.485),
     ("female", "bottom"): (0.24, 0.455, 0.76, 0.905),

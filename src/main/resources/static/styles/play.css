@@ -699,11 +699,13 @@ input {
   display: none;
 }
 
+/* 男女模均已统一为 344:1080 透明画布（齐平身高、零拉伸），略宽于中列的部分落入列间隙 */
 .tryon-photo-stage {
   position: relative;
-  width: min(98cqw, calc(98cqh * 299 / 1080));
   height: min(98cqh, calc(98cqw * 1080 / 299));
-  max-width: 100%;
+  width: auto;
+  aspect-ratio: 344 / 1080;
+  max-width: none;
   max-height: 100%;
   display: flex;
   align-items: center;
@@ -712,8 +714,6 @@ input {
   pointer-events: auto;
 }
 
-/* 男舞台与女模同高、按男素材原比例（344:1080，对齐女模有效身高）定宽，
-   contain 零拉伸等比放大到相近体量；略宽于中列的部分落入列间隙 */
 .tryon-photo-stage.is-male {
   height: min(98cqh, calc(98cqw * 1080 / 299));
   width: auto;

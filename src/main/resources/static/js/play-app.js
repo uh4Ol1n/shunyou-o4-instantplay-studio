@@ -596,8 +596,9 @@
       dom.chancesPill.classList.toggle("is-empty", chances <= 0);
     }
     if (dom.btnQuickOutfit) {
-      var sets = getActiveGenderCatalog().outfitSets;
-      dom.btnQuickOutfit.disabled = sets.length === 0;
+      var qc = getActiveGenderCatalog();
+      var canRandomPair = qc.topItems.length > 0 && qc.bottomItems.length > 0;
+      dom.btnQuickOutfit.disabled = !canRandomPair && qc.outfitSets.length === 0;
     }
     if (dom.cornerSlogan && state.h5Config && typeof state.h5Config.challengeHint === "string") {
       var hint = state.h5Config.challengeHint.trim();
@@ -754,6 +755,47 @@
       return null;
     }
     var catalog = getActiveGenderCatalog();
+    var tops = catalog.topItems || [];
+    var bottoms = catalog.bottomItems || [];
+    if (tops.length > 0 && bottoms.length > 0) {
+      var currentPair = typeof getEquippedOutfitPair === "function" ? getEquippedOutfitPair() : null;
+      var curTopId = currentPair && currentPair.top ? currentPair.top.itemId : "";
+      var curBotId = currentPair && currentPair.bottom ? currentPair.bottom.itemId : "";
+      var totalCombos = tops.length * bottoms.length;
+      var topPick = tops[Math.floor(Math.random() * tops.length)];
+      var botPick = bottoms[Math.floor(Math.random() * bottoms.length)];
+      if (totalCombos > 1 && topPick.itemId === curTopId && botPick.itemId === curBotId) {
+        for (var attempt = 0; attempt < 12; attempt += 1) {
+          topPick = tops[Math.floor(Math.random() * tops.length)];
+          botPick = bottoms[Math.floor(Math.random() * bottoms.length)];
+          if (topPick.itemId !== curTopId || botPick.itemId !== curBotId) {
+            break;
+          }
+        }
+        if (topPick.itemId === curTopId && botPick.itemId === curBotId) {
+          var altIdx = (tops.indexOf(topPick) + 1) % tops.length;
+          if (tops.length > 1) {
+            topPick = tops[altIdx];
+          } else {
+            botPick = bottoms[(bottoms.indexOf(botPick) + 1) % bottoms.length];
+          }
+        }
+      }
+      var randomSet = {
+        setId: "RAND_" + topPick.itemId + "_" + botPick.itemId,
+        title: "随机灵感穿搭",
+        styleTag: "随机 / 双件混搭",
+        itemIds: [topPick.itemId, botPick.itemId],
+        slots: { top: topPick.itemId, bottom: botPick.itemId },
+        origTotalUsd: roundUsd(Number(topPick.origPriceUsd || 0) + Number(botPick.origPriceUsd || 0)),
+        promoTotalUsd: roundUsd(Number(topPick.priceUsd || 0) + Number(botPick.priceUsd || 0)),
+        matchHint: (topPick.nameZh || topPick.itemId) + " × " + (botPick.nameZh || botPick.itemId)
+      };
+      root.MannequinEngine.equipSet(randomSet, catalog.itemsById);
+      onOutfitMutated();
+      return randomSet;
+    }
+
     var sets = catalog.outfitSets;
     if (sets.length === 0) {
       return null;

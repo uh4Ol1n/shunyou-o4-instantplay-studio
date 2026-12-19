@@ -50,6 +50,7 @@ build/
 
 ### Finals Tryon Worker & Runtime Assets ###
 runtime-data/
+.workbuddy/
 tryon-worker/.venv/
 tryon-worker/.pytest_cache/
 tryon-worker/**/__pycache__/

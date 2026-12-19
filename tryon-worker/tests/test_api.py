@@ -82,7 +82,7 @@ def test_female_top_transparent_zero_bleed() -> None:
     assert int(resp.headers["x-tryon-elapsed-ms"]) >= 0
 
     out = Image.open(io.BytesIO(resp.content))
-    assert out.size == (299, 1080)
+    assert out.size == (344, 1080)
     assert out.mode == "RGBA"
     pixels = out.get_flattened_data() if hasattr(out, "get_flattened_data") else out.getdata()
     bleed_pixels = sum(1 for r, g, b, a in pixels if a == 0 and (r or g or b))
@@ -110,7 +110,7 @@ def test_female_two_stage_top_then_bottom_preserves_top() -> None:
 
     img1 = Image.open(io.BytesIO(stage1.content)).convert("RGBA")
     img2 = Image.open(io.BytesIO(stage2.content)).convert("RGBA")
-    assert img2.size == (299, 1080)
+    assert img2.size == (344, 1080)
 
     # Chest pixel from stage 1 remains red while hip/thigh pixel turns blue in stage 2.
     chest_pixel = img2.getpixel((150, 320))

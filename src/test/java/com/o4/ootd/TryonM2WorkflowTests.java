@@ -226,9 +226,9 @@ class TryonM2WorkflowTests {
         assertEquals("female", female.gender());
         assertEquals(5, female.maxCustomItems());
         assertEquals(0, female.customCount());
-        assertEquals(List.of("C004", "C008", "C003"),
+        assertEquals(List.of("C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075"),
                 female.tops().stream().map(TryonWardrobeItem::itemId).toList());
-        assertEquals(List.of("C002", "C006", "C062"),
+        assertEquals(List.of("C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085"),
                 female.bottoms().stream().map(TryonWardrobeItem::itemId).toList());
 
         TryonWardrobeItem c003 = female.tops().stream()
@@ -247,9 +247,13 @@ class TryonM2WorkflowTests {
         assertEquals(19.99, c062.priceUsd());
         assertEquals("assets/tryon/thumbs/C062.webp", c062.thumbUrl());
 
-        assertEquals(16, female.matrixMap().size());
+        assertEquals(81, female.matrixMap().size());
         assertEquals("assets/tryon/NONE_NONE.webp", female.matrixMap().get("NONE_NONE"));
         assertEquals("assets/tryon/C003_C062.webp", female.matrixMap().get("C003_C062"));
+        assertEquals("assets/tryon/C071_C081.webp", female.matrixMap().get("C071_C081"));
+        assertEquals("assets/tryon/C075_C085.webp", female.matrixMap().get("C075_C085"));
+        assertEquals("assets/tryon/C004_C085.webp", female.matrixMap().get("C004_C085"));
+        assertEquals("assets/tryon/C074_C002.webp", female.matrixMap().get("C074_C002"));
         assertTrue(female.matrixMap().values().stream().noneMatch(v -> v.startsWith("/")));
 
         // 2. gender=male
@@ -455,7 +459,7 @@ class TryonM2WorkflowTests {
             List<CapturedGenerateRequest> femaleReqs = capturedRequests.stream()
                     .filter(r -> "female".equals(r.gender()))
                     .toList();
-            assertEquals(9, femaleReqs.size(), "Female top + bottom must trigger (1+3)+(1+4)=9 worker calls");
+            assertEquals(19, femaleReqs.size(), "Female top + bottom must trigger (1+8)+(1+9)=19 worker calls");
 
             List<CapturedGenerateRequest> femaleStage1Reqs = femaleReqs.stream()
                     .filter(r -> !r.hasBaseImage())
@@ -480,7 +484,7 @@ class TryonM2WorkflowTests {
             List<CapturedGenerateRequest> femaleStage2Reqs = femaleReqs.stream()
                     .filter(CapturedGenerateRequest::hasBaseImage)
                     .toList();
-            assertEquals(7, femaleStage2Reqs.size());
+            assertEquals(17, femaleStage2Reqs.size());
             assertTrue(femaleStage2Reqs.stream().allMatch(r -> "bottom".equals(r.slot())),
                     "Stage 2 must ALWAYS send slot=bottom regardless of new item being top or bottom");
 
@@ -488,7 +492,7 @@ class TryonM2WorkflowTests {
             List<CapturedGenerateRequest> topStage2Reqs = femaleStage2Reqs.stream()
                     .filter(r -> Arrays.equals(femaleTopSoloWebp, r.baseBytes()))
                     .toList();
-            assertEquals(4, topStage2Reqs.size());
+            assertEquals(9, topStage2Reqs.size());
             assertTrue(topStage2Reqs.stream().allMatch(r -> "bottom".equals(r.slot())
                     && r.garmentBytes() != null && !Arrays.equals(topPng, r.garmentBytes())));
 
@@ -496,7 +500,7 @@ class TryonM2WorkflowTests {
             List<CapturedGenerateRequest> bottomStage2Reqs = femaleStage2Reqs.stream()
                     .filter(r -> Arrays.equals(bottomPng, r.garmentBytes()))
                     .toList();
-            assertEquals(4, bottomStage2Reqs.size());
+            assertEquals(9, bottomStage2Reqs.size());
             assertTrue(bottomStage2Reqs.stream().allMatch(r -> "bottom".equals(r.slot())
                     && r.baseBytes() != null && r.baseBytes().length > 0));
 
@@ -508,10 +512,10 @@ class TryonM2WorkflowTests {
                     "Custom top + custom bottom combo must be generated exactly once with slot=bottom");
 
             TryonWardrobeResponse female = getWardrobe("female");
-            assertEquals(4, female.tops().size());
-            assertEquals(4, female.bottoms().size());
-            // (1 NONE + 4 tops) * (1 NONE + 4 bottoms) = 25 matrix entries
-            assertEquals(25, female.matrixMap().size());
+            assertEquals(9, female.tops().size());
+            assertEquals(9, female.bottoms().size());
+            // (1 NONE + 9 tops) * (1 NONE + 9 bottoms) = 100 matrix entries
+            assertEquals(100, female.matrixMap().size());
 
             String topId = first.itemId();
             String bottomId = second.itemId();
@@ -613,9 +617,9 @@ class TryonM2WorkflowTests {
 
         TryonWardrobeResponse female = getWardrobe("female");
         assertEquals(2, female.customCount());
-        assertEquals(3, female.tops().size(), "FAILED items must NOT enter tops[]");
-        assertEquals(3, female.bottoms().size(), "FAILED items must NOT enter bottoms[]");
-        assertEquals(16, female.matrixMap().size(), "FAILED items must NOT enter matrixMap");
+        assertEquals(8, female.tops().size(), "FAILED items must NOT enter tops[]");
+        assertEquals(8, female.bottoms().size(), "FAILED items must NOT enter bottoms[]");
+        assertEquals(81, female.matrixMap().size(), "FAILED items must NOT enter matrixMap");
     }
 
     @Test
@@ -729,12 +733,12 @@ class TryonM2WorkflowTests {
         // U203: BASE_READY with solo file -> keep BASE_READY & visible in wardrobe
         Files.write(thumbsDir.resolve("U203.png"), png);
         Files.write(femaleDir.resolve("U203_NONE.webp"), sampleWebpBytes);
-        // U204: GENERATING_BASE with solo + all 3 builtin combos -> heal to COMPLETED
+        // U204: GENERATING_BASE with solo + all 8 builtin combos -> heal to COMPLETED
         Files.write(thumbsDir.resolve("U204.png"), png);
         Files.write(femaleDir.resolve("U204_NONE.webp"), sampleWebpBytes);
-        Files.write(femaleDir.resolve("U204_C002.webp"), sampleWebpBytes);
-        Files.write(femaleDir.resolve("U204_C006.webp"), sampleWebpBytes);
-        Files.write(femaleDir.resolve("U204_C062.webp"), sampleWebpBytes);
+        for (String bid : List.of("C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085")) {
+            Files.write(femaleDir.resolve("U204_" + bid + ".webp"), sampleWebpBytes);
+        }
 
         WardrobeMetaStore seed = new WardrobeMetaStore(205, List.of(
                 new CustomItemMeta("U201", "female", "top", "断电中上衣", "#3A4659", 39.99, 27.99,
@@ -810,8 +814,8 @@ class TryonM2WorkflowTests {
 
         mockMvc.perform(get("/api/tryon/wardrobe").param("gender", "female"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.tops.length()").value(3))
-                .andExpect(jsonPath("$.bottoms.length()").value(3));
+                .andExpect(jsonPath("$.tops.length()").value(8))
+                .andExpect(jsonPath("$.bottoms.length()").value(8));
 
         mockMvc.perform(get("/api/outfits"))
                 .andExpect(status().isOk())
@@ -937,18 +941,18 @@ class TryonM2WorkflowTests {
             Path thumbsDir = femaleDir.resolve("thumbs");
             Files.createDirectories(thumbsDir);
 
-            // U101 (top): solo + 3 builtin combos; U102 (bottom): solo + 3 builtin combos; missing U101_U102.webp
+            // U101 (top): solo + 8 builtin combos; U102 (bottom): solo + 8 builtin combos; missing U101_U102.webp
             Files.write(thumbsDir.resolve("U101.png"), png);
             Files.write(femaleDir.resolve("U101_NONE.webp"), sampleWebpBytes);
-            Files.write(femaleDir.resolve("U101_C002.webp"), sampleWebpBytes);
-            Files.write(femaleDir.resolve("U101_C006.webp"), sampleWebpBytes);
-            Files.write(femaleDir.resolve("U101_C062.webp"), sampleWebpBytes);
+            for (String bid : List.of("C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085")) {
+                Files.write(femaleDir.resolve("U101_" + bid + ".webp"), sampleWebpBytes);
+            }
 
             Files.write(thumbsDir.resolve("U102.png"), png);
             Files.write(femaleDir.resolve("NONE_U102.webp"), sampleWebpBytes);
-            Files.write(femaleDir.resolve("C004_U102.webp"), sampleWebpBytes);
-            Files.write(femaleDir.resolve("C008_U102.webp"), sampleWebpBytes);
-            Files.write(femaleDir.resolve("C003_U102.webp"), sampleWebpBytes);
+            for (String tid : List.of("C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075")) {
+                Files.write(femaleDir.resolve(tid + "_U102.webp"), sampleWebpBytes);
+            }
 
             WardrobeMetaStore seed = new WardrobeMetaStore(103, orders.get(idx));
             Files.writeString(root.resolve("wardrobe-meta.json"),
@@ -969,13 +973,13 @@ class TryonM2WorkflowTests {
                     assertNotNull(itemView);
                     assertEquals(TryonTaskStatus.BASE_READY, itemView.status(),
                             "Order " + idx + " item " + id + " must converge to BASE_READY, not COMPLETED");
-                    assertEquals(4, itemView.progressDone());
-                    assertEquals(5, itemView.progressTotal());
+                    assertEquals(9, itemView.progressDone());
+                    assertEquals(10, itemView.progressTotal());
 
                     TryonTaskView taskView = restarted.getTask(itemView.taskId());
                     assertEquals(TryonTaskStatus.BASE_READY, taskView.status());
-                    assertEquals(4, taskView.progressDone());
-                    assertEquals(5, taskView.progressTotal());
+                    assertEquals(9, taskView.progressDone());
+                    assertEquals(10, taskView.progressTotal());
                 }
 
                 WardrobeMetaStore persisted = objectMapper.readValue(

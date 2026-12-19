@@ -51,8 +51,8 @@
   var boundStages = typeof WeakSet === "function" ? new WeakSet() : null;
 
   var TRYON_ASSET_BASE = "assets/tryon/";
-  var TRYON_TOP_IDS = ["C004", "C008", "C003"];
-  var TRYON_BOTTOM_IDS = ["C002", "C006", "C062"];
+  var TRYON_TOP_IDS = ["C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075"];
+  var TRYON_BOTTOM_IDS = ["C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085"];
 
   var MALE_TRYON_ASSET_BASE = "assets/tryon-male/";
   var MALE_TRYON_TOP_IDS = ["C013", "C014", "C018"];

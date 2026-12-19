@@ -70,8 +70,10 @@ public class TryonWardrobeService {
     private static final String RUNTIME_ASSET_PREFIX = "/runtime-assets/tryon/";
     private static final Pattern CUSTOM_SEQ_PATTERN = Pattern.compile("^U(\\d+)$");
 
-    private static final List<String> FEMALE_BUILTIN_TOPS = List.of("C004", "C008", "C003");
-    private static final List<String> FEMALE_BUILTIN_BOTTOMS = List.of("C002", "C006", "C062");
+    private static final List<String> FEMALE_BUILTIN_TOPS = List.of(
+            "C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075");
+    private static final List<String> FEMALE_BUILTIN_BOTTOMS = List.of(
+            "C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085");
     private static final List<String> MALE_BUILTIN_TOPS = List.of("C013", "C014", "C018");
     private static final List<String> MALE_BUILTIN_BOTTOMS = List.of("M002", "C012", "C016");
 
@@ -646,6 +648,11 @@ public class TryonWardrobeService {
                 ));
                 continue;
             }
+            TryonWardrobeItem extraFemale = buildExtraFemaleBuiltinItem(id, slot, gender, thumbUrl);
+            if (extraFemale != null) {
+                result.add(extraFemale);
+                continue;
+            }
             if ("M002".equals(id)) {
                 result.add(new TryonWardrobeItem(
                         "M002",
@@ -683,6 +690,52 @@ public class TryonWardrobeService {
             ));
         }
         return List.copyOf(result);
+    }
+
+    private TryonWardrobeItem buildExtraFemaleBuiltinItem(String id, String slot, String gender, String thumbUrl) {
+        return switch (id) {
+            case "C071" -> new TryonWardrobeItem(
+                    "C071", "雾灰蕾丝系带开衫", "Mist Grey Lace Tie Cardigan",
+                    "女装", slot, gender, "浅灰", "#9EA3AB", 34.99, 24.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C072" -> new TryonWardrobeItem(
+                    "C072", "摩卡粗棒针开衫", "Mocha Chunky Knit Cardigan",
+                    "女装", slot, gender, "摩卡棕", "#7A5C48", 38.99, 27.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C073" -> new TryonWardrobeItem(
+                    "C073", "奶白绞花毛衣", "Cream Cable-Knit Sweater",
+                    "女装", slot, gender, "奶白", "#F3EFE4", 35.99, 25.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C074" -> new TryonWardrobeItem(
+                    "C074", "藏青刺绣卫衣", "Navy Embroidered Sweatshirt",
+                    "女装", slot, gender, "藏青", "#1D2D50", 31.99, 22.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C075" -> new TryonWardrobeItem(
+                    "C075", "奶白泡泡袖衬衫", "Cream Puff-Sleeve Blouse",
+                    "女装", slot, gender, "奶白", "#F6F2E8", 29.99, 21.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C081" -> new TryonWardrobeItem(
+                    "C081", "灰蓝垂感阔腿裤", "Slate Blue Drape Wide-Leg Pants",
+                    "女装", slot, gender, "雾霾蓝", "#6C8EAD", 32.99, 23.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C082" -> new TryonWardrobeItem(
+                    "C082", "格纹斜裁拼接裙", "Plaid Bias-Cut Midi Skirt",
+                    "女装", slot, gender, "咖格", "#6B5344", 33.99, 24.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C083" -> new TryonWardrobeItem(
+                    "C083", "蓝灰细格蛋糕裙", "Blue-Grey Gingham Tiered Skirt",
+                    "女装", slot, gender, "蓝灰", "#7C8C9E", 30.99, 22.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C084" -> new TryonWardrobeItem(
+                    "C084", "藏青格纹织带牛仔裤", "Navy Plaid-Trim Denim Jeans",
+                    "女装", slot, gender, "藏青", "#243452", 36.99, 26.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C085" -> new TryonWardrobeItem(
+                    "C085", "千鸟格百褶短裙", "Houndstooth Pleated Mini Skirt",
+                    "女装", slot, gender, "黑白格", "#3A3D42", 26.99, 18.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            default -> null;
+        };
     }
 
     private Map<String, String> buildBuiltinMatrix(String gender, List<String> topIds, List<String> bottomIds) {
