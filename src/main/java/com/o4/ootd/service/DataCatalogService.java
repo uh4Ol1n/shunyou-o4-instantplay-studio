@@ -136,15 +136,17 @@ public class DataCatalogService {
      * 同名颜色（藏青/黑色/焦糖等）在补充目录中使用新款专属色值。
      */
     private static final Map<String, String> EXTRA_COLOR_HEX_MAP = Map.ofEntries(
-            Map.entry("雾灰", "#8A8F98"),
-            Map.entry("藏青", "#2E3A59"),
-            Map.entry("酒红", "#722F37"),
-            Map.entry("燕麦色", "#E5D8C5"),
-            Map.entry("黑色", "#22252A"),
             Map.entry("奶白", "#F2EDE4"),
-            Map.entry("焦糖", "#B0722F"),
-            Map.entry("雾蓝", "#7C93B8"),
-            Map.entry("军绿", "#5A6B4D")
+            Map.entry("宝蓝", "#2748A0"),
+            Map.entry("深灰", "#4A4E55"),
+            Map.entry("浅灰", "#CBD0D6"),
+            Map.entry("黑色", "#22252A"),
+            Map.entry("黑白", "#34373D"),
+            Map.entry("卡其", "#B79B72"),
+            Map.entry("黑橙", "#C5601F"),
+            Map.entry("炭黑", "#2A2B2F"),
+            Map.entry("浅蓝", "#8EAED0"),
+            Map.entry("棕色", "#8A5A33")
     );
 
     private final Map<String, SiteInfo> sitesByRegion = new LinkedHashMap<>();
