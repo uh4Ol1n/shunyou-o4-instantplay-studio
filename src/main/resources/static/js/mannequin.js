@@ -58,6 +58,9 @@
   var MALE_TRYON_TOP_IDS = ["C013", "C014", "C018"];
   var MALE_TRYON_BOTTOM_IDS = ["M002", "C012", "C016"];
 
+  var HIDDEN_UNLOCK_STORAGE_KEY = "ootd_hidden_unlocked";
+  var HIDDEN_TRANSFORM_DURATION_MS = 1200;
+
   function createDefaultGenderWardrobe(gender) {
     var isMale = gender === "male";
     var baseUrl = isMale ? MALE_TRYON_ASSET_BASE : TRYON_ASSET_BASE;
@@ -88,7 +91,8 @@
     return {
       topSet: topSet,
       bottomSet: bottomSet,
-      matrixMap: matrixMap
+      matrixMap: matrixMap,
+      hiddenSets: []
     };
   }
 
@@ -121,6 +125,9 @@
       bottomId: null
     },
     pendingListeners: [],
+    hiddenListeners: [],
+    lastHiddenSetId: null,
+    hiddenTransformTimer: null,
     layers: {},
     presetAngle: 0,
     gender: "female",
@@ -1364,6 +1371,99 @@
     };
   }
 
+  function getHiddenStorage() {
+    try {
+      if (globalScope && globalScope.localStorage) {
+        return globalScope.localStorage;
+      }
+      if (typeof localStorage !== "undefined" && localStorage) {
+        return localStorage;
+      }
+    } catch (_err) {
+      return null;
+    }
+    return null;
+  }
+
+  function readUnlockedHiddenIds() {
+    var storage = getHiddenStorage();
+    if (!storage) return [];
+    try {
+      var raw = storage.getItem(HIDDEN_UNLOCK_STORAGE_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      var ids = [];
+      var seen = {};
+      for (var i = 0; i < parsed.length; i += 1) {
+        var val = parsed[i];
+        if (typeof val === "string" && val && !seen[val]) {
+          seen[val] = true;
+          ids.push(val);
+        }
+      }
+      return ids;
+    } catch (_err2) {
+      return [];
+    }
+  }
+
+  function writeUnlockedHiddenIds(ids) {
+    var storage = getHiddenStorage();
+    if (!storage) return;
+    try {
+      storage.setItem(HIDDEN_UNLOCK_STORAGE_KEY, JSON.stringify(Array.isArray(ids) ? ids : []));
+    } catch (_err) {
+      // Ignore storage failures under restricted browsing modes
+    }
+  }
+
+  function notifyHiddenSetUnlock(setId, rule, gender, isNewUnlock) {
+    if (!Array.isArray(state.hiddenListeners) || state.hiddenListeners.length === 0) {
+      return;
+    }
+    var listeners = state.hiddenListeners.slice();
+    var payload = {
+      setId: setId,
+      rule: rule,
+      gender: gender,
+      isNewUnlock: isNewUnlock
+    };
+    for (var i = 0; i < listeners.length; i += 1) {
+      var listener = listeners[i];
+      if (typeof listener === "function") {
+        try {
+          listener(payload);
+        } catch (_err) {
+          // ignore listener errors
+        }
+      }
+    }
+  }
+
+  function triggerHiddenSetUnlock(setId, rule, gender) {
+    if (state.hiddenTransformTimer !== null) {
+      clearTimeout(state.hiddenTransformTimer);
+      state.hiddenTransformTimer = null;
+    }
+    var unlockedIds = readUnlockedHiddenIds();
+    var isNewUnlock = unlockedIds.indexOf(setId) === -1;
+    if (isNewUnlock) {
+      unlockedIds.push(setId);
+      writeUnlockedHiddenIds(unlockedIds);
+    }
+    if (state.stageEl && state.stageEl.classList) {
+      state.stageEl.classList.add("is-hidden-transform");
+      state.hiddenTransformTimer = setTimeout(function () {
+        state.hiddenTransformTimer = null;
+        if (state.stageEl && state.stageEl.classList) {
+          state.stageEl.classList.remove("is-hidden-transform");
+        }
+      }, HIDDEN_TRANSFORM_DURATION_MS);
+    }
+    notifyHiddenSetUnlock(setId, rule, gender, isNewUnlock);
+  }
+
   function syncPendingPill(isPending) {
     if (!state.pendingPillEl) return;
     state.pendingPillEl.hidden = !Boolean(isPending);
@@ -1412,6 +1512,39 @@
     };
   }
 
+  function onHiddenSetUnlock(cb) {
+    if (typeof cb !== "function") {
+      return function () {};
+    }
+    state.hiddenListeners.push(cb);
+    return function () {
+      state.hiddenListeners = state.hiddenListeners.filter(function (fn) {
+        return fn !== cb;
+      });
+    };
+  }
+
+  function normalizeHiddenSetRule(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var setId = typeof raw.setId === "string" ? raw.setId.trim() : "";
+    var requiredTopId = typeof raw.requiredTopId === "string" ? raw.requiredTopId.trim() : "";
+    var requiredBottomId = typeof raw.requiredBottomId === "string" ? raw.requiredBottomId.trim() : "";
+    var transformImageUrl = typeof raw.transformImageUrl === "string" ? raw.transformImageUrl.trim() : "";
+    if (!setId || !requiredTopId || !requiredBottomId || !transformImageUrl) {
+      return null;
+    }
+    var copy = {};
+    var keys = Object.keys(raw);
+    for (var i = 0; i < keys.length; i += 1) {
+      copy[keys[i]] = raw[keys[i]];
+    }
+    copy.setId = setId;
+    copy.requiredTopId = requiredTopId;
+    copy.requiredBottomId = requiredBottomId;
+    copy.transformImageUrl = transformImageUrl;
+    return copy;
+  }
+
   function setTryonWardrobe(gender, wardrobeData) {
     var g = (typeof gender === "string" && gender.trim().toLowerCase() === "male") ? "male" : "female";
     if (!wardrobeData || typeof wardrobeData !== "object") {
@@ -1456,6 +1589,14 @@
           if (rawClean.indexOf("/runtime-assets/") === 0 || cleanUrl.indexOf("/runtime-assets/") !== -1) {
             preloadImageUrl(cleanUrl);
           }
+        }
+      }
+    }
+    if (Array.isArray(wardrobeData.hiddenSets)) {
+      for (var hi = 0; hi < wardrobeData.hiddenSets.length; hi += 1) {
+        var hiddenRule = normalizeHiddenSetRule(wardrobeData.hiddenSets[hi]);
+        if (hiddenRule) {
+          nextStore.hiddenSets.push(hiddenRule);
         }
       }
     }
@@ -1530,6 +1671,29 @@
     }
 
     var exactKey = (topId || "NONE") + "_" + (bottomId || "NONE");
+    if (topId && bottomId && Array.isArray(store.hiddenSets) && store.hiddenSets.length > 0) {
+      for (var hi = 0; hi < store.hiddenSets.length; hi += 1) {
+        var hiddenRule = store.hiddenSets[hi];
+        if (
+          hiddenRule &&
+          hiddenRule.requiredTopId === topId &&
+          hiddenRule.requiredBottomId === bottomId
+        ) {
+          return {
+            mode: "photo",
+            src: resolveTryonAssetUrl(hiddenRule.transformImageUrl),
+            exact: true,
+            pending: false,
+            reason: "",
+            hiddenSetId: hiddenRule.setId,
+            hiddenSet: hiddenRule,
+            topId: topId,
+            bottomId: bottomId,
+            fallbackSrc: store.matrixMap[exactKey] || store.matrixMap.NONE_NONE
+          };
+        }
+      }
+    }
     var exactSrc = store.matrixMap[exactKey];
     var fallbackSrc = resolveFallbackSoloSrc(store, topId, bottomId, g);
 
@@ -1631,6 +1795,7 @@
 
     var plan = resolveTryonPhotoPlan(g);
     if (plan.mode === "svg" || !plan.src) {
+      state.lastHiddenSetId = null;
       setPendingTryonState({
         pending: false,
         reason: "",
@@ -1650,6 +1815,15 @@
       topId: plan.topId,
       bottomId: plan.bottomId
     });
+
+    if (plan.hiddenSetId) {
+      if (state.lastHiddenSetId !== plan.hiddenSetId) {
+        state.lastHiddenSetId = plan.hiddenSetId;
+        triggerHiddenSetUnlock(plan.hiddenSetId, plan.hiddenSet, g);
+      }
+    } else {
+      state.lastHiddenSetId = null;
+    }
 
     if (plan.src === state.currentPhotoSrc) {
       state.photoSeq += 1;
@@ -2245,6 +2419,23 @@
     };
   }
 
+  function getHiddenCollection() {
+    var femaleCount = wardrobeStore.female && Array.isArray(wardrobeStore.female.hiddenSets)
+      ? wardrobeStore.female.hiddenSets.length
+      : 0;
+    var maleCount = wardrobeStore.male && Array.isArray(wardrobeStore.male.hiddenSets)
+      ? wardrobeStore.male.hiddenSets.length
+      : 0;
+    return {
+      unlockedIds: readUnlockedHiddenIds(),
+      total: femaleCount + maleCount
+    };
+  }
+
+  function getCurrentPhotoSrc() {
+    return state.currentPhotoSrc || null;
+  }
+
   function getSummaryItems() {
     var list = [];
     if (state.equipped.dress) {
@@ -2289,6 +2480,9 @@
     setTryonWardrobe: setTryonWardrobe,
     getTryonPendingState: getTryonPendingState,
     onPendingComboChange: onPendingComboChange,
+    onHiddenSetUnlock: onHiddenSetUnlock,
+    getHiddenCollection: getHiddenCollection,
+    getCurrentPhotoSrc: getCurrentPhotoSrc,
     buildGarmentSvg: buildGarmentSvg,
     buildGarmentThumbnailSvg: buildGarmentThumbnailSvg
   };

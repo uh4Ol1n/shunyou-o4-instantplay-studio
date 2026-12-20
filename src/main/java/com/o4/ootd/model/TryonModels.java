@@ -136,6 +136,41 @@ public final class TryonModels {
     ) {
     }
 
+    /**
+     * 隐藏羁绊套装的分析结果覆盖项（styleTag + 至少一条限定夸赞）。
+     */
+    public record AnalysisOverride(
+            String styleTag,
+            List<String> highlights
+    ) {
+        public AnalysisOverride {
+            highlights = copyNonNullList(highlights);
+        }
+    }
+
+    /**
+     * 隐藏羁绊套装规则：内置指定上下装组合命中后触发限定造型与分析文案覆盖。
+     */
+    public record HiddenSetRule(
+            String setId,
+            String gender,
+            String requiredTopId,
+            String requiredBottomId,
+            List<String> requiredTraits,
+            String transformImageUrl,
+            String setTitle,
+            String hairDesc,
+            String shoesDesc,
+            String poseDesc,
+            AnalysisOverride analysisOverride,
+            String plazaBadgeText,
+            boolean placeholder
+    ) {
+        public HiddenSetRule {
+            requiredTraits = copyNonNullList(requiredTraits);
+        }
+    }
+
     public record TryonWardrobeResponse(
             String gender,
             int maxCustomItems,
@@ -143,13 +178,30 @@ public final class TryonModels {
             List<TryonWardrobeItem> tops,
             List<TryonWardrobeItem> bottoms,
             List<TryonCustomItemView> customItems,
-            Map<String, String> matrixMap
+            Map<String, String> matrixMap,
+            List<HiddenSetRule> hiddenSets
     ) {
         public TryonWardrobeResponse {
             tops = copyNonNullList(tops);
             bottoms = copyNonNullList(bottoms);
             customItems = copyNonNullList(customItems);
             matrixMap = copyNonNullMap(matrixMap);
+            hiddenSets = copyNonNullList(hiddenSets);
+        }
+
+        /**
+         * 兼容旧调用方的 7 参构造器，hiddenSets 默认为空列表。
+         */
+        public TryonWardrobeResponse(
+                String gender,
+                int maxCustomItems,
+                int customCount,
+                List<TryonWardrobeItem> tops,
+                List<TryonWardrobeItem> bottoms,
+                List<TryonCustomItemView> customItems,
+                Map<String, String> matrixMap
+        ) {
+            this(gender, maxCustomItems, customCount, tops, bottoms, customItems, matrixMap, List.of());
         }
     }
 

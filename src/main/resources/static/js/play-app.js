@@ -19,6 +19,52 @@
   var TOUCH_SWIPE_THRESHOLD_PX = 8;
   var LONG_PRESS_MS = 220;
   var CLICK_SUPPRESS_MS = 350;
+  var CART_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
+  var CART_TRYON_POLL_MS = 1200;
+  var CART_TRYON_MAX_POLLS = 100;
+
+  var LOCAL_EGG_DEFS = [
+    {
+      itemId: "EGG_F_COS_TOP",
+      nameZh: "轻奇幻旅人 Cos 斗篷开衫",
+      gender: "female",
+      slot: "top",
+      equipTopId: "C003",
+      equipBottomId: "C062",
+      thumbUrl: "assets/tryon/thumbs/C003.webp",
+      eggTag: "轻奇幻旅人 Cos 套装"
+    },
+    {
+      itemId: "EGG_F_COS_BOTTOM",
+      nameZh: "星穹百褶半身裙",
+      gender: "female",
+      slot: "bottom",
+      equipTopId: "C003",
+      equipBottomId: "C062",
+      thumbUrl: "assets/tryon/thumbs/C062.webp",
+      eggTag: "轻奇幻旅人 Cos 套装"
+    },
+    {
+      itemId: "EGG_M_STAGE_TOP",
+      nameZh: "舞台内搭象牙白针织 Polo",
+      gender: "male",
+      slot: "top",
+      equipTopId: "C018",
+      equipBottomId: "M002",
+      thumbUrl: "assets/tryon-male/thumbs/C018.webp",
+      eggTag: "潮酷复古背带裤 · 练习生限定"
+    },
+    {
+      itemId: "EGG_M_STAGE_BOTTOM",
+      nameZh: "潮酷复古背带裤 · 练习生限定",
+      gender: "male",
+      slot: "bottom",
+      equipTopId: "C018",
+      equipBottomId: "M002",
+      thumbUrl: "assets/tryon-male/thumbs/M002.webp",
+      eggTag: "潮酷复古背带裤 · 练习生限定"
+    }
+  ];
 
   var state = {
     userId: "",
@@ -43,7 +89,38 @@
     wardrobeSeqByGender: { female: 0, male: 0 },
     pendingTryonInfo: null,
     wardrobePollTimer: null,
-    unsubscribePendingCombo: null
+    unsubscribePendingCombo: null,
+    refInviter: null,
+    inviteBannerVisible: false,
+    inviteBannerDismissed: false,
+    referralClaimInFlight: false,
+    referralClaimSettled: false,
+    hiddenUnlockNotice: null,
+    hiddenUnlockTimer: null,
+    unsubscribeHiddenUnlock: null,
+    stylistSeq: 0,
+    stylistAnalysis: null,
+    stylistKey: "",
+    stylistTopId: "",
+    stylistBottomId: "",
+    stylistLoadingKey: "",
+    stylistCardOpen: false,
+    cartOpen: false,
+    cartItems: [],
+    cartLoading: false,
+    cartOffline: false,
+    cartSeq: 0,
+    cartMaxItems: null,
+    cartImporting: false,
+    cartTryon: null,
+    cartTryonTimer: null,
+    cartTryonSeq: 0,
+    checkoutOpen: false,
+    checkoutContext: null,
+    checkoutSubmitting: false,
+    posterOpen: false,
+    posterDrawSeq: 0,
+    posterData: null
   };
 
   var dom = {};
@@ -58,6 +135,9 @@
   var lastFocusedBeforeGiftModal = null;
   var lastFocusedBeforePoolModal = null;
   var lastFocusedBeforeHistoryModal = null;
+  var lastFocusedBeforeCartDrawer = null;
+  var lastFocusedBeforeCheckoutDrawer = null;
+  var lastFocusedBeforePosterModal = null;
 
   function qs(id) {
     return document.getElementById(id);
@@ -178,6 +258,56 @@
 
     dom.debugPopover = qs("debug-popover");
     dom.debugStatusNote = qs("debug-status-note");
+
+    dom.hiddenCollectionBadge = qs("hidden-collection-badge");
+    dom.btnOpenCart = qs("btn-open-cart");
+    dom.btnOpenPlaza = qs("btn-open-plaza");
+    dom.mannequinColumn = document.querySelector(".mannequin-column");
+
+    dom.stylistCapsule = qs("stylist-capsule");
+    dom.stylistCapsuleEmoji = qs("stylist-capsule-emoji");
+    dom.stylistCapsuleTitle = qs("stylist-capsule-title");
+    dom.stylistCapsuleHidden = qs("stylist-capsule-hidden");
+    dom.stylistCapsuleScores = qs("stylist-capsule-scores");
+    dom.stylistCard = qs("stylist-card");
+    dom.stylistCardBody = qs("stylist-card-body");
+    dom.btnCloseStylistCard = qs("btn-close-stylist-card");
+
+    dom.giftEvalComment = qs("gift-eval-comment");
+
+    dom.cartBackdrop = qs("cart-backdrop");
+    dom.cartDrawer = qs("cart-drawer");
+    dom.btnCloseCart = qs("btn-close-cart");
+    dom.cartOfflineNote = qs("cart-offline-note");
+    dom.cartList = qs("cart-list");
+    dom.cartImportFile = qs("cart-import-file");
+    dom.cartImportName = qs("cart-import-name");
+    dom.cartImportGender = qs("cart-import-gender");
+    dom.cartImportSlot = qs("cart-import-slot");
+    dom.cartImportOrigPrice = qs("cart-import-orig-price");
+    dom.cartImportPrice = qs("cart-import-price");
+    dom.cartImportError = qs("cart-import-error");
+    dom.btnCartImport = qs("btn-cart-import");
+    dom.btnCartCheckout = qs("btn-cart-checkout");
+
+    dom.checkoutBackdrop = qs("checkout-backdrop");
+    dom.checkoutDrawer = qs("checkout-drawer");
+    dom.btnCloseCheckout = qs("btn-close-checkout");
+    dom.checkoutBody = qs("checkout-body");
+    dom.checkoutReceipt = qs("checkout-receipt");
+    dom.checkoutError = qs("checkout-error");
+    dom.btnCheckoutSubmit = qs("btn-checkout-submit");
+    dom.btnCheckoutContinue = qs("btn-checkout-continue");
+
+    dom.posterModal = qs("poster-modal");
+    dom.posterDialog = document.querySelector(".poster-dialog");
+    dom.btnClosePoster = qs("btn-close-poster");
+    dom.posterCanvas = qs("poster-canvas");
+    dom.btnPosterDownload = qs("btn-poster-download");
+    dom.btnPosterInvite = qs("btn-poster-invite");
+    dom.posterFeedbackNote = qs("poster-feedback-note");
+
+    dom.toastRegion = qs("toast-region");
   }
 
   /* ==========================================================================
@@ -515,6 +645,7 @@
       if (root.MannequinEngine && typeof root.MannequinEngine.setTryonWardrobe === "function") {
         root.MannequinEngine.setTryonWardrobe(g, wardrobeData);
       }
+      renderHiddenCollectionBadge();
       if (g !== state.mannequinGender) {
         return wardrobeData;
       }
@@ -718,6 +849,8 @@
     state.revealedPricing = null;
     syncAllRackSelections();
     syncBottomGuessBar();
+    maybeClaimReferral();
+    refreshStylistAnalysisForCurrentOutfit();
   }
 
   function equipGarment(item) {
@@ -773,9 +906,8 @@
           }
         }
         if (topPick.itemId === curTopId && botPick.itemId === curBotId) {
-          var altIdx = (tops.indexOf(topPick) + 1) % tops.length;
           if (tops.length > 1) {
-            topPick = tops[altIdx];
+            topPick = tops[(tops.indexOf(topPick) + 1) % tops.length];
           } else {
             botPick = bottoms[(bottoms.indexOf(botPick) + 1) % bottoms.length];
           }
@@ -1163,6 +1295,2670 @@
   }
 
   /* ==========================================================================
+     Finals Extensions: Shared Utilities, Toasts & Clipboard Fallbacks
+     ========================================================================== */
+
+  function safeStorageGet(key) {
+    try {
+      if (global.localStorage) {
+        var val = global.localStorage.getItem(key);
+        return val === null || val === undefined ? null : String(val);
+      }
+    } catch (_err) {
+      return null;
+    }
+    return null;
+  }
+
+  function safeStorageSet(key, value) {
+    try {
+      if (global.localStorage) {
+        global.localStorage.setItem(key, String(value));
+      }
+    } catch (_err) {
+      // Ignore storage failures under restricted browsing modes
+    }
+  }
+
+  function showToast(message, kind, duration) {
+    if (!dom.toastRegion || !message) return;
+    var toast = el("div", "play-toast" + (kind ? " is-" + kind : ""), String(message));
+    dom.toastRegion.appendChild(toast);
+    while (dom.toastRegion.children && dom.toastRegion.children.length > 3) {
+      dom.toastRegion.removeChild(dom.toastRegion.firstChild);
+    }
+    var ttl = typeof duration === "number" && duration > 0 ? duration : 3200;
+    global.setTimeout(function () {
+      if (!toast.parentNode) return;
+      toast.classList.add("is-leaving");
+      global.setTimeout(function () {
+        if (toast.parentNode) {
+          toast.parentNode.removeChild(toast);
+        }
+      }, 200);
+    }, ttl);
+  }
+
+  function getApiBase() {
+    if (root.DataService && typeof root.DataService.apiBase === "string") {
+      return root.DataService.apiBase.replace(/\/+$/, "");
+    }
+    return "";
+  }
+
+  function extractErrorMessage(res, fallback) {
+    if (res && res.data && typeof res.data === "object") {
+      if (res.data.message) return String(res.data.message);
+      if (res.data.code) return String(res.data.code);
+    }
+    if (res && res.message) return String(res.message);
+    return fallback || "请求未成功，请稍后重试";
+  }
+
+  function apiFetchJson(path, options, timeoutMs) {
+    var url = path;
+    if (typeof path === "string" && path.charAt(0) === "/") {
+      var base = getApiBase();
+      if (base) {
+        url = base + path;
+      }
+    }
+    var fetchFn = (typeof global.fetch === "function") ? global.fetch.bind(global) : null;
+    if (!fetchFn) {
+      return Promise.resolve({
+        ok: false,
+        status: 0,
+        data: null,
+        aborted: false,
+        message: "当前环境不支持网络请求"
+      });
+    }
+    var controller = (typeof global.AbortController === "function") ? new global.AbortController() : null;
+    var opts = options ? Object.assign({}, options) : {};
+    if (controller) {
+      opts.signal = controller.signal;
+    }
+    var timer = null;
+    if (controller) {
+      timer = global.setTimeout(function () {
+        try {
+          controller.abort();
+        } catch (_err) {
+          // Ignore abort errors
+        }
+      }, timeoutMs || 15000);
+    }
+    var cleanup = function (result) {
+      if (timer !== null) {
+        global.clearTimeout(timer);
+        timer = null;
+      }
+      return result;
+    };
+    return Promise.resolve()
+      .then(function () {
+        return fetchFn(url, opts);
+      })
+      .then(function (res) {
+        if (!res || typeof res.text !== "function") {
+          return {
+            ok: false,
+            status: res && res.status ? res.status : 0,
+            data: null,
+            aborted: false,
+            message: "服务器响应异常"
+          };
+        }
+        return res.text().then(function (text) {
+          var data = null;
+          if (text) {
+            try {
+              data = JSON.parse(text);
+            } catch (_parseErr) {
+              data = null;
+            }
+          }
+          return {
+            ok: Boolean(res.ok),
+            status: res.status || 0,
+            data: data,
+            aborted: false
+          };
+        });
+      })
+      .catch(function (err) {
+        var aborted = Boolean(err && err.name === "AbortError");
+        return {
+          ok: false,
+          status: 0,
+          data: null,
+          aborted: aborted,
+          message: aborted ? "请求超时，请稍后重试" : "网络开小差了，请检查连接后重试"
+        };
+      })
+      .then(cleanup);
+  }
+
+  function fetchImageBlob(url) {
+    var fetchFn = (typeof global.fetch === "function") ? global.fetch.bind(global) : null;
+    if (!fetchFn || !url) {
+      return Promise.resolve(null);
+    }
+    return Promise.resolve()
+      .then(function () {
+        return fetchFn(url);
+      })
+      .then(function (res) {
+        if (!res || !res.ok || typeof res.blob !== "function") {
+          return null;
+        }
+        return res.blob();
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function copyTextWithFallback(text, feedbackEl, hostEl, successMsg, fallbackMsg, fallbackAriaLabel) {
+    var nav = typeof navigator !== "undefined" ? navigator : null;
+    var applyResult = function (copied) {
+      if (feedbackEl) {
+        feedbackEl.textContent = copied ? successMsg : fallbackMsg;
+        feedbackEl.hidden = false;
+      }
+      if (!copied && hostEl) {
+        var box = hostEl.querySelector(".share-fallback-box");
+        if (!box) {
+          box = document.createElement("textarea");
+          box.className = "share-fallback-box";
+          box.readOnly = true;
+          box.rows = 3;
+          box.setAttribute("aria-label", fallbackAriaLabel || "可手动复制的文本");
+          hostEl.appendChild(box);
+        }
+        box.value = text;
+        box.style.height = "auto";
+        box.style.height = Math.max(box.scrollHeight + 2, 74) + "px";
+        try {
+          box.focus();
+          box.select();
+          box.scrollTop = 0;
+          if (typeof box.scrollIntoView === "function") {
+            box.scrollIntoView({ block: "nearest" });
+          }
+        } catch (_err) {
+          // Ignore selection failures
+        }
+      }
+    };
+    if (nav && nav.clipboard && typeof nav.clipboard.writeText === "function") {
+      try {
+        Promise.resolve(nav.clipboard.writeText(text))
+          .then(function () {
+            applyResult(true);
+          })
+          .catch(function () {
+            var ok = execCommandCopyFallback(text);
+            applyResult(ok);
+          });
+        return;
+      } catch (_err) {
+        // Fall through to execCommand fallback
+      }
+    }
+    var fallbackOk = execCommandCopyFallback(text);
+    applyResult(fallbackOk);
+  }
+
+  function buildInviteUrl() {
+    var uid = state.userId || (root.DataService ? root.DataService.getOrCreateUserId() : "");
+    var loc = global.location;
+    if (!loc) {
+      return "?ref=" + encodeURIComponent(uid);
+    }
+    var base = "";
+    if (loc.origin && loc.origin !== "null" && typeof loc.pathname === "string") {
+      base = loc.origin + loc.pathname;
+    } else {
+      base = String(loc.href || "").split("#")[0].split("?")[0];
+    }
+    var parts = [];
+    var add = function (key, value) {
+      if (value !== undefined && value !== null && String(value).trim() !== "") {
+        parts.push(encodeURIComponent(key) + "=" + encodeURIComponent(String(value).trim()));
+      }
+    };
+    var existing = null;
+    try {
+      if (typeof global.URLSearchParams === "function") {
+        existing = new global.URLSearchParams(typeof loc.search === "string" ? loc.search : "");
+      }
+    } catch (_err) {
+      existing = null;
+    }
+    if (existing) {
+      add("mode", existing.get("mode"));
+      add("gameId", existing.get("gameId"));
+    }
+    add("ref", uid);
+    return base + (parts.length > 0 ? "?" + parts.join("&") : "");
+  }
+
+  function copyInviteLinkWithFeedback(feedbackEl, hostEl) {
+    var inviteUrl = buildInviteUrl();
+    copyTextWithFallback(
+      inviteUrl,
+      feedbackEl,
+      hostEl,
+      "已复制邀请链接，快分享给好友一起来试衣猜价！",
+      "当前浏览器限制自动剪贴板，请复制下方邀请链接分享给好友：",
+      "可手动复制的邀请链接"
+    );
+  }
+
+  /* ==========================================================================
+     Finals Extensions: Hidden Set Collection & Unlock Banner
+     ========================================================================== */
+
+  function getHiddenSetsForGender(gender) {
+    var cfg = state.h5Config || {};
+    var map = cfg.hiddenSetsByGender || {};
+    var key = gender === "male" ? "male" : "female";
+    var list = map[key];
+    return Array.isArray(list) ? list : [];
+  }
+
+  function findHiddenSetRule(gender, topId, bottomId) {
+    if (!topId || !bottomId) return null;
+    var list = getHiddenSetsForGender(gender);
+    for (var i = 0; i < list.length; i += 1) {
+      var rule = list[i];
+      if (rule && rule.requiredTopId === topId && rule.requiredBottomId === bottomId) {
+        return rule;
+      }
+    }
+    return null;
+  }
+
+  function hiddenRuleToView(rule) {
+    if (!rule || typeof rule !== "object") return null;
+    return {
+      setId: rule.setId ? String(rule.setId) : "",
+      setTitle: rule.setTitle ? String(rule.setTitle) : "隐藏限定套装",
+      plazaBadgeText: rule.plazaBadgeText ? String(rule.plazaBadgeText) : "✨ 隐藏限定",
+      hairDesc: rule.hairDesc ? String(rule.hairDesc) : "",
+      shoesDesc: rule.shoesDesc ? String(rule.shoesDesc) : "",
+      poseDesc: rule.poseDesc ? String(rule.poseDesc) : "",
+      transformImageUrl: rule.transformImageUrl ? String(rule.transformImageUrl) : ""
+    };
+  }
+
+  function renderHiddenCollectionBadge() {
+    if (!dom.hiddenCollectionBadge) return;
+    var engine = root.MannequinEngine;
+    if (!engine || typeof engine.getHiddenCollection !== "function") {
+      dom.hiddenCollectionBadge.hidden = true;
+      return;
+    }
+    var coll = null;
+    try {
+      coll = engine.getHiddenCollection();
+    } catch (_err) {
+      coll = null;
+    }
+    var totalRaw = coll && coll.total !== undefined && coll.total !== null ? Number(coll.total) : 0;
+    var total = Number.isFinite(totalRaw) ? Math.max(0, Math.floor(totalRaw)) : 0;
+    if (total <= 0) {
+      dom.hiddenCollectionBadge.hidden = true;
+      dom.hiddenCollectionBadge.textContent = "";
+      return;
+    }
+    var unlockedIds = coll && Array.isArray(coll.unlockedIds) ? coll.unlockedIds : [];
+    var unlockedCount = Math.min(unlockedIds.length, total);
+    dom.hiddenCollectionBadge.hidden = false;
+    dom.hiddenCollectionBadge.textContent = "🏆 隐藏图鉴 " + unlockedCount + "/" + total;
+  }
+
+  function handleHiddenSetUnlock(payload) {
+    var rule = payload && payload.rule ? payload.rule : null;
+    var title = rule && rule.setTitle ? String(rule.setTitle) : "隐藏限定套装";
+    if (state.hiddenUnlockTimer) {
+      clearTimeout(state.hiddenUnlockTimer);
+      state.hiddenUnlockTimer = null;
+    }
+    state.hiddenUnlockNotice = {
+      message: "🎉 恭喜解锁隐藏羁绊套装：" + title
+    };
+    renderHiddenCollectionBadge();
+    renderStatusBanners();
+    state.hiddenUnlockTimer = setTimeout(function () {
+      state.hiddenUnlockTimer = null;
+      state.hiddenUnlockNotice = null;
+      renderStatusBanners();
+    }, 4000);
+  }
+
+  /* ==========================================================================
+     Finals Extensions: AI Stylist Capsule & Analysis Card
+     ========================================================================== */
+
+  function clampScoreValue(value, fallback) {
+    var num = Number(value);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.max(0, Math.min(100, Math.round(num)));
+  }
+
+  function hashString(str) {
+    var text = String(str || "");
+    var hash = 2166136261;
+    for (var i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul ? Math.imul(hash, 16777619) : ((hash * 16777619) >>> 0);
+    }
+    return (hash >>> 0);
+  }
+
+  function deriveStylistEmotionTag(analysis) {
+    if (!analysis) return "✨";
+    if (analysis.hiddenSet) {
+      var sid = String(analysis.hiddenSet.setId || "");
+      if (sid.indexOf("FEMALE") !== -1 || sid.indexOf("COS") !== -1) return "🌌";
+      if (sid.indexOf("MALE") !== -1 || sid.indexOf("STAGE") !== -1) return "🎤";
+      return "✨";
+    }
+    var avg = (Number(analysis.slimmingScore || 0) + Number(analysis.colorScore || 0) + Number(analysis.sceneScore || 0)) / 3;
+    if (avg >= 90) return "👑";
+    if (avg >= 84) return "✨";
+    if (avg >= 78) return "🔥";
+    return "💫";
+  }
+
+  function buildLocalStylistAnalysis(pair, gender) {
+    var top = pair && pair.top ? pair.top : null;
+    var bottom = pair && pair.bottom ? pair.bottom : null;
+    if (!top || !bottom) return null;
+    var pricing = computeOutfitPricing(pair);
+    var g = gender === "male" ? "male" : "female";
+    var hiddenRule = findHiddenSetRule(g, top.itemId, bottom.itemId);
+    var hiddenSet = hiddenRuleToView(hiddenRule);
+    var topTags = Array.isArray(top.tags) ? top.tags : [];
+    var bottomTags = Array.isArray(bottom.tags) ? bottom.tags : [];
+    var commonTags = [];
+    for (var i = 0; i < topTags.length; i += 1) {
+      if (bottomTags.indexOf(topTags[i]) !== -1 && commonTags.indexOf(topTags[i]) === -1) {
+        commonTags.push(topTags[i]);
+      }
+    }
+    var seedKey = g + "|" + top.itemId + "|" + bottom.itemId;
+    var topText = String(top.nameZh || "") + " " + topTags.join(" ");
+    var bottomText = String(bottom.nameZh || "") + " " + bottomTags.join(" ");
+
+    var keywordPoints = function (text) {
+      var pts = 0;
+      if (text.indexOf("高腰") !== -1) pts += 6;
+      if (text.indexOf("显瘦") !== -1) pts += 5;
+      if (text.indexOf("阔腿") !== -1) pts += 5;
+      if (text.indexOf("A字") !== -1 || text.indexOf("a字") !== -1) pts += 4;
+      if (text.indexOf("直筒") !== -1) pts += 4;
+      if (text.indexOf("收腰") !== -1) pts += 4;
+      if (text.indexOf("修身") !== -1) pts += 4;
+      if (text.indexOf("半身裙") !== -1) pts += 3;
+      if (text.indexOf("西装裤") !== -1) pts += 3;
+      if (text.indexOf("长款") !== -1 || text.indexOf("长裙") !== -1) pts += 3;
+      if (text.indexOf("百褶") !== -1) pts += 2;
+      return pts;
+    };
+    var clamp99 = function (val) {
+      return Math.max(70, Math.min(99, Math.round(val)));
+    };
+    var slimmingScore = clamp99(72 + keywordPoints(topText) + keywordPoints(bottomText) + (hashString(seedKey + "s") % 5));
+    var colorSeed = (top.colorHex || top.color || "") + "|" + (bottom.colorHex || bottom.color || "");
+    var colorScore = clamp99(78 + (hashString(colorSeed) % 17) + (top.color !== bottom.color ? 3 : 0));
+    var sceneScore = clamp99(72 + Math.min(3, commonTags.length) * 6 + (hashString(seedKey + "c") % 6));
+
+    var styleTitle;
+    if (hiddenSet) {
+      if (hiddenRule && hiddenRule.analysisOverride && hiddenRule.analysisOverride.styleTag) {
+        styleTitle = String(hiddenRule.analysisOverride.styleTag);
+      } else {
+        styleTitle = "✨ 隐藏限定 · " + hiddenSet.setTitle;
+      }
+    } else {
+      var combined = topText + " " + bottomText;
+      if (combined.indexOf("派对") !== -1 || combined.indexOf("亮片") !== -1) {
+        styleTitle = "派对吸睛焦点";
+      } else if (combined.indexOf("通勤") !== -1 || combined.indexOf("西装") !== -1 || combined.indexOf("衬衫") !== -1) {
+        styleTitle = g === "female" ? "都市松弛感千金" : "都市质感型男";
+      } else if (combined.indexOf("运动") !== -1 || combined.indexOf("卫衣") !== -1 || combined.indexOf("街头") !== -1) {
+        styleTitle = "轻运动活力玩家";
+      } else if (top.color && bottom.color) {
+        styleTitle = top.color + "×" + bottom.color + " 氛围感穿搭";
+      } else {
+        styleTitle = "百搭氛围感穿搭";
+      }
+    }
+
+    var highlights = [];
+    if (
+      hiddenRule &&
+      hiddenRule.analysisOverride &&
+      Array.isArray(hiddenRule.analysisOverride.highlights) &&
+      hiddenRule.analysisOverride.highlights.length > 0
+    ) {
+      highlights = hiddenRule.analysisOverride.highlights.slice(0, 3);
+    }
+    var topColor = top.color || top.colorHex || "主色";
+    var bottomColor = bottom.color || bottom.colorHex || "配色";
+    if (!highlights[0]) {
+      highlights.push(
+        top.nameZh + "的" + topColor + "与" + bottom.nameZh + "的" + bottomColor +
+        "形成" + (top.color === bottom.color ? "同色系高级层次" : "冷暖撞色层次") + "，镜头里质感一眼出挑。"
+      );
+    }
+    if (!highlights[1]) {
+      var bottomLower = String(bottom.nameZh || "");
+      var waistWord = bottomLower.indexOf("高腰") !== -1 ? "高腰剪裁"
+        : (bottomLower.indexOf("A字") !== -1 || bottomLower.indexOf("a字") !== -1 ? "A字裙摆剪裁"
+          : (bottomLower.indexOf("百褶") !== -1 ? "百褶层次" : "利落腰线设计"));
+      highlights.push(
+        top.nameZh + "搭配" + bottom.nameZh + "，" + waistWord + "自然抬高视觉腰线，上短下长比例更显高显瘦。"
+      );
+    }
+    if (!highlights[2]) {
+      var sceneWordsList = [];
+      var tagPool = commonTags.concat(topTags, bottomTags);
+      for (var ti = 0; ti < tagPool.length && sceneWordsList.length < 3; ti += 1) {
+        if (tagPool[ti] && sceneWordsList.indexOf(tagPool[ti]) === -1) {
+          sceneWordsList.push(tagPool[ti]);
+        }
+      }
+      var sceneWords = sceneWordsList.length > 0 ? sceneWordsList.join("、") : "通勤、约会、出街";
+      highlights.push(
+        "材质与配色互相托举，在 " + sceneWords + " 场景都能轻松拿捏，出片率稳稳在线。"
+      );
+    }
+    while (highlights.length < 3) {
+      highlights.push("整体搭配协调耐看，细节层次丰富，很值得入手。");
+    }
+
+    var buyReason = "「" + styleTitle + "」" + top.nameZh + " 搭配 " + bottom.nameZh +
+      "，原价 $" + pricing.origTotalUsd.toFixed(2) + "，折后仅 $" + pricing.promoTotalUsd.toFixed(2) +
+      "，立省 $" + Math.max(0, roundUsd(pricing.origTotalUsd - pricing.promoTotalUsd)).toFixed(2) + "。";
+
+    var analysis = {
+      styleTitle: styleTitle,
+      colorScore: colorScore,
+      slimmingScore: slimmingScore,
+      sceneScore: sceneScore,
+      highlights: highlights.slice(0, 3),
+      origTotalUsd: pricing.origTotalUsd,
+      promoTotalUsd: pricing.promoTotalUsd,
+      savedUsd: roundUsd(Math.max(0, pricing.origTotalUsd - pricing.promoTotalUsd)),
+      buyReason: buyReason,
+      hiddenSet: hiddenSet,
+      items: pricing.items || [top, bottom],
+      fromApi: false
+    };
+    analysis.emotionTag = deriveStylistEmotionTag(analysis);
+    return analysis;
+  }
+
+  function normalizeHiddenSetView(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var setId = raw.setId ? String(raw.setId) : "";
+    if (!setId) return null;
+    return {
+      setId: setId,
+      setTitle: raw.setTitle ? String(raw.setTitle) : "隐藏限定套装",
+      plazaBadgeText: raw.plazaBadgeText ? String(raw.plazaBadgeText) : "✨ 隐藏限定",
+      hairDesc: raw.hairDesc ? String(raw.hairDesc) : "",
+      shoesDesc: raw.shoesDesc ? String(raw.shoesDesc) : "",
+      poseDesc: raw.poseDesc ? String(raw.poseDesc) : "",
+      transformImageUrl: raw.transformImageUrl ? String(raw.transformImageUrl) : ""
+    };
+  }
+
+  function normalizeAnalysisResult(raw, localFallback) {
+    var fallback = localFallback || {
+      styleTitle: "百搭氛围感穿搭",
+      colorScore: 84,
+      slimmingScore: 84,
+      sceneScore: 84,
+      highlights: ["整体搭配协调耐看，很值得入手。"],
+      origTotalUsd: 0,
+      promoTotalUsd: 0,
+      savedUsd: 0,
+      buyReason: "",
+      hiddenSet: null,
+      items: [],
+      emotionTag: "✨"
+    };
+    if (!raw || typeof raw !== "object") {
+      return fallback;
+    }
+    var highlights = Array.isArray(raw.highlights)
+      ? raw.highlights.filter(function (item) { return typeof item === "string" && item.trim(); }).map(function (item) { return item.trim(); }).slice(0, 3)
+      : [];
+    while (highlights.length < 3) {
+      highlights.push(fallback.highlights[highlights.length] || "整体搭配协调耐看，细节层次丰富，很值得入手。");
+    }
+    var toFinite = function (value, def) {
+      var num = Number(value);
+      return Number.isFinite(num) ? num : def;
+    };
+    var hiddenView = raw.hiddenSet ? normalizeHiddenSetView(raw.hiddenSet) : null;
+    var analysis = {
+      styleTitle: (typeof raw.styleTitle === "string" && raw.styleTitle.trim()) ? raw.styleTitle.trim() : fallback.styleTitle,
+      colorScore: clampScoreValue(raw.colorScore, fallback.colorScore),
+      slimmingScore: clampScoreValue(raw.slimmingScore, fallback.slimmingScore),
+      sceneScore: clampScoreValue(raw.sceneScore, fallback.sceneScore),
+      highlights: highlights,
+      origTotalUsd: roundUsd(toFinite(raw.origTotalUsd, fallback.origTotalUsd)),
+      promoTotalUsd: roundUsd(toFinite(raw.promoTotalUsd, fallback.promoTotalUsd)),
+      savedUsd: roundUsd(toFinite(raw.savedUsd, fallback.savedUsd)),
+      buyReason: (typeof raw.buyReason === "string" && raw.buyReason.trim()) ? raw.buyReason.trim() : fallback.buyReason,
+      hiddenSet: hiddenView || fallback.hiddenSet || null,
+      items: fallback.items || [],
+      fromApi: true
+    };
+    analysis.emotionTag = deriveStylistEmotionTag(analysis);
+    return analysis;
+  }
+
+  function showStylistLoading() {
+    if (!dom.stylistCapsule) return;
+    dom.stylistCapsule.hidden = false;
+    if (dom.stylistCapsuleEmoji) dom.stylistCapsuleEmoji.textContent = "✨";
+    if (dom.stylistCapsuleTitle) dom.stylistCapsuleTitle.textContent = "AI 造型师正在夸夸这套搭配…";
+    if (dom.stylistCapsuleHidden) {
+      dom.stylistCapsuleHidden.hidden = true;
+      dom.stylistCapsuleHidden.textContent = "";
+    }
+    if (dom.stylistCapsuleScores) {
+      clearChildren(dom.stylistCapsuleScores);
+      dom.stylistCapsuleScores.appendChild(el("span", "stylist-capsule-loading-text", "显瘦 -- · 配色 -- · 场景 --"));
+    }
+    if (dom.mannequinColumn && dom.mannequinColumn.classList) {
+      dom.mannequinColumn.classList.add("has-stylist-capsule");
+    }
+  }
+
+  function applyStylistAnalysis(analysis, key) {
+    if (!analysis) return;
+    state.stylistAnalysis = analysis;
+    state.stylistKey = key || "";
+    if (state.stylistLoadingKey === key) {
+      state.stylistLoadingKey = "";
+    }
+    if (dom.stylistCapsule) {
+      dom.stylistCapsule.hidden = false;
+      if (dom.stylistCapsuleEmoji) dom.stylistCapsuleEmoji.textContent = analysis.emotionTag || "✨";
+      if (dom.stylistCapsuleTitle) dom.stylistCapsuleTitle.textContent = analysis.styleTitle || "AI 造型师推荐";
+      if (dom.stylistCapsuleHidden) {
+        if (analysis.hiddenSet) {
+          dom.stylistCapsuleHidden.hidden = false;
+          dom.stylistCapsuleHidden.textContent = "✨ 隐藏限定 · " + (analysis.hiddenSet.setTitle || "隐藏套装");
+          dom.stylistCapsuleHidden.title = analysis.hiddenSet.setTitle || "隐藏限定";
+        } else {
+          dom.stylistCapsuleHidden.hidden = true;
+          dom.stylistCapsuleHidden.textContent = "";
+          dom.stylistCapsuleHidden.removeAttribute("title");
+        }
+      }
+      if (dom.stylistCapsuleScores) {
+        clearChildren(dom.stylistCapsuleScores);
+        var chips = [
+          { label: "显瘦", value: analysis.slimmingScore },
+          { label: "配色", value: analysis.colorScore },
+          { label: "场景", value: analysis.sceneScore }
+        ];
+        for (var i = 0; i < chips.length; i += 1) {
+          var chip = el("span", "stylist-score-chip");
+          chip.appendChild(el("span", null, chips[i].label + " " + chips[i].value));
+          var bar = el("span", "stylist-score-chip-bar");
+          var fill = el("span", "stylist-score-chip-fill");
+          fill.style.width = Math.max(0, Math.min(100, Number(chips[i].value) || 0)) + "%";
+          bar.appendChild(fill);
+          chip.appendChild(bar);
+          dom.stylistCapsuleScores.appendChild(chip);
+        }
+      }
+      var ariaParts = [analysis.styleTitle || "AI 造型师推荐"];
+      if (analysis.hiddenSet) ariaParts.push("隐藏限定 " + (analysis.hiddenSet.setTitle || ""));
+      ariaParts.push("显瘦 " + analysis.slimmingScore + "，配色 " + analysis.colorScore + "，场景 " + analysis.sceneScore);
+      dom.stylistCapsule.setAttribute("aria-label", ariaParts.join("，"));
+    }
+    if (dom.mannequinColumn && dom.mannequinColumn.classList) {
+      dom.mannequinColumn.classList.add("has-stylist-capsule");
+    }
+    if (state.stylistCardOpen) {
+      renderStylistCard();
+    }
+  }
+
+  function hideStylistCapsuleAndCard() {
+    state.stylistKey = "";
+    state.stylistLoadingKey = "";
+    state.stylistAnalysis = null;
+    state.stylistTopId = "";
+    state.stylistBottomId = "";
+    state.stylistCardOpen = false;
+    if (dom.stylistCapsule) {
+      dom.stylistCapsule.hidden = true;
+      dom.stylistCapsule.setAttribute("aria-expanded", "false");
+    }
+    if (dom.stylistCard) {
+      dom.stylistCard.hidden = true;
+    }
+    if (dom.mannequinColumn && dom.mannequinColumn.classList) {
+      dom.mannequinColumn.classList.remove("has-stylist-capsule");
+    }
+  }
+
+  function renderStylistCard() {
+    if (!dom.stylistCard || !dom.stylistCardBody) return;
+    clearChildren(dom.stylistCardBody);
+    var analysis = state.stylistAnalysis;
+    if (!analysis) {
+      dom.stylistCard.hidden = true;
+      return;
+    }
+    var pricing = computeOutfitPricing(getEquippedOutfitPair());
+    var items = Array.isArray(analysis.items) && analysis.items.length > 0 ? analysis.items : (pricing.items || []);
+    var origUsd = roundUsd(analysis.origTotalUsd != null ? analysis.origTotalUsd : pricing.origTotalUsd);
+    var promoUsd = roundUsd(analysis.promoTotalUsd != null ? analysis.promoTotalUsd : pricing.promoTotalUsd);
+    var savedUsd = roundUsd(analysis.savedUsd != null ? analysis.savedUsd : Math.max(0, origUsd - promoUsd));
+
+    var head = el("div", "stylist-card-head");
+    head.appendChild(el("span", "stylist-card-emoji", analysis.emotionTag || "✨"));
+    head.appendChild(el("h3", "stylist-card-title", analysis.styleTitle || "AI 造型师推荐"));
+    dom.stylistCardBody.appendChild(head);
+
+    if (analysis.hiddenSet) {
+      var hiddenPanel = el("div", "stylist-hidden-panel");
+      hiddenPanel.appendChild(el("div", "stylist-hidden-title", "✨ 隐藏限定 · " + (analysis.hiddenSet.setTitle || "隐藏限定套装")));
+      var descParts = [];
+      if (analysis.hiddenSet.hairDesc) descParts.push("发型：" + analysis.hiddenSet.hairDesc);
+      if (analysis.hiddenSet.shoesDesc) descParts.push("鞋履：" + analysis.hiddenSet.shoesDesc);
+      if (analysis.hiddenSet.poseDesc) descParts.push("Pose：" + analysis.hiddenSet.poseDesc);
+      if (descParts.length > 0) {
+        hiddenPanel.appendChild(el("p", "stylist-hidden-desc", descParts.join(" · ")));
+      }
+      dom.stylistCardBody.appendChild(hiddenPanel);
+    }
+
+    var highlightsList = el("ul", "stylist-highlights");
+    var highlights = Array.isArray(analysis.highlights) ? analysis.highlights : [];
+    for (var i = 0; i < highlights.length; i += 1) {
+      highlightsList.appendChild(el("li", "stylist-highlight-item", highlights[i]));
+    }
+    dom.stylistCardBody.appendChild(highlightsList);
+
+    var scoresList = el("div", "stylist-scores-list");
+    var scoreRows = [
+      { label: "显瘦", value: analysis.slimmingScore, cls: "slimming" },
+      { label: "配色", value: analysis.colorScore, cls: "color" },
+      { label: "场景", value: analysis.sceneScore, cls: "scene" }
+    ];
+    for (var s = 0; s < scoreRows.length; s += 1) {
+      var row = el("div", "stylist-score-row stylist-score-row--" + scoreRows[s].cls);
+      row.appendChild(el("span", null, scoreRows[s].label));
+      var track = el("span", "stylist-score-track");
+      var fill = el("span", "stylist-score-fill");
+      fill.style.width = Math.max(0, Math.min(100, Number(scoreRows[s].value) || 0)) + "%";
+      track.appendChild(fill);
+      row.appendChild(track);
+      row.appendChild(el("strong", null, String(scoreRows[s].value)));
+      scoresList.appendChild(row);
+    }
+    dom.stylistCardBody.appendChild(scoresList);
+
+    var pricePanel = el("div", "stylist-price-panel");
+    for (var p = 0; p < items.length; p += 1) {
+      var it = items[p];
+      if (!it) continue;
+      var itemRow = el("div", "stylist-price-row");
+      itemRow.appendChild(el("span", null, it.nameZh || it.itemId || "单品"));
+      itemRow.appendChild(el(
+        "span",
+        null,
+        formatUsd(it.origPriceUsd) + " → " + formatUsd(it.priceUsd)
+      ));
+      pricePanel.appendChild(itemRow);
+    }
+    var totalRow = el("div", "stylist-price-row");
+    totalRow.appendChild(el("span", null, "组合价"));
+    totalRow.appendChild(el("strong", null, formatUsd(origUsd) + " → " + formatUsd(promoUsd)));
+    pricePanel.appendChild(totalRow);
+    var saveRow = el("div", "stylist-price-row");
+    saveRow.appendChild(el("span", null, "组合立省"));
+    saveRow.appendChild(el("strong", "stylist-price-save", formatUsd(savedUsd)));
+    pricePanel.appendChild(saveRow);
+    dom.stylistCardBody.appendChild(pricePanel);
+
+    if (analysis.buyReason) {
+      dom.stylistCardBody.appendChild(el("p", "stylist-buy-reason", analysis.buyReason));
+    }
+
+    var actionsRow = el("div", "stylist-card-actions");
+    var buyBtn = el("button", "btn-primary stylist-buy-btn", "🛒 一键买同款");
+    buyBtn.type = "button";
+    buyBtn.id = "btn-stylist-buy";
+    buyBtn.addEventListener("click", function () {
+      var pairNow = getEquippedOutfitPair();
+      if (!pairNow.ready) {
+        showToast("请先完成一套上衣 + 下装搭配", "warn");
+        return;
+      }
+      closeStylistCard(false);
+      openCheckoutDrawer({ items: pairNow.items, source: "stylist" });
+    });
+    actionsRow.appendChild(buyBtn);
+    dom.stylistCardBody.appendChild(actionsRow);
+    dom.stylistCard.hidden = false;
+  }
+
+  function openStylistCard() {
+    if (!state.stylistAnalysis || !dom.stylistCard) return;
+    state.stylistCardOpen = true;
+    renderStylistCard();
+    if (dom.stylistCapsule) {
+      dom.stylistCapsule.setAttribute("aria-expanded", "true");
+    }
+  }
+
+  function closeStylistCard(restoreFocus) {
+    state.stylistCardOpen = false;
+    if (dom.stylistCard) {
+      dom.stylistCard.hidden = true;
+    }
+    if (dom.stylistCapsule) {
+      dom.stylistCapsule.setAttribute("aria-expanded", "false");
+    }
+    if (restoreFocus && dom.stylistCapsule && !dom.stylistCapsule.hidden) {
+      restoreModalFocus(dom.stylistCapsule);
+    }
+  }
+
+  function toggleStylistCard() {
+    if (!state.stylistAnalysis) return;
+    if (state.stylistCardOpen) {
+      closeStylistCard(false);
+    } else {
+      openStylistCard();
+    }
+  }
+
+  function refreshStylistAnalysisForCurrentOutfit() {
+    var pair = getEquippedOutfitPair();
+    if (!pair.top || !pair.bottom) {
+      state.stylistSeq += 1;
+      hideStylistCapsuleAndCard();
+      return;
+    }
+    var gender = state.mannequinGender === "male" ? "male" : "female";
+    var key = gender + "|" + pair.top.itemId + "|" + pair.bottom.itemId;
+    if (state.stylistKey === key && state.stylistAnalysis) {
+      return;
+    }
+    if (state.stylistLoadingKey === key) {
+      return;
+    }
+    state.stylistSeq += 1;
+    var seq = state.stylistSeq;
+    if (state.stylistCardOpen) {
+      closeStylistCard(false);
+    }
+    state.stylistLoadingKey = key;
+    var local = buildLocalStylistAnalysis(pair, gender);
+    if (!local) {
+      hideStylistCapsuleAndCard();
+      return;
+    }
+    var ds = root.DataService;
+    if (ds && ds.mode === "api" && typeof ds.analyzeOutfit === "function") {
+      showStylistLoading();
+      Promise.resolve(ds.analyzeOutfit({
+        gender: gender,
+        topId: pair.top.itemId,
+        bottomId: pair.bottom.itemId
+      })).then(function (raw) {
+        if (seq !== state.stylistSeq) return;
+        var currentPair = getEquippedOutfitPair();
+        if (!currentPair.top || !currentPair.bottom) return;
+        var currentKey = gender + "|" + currentPair.top.itemId + "|" + currentPair.bottom.itemId;
+        if (currentKey !== key) return;
+        var fallbackForCurrent = (currentPair.top.itemId === pair.top.itemId && currentPair.bottom.itemId === pair.bottom.itemId)
+          ? local
+          : buildLocalStylistAnalysis(currentPair, gender);
+        var finalAnalysis = normalizeAnalysisResult(raw, fallbackForCurrent || local);
+        state.stylistTopId = currentPair.top.itemId;
+        state.stylistBottomId = currentPair.bottom.itemId;
+        applyStylistAnalysis(finalAnalysis, key);
+      }).catch(function () {
+        if (seq !== state.stylistSeq) return;
+        state.stylistTopId = pair.top.itemId;
+        state.stylistBottomId = pair.bottom.itemId;
+        applyStylistAnalysis(local, key);
+      });
+      return;
+    }
+    state.stylistTopId = pair.top.itemId;
+    state.stylistBottomId = pair.bottom.itemId;
+    applyStylistAnalysis(local, key);
+  }
+
+  /* ==========================================================================
+     Finals Extensions: Gift Result Deal, Referral Claim & Result Extras
+     ========================================================================== */
+
+  function buildWinOutfitDealText(tier, pricing) {
+    if (!pricing) return "";
+    var orig = roundUsd(pricing.origTotalUsd);
+    var promo = roundUsd(pricing.promoTotalUsd);
+    var reward = tier && tier.reward ? tier.reward : null;
+    if (reward && String(reward.type || "").toLowerCase() === "coupon") {
+      var value = Math.max(0, Number(reward.value) || 0);
+      var minSpend = Math.max(0, Number(reward.min_spend) || 0);
+      if (promo >= minSpend) {
+        var couponSaved = Math.min(value, promo);
+        var finalPay = roundUsd(Math.max(0, promo - couponSaved));
+        return "本套原价 " + formatUsd(orig) + " → 大促折后 " + formatUsd(promo) + " → 叠券到手仅 " + formatUsd(finalPay) + "！";
+      }
+      return "券未达门槛，本套折后 " + formatUsd(promo) + "（原价 " + formatUsd(orig) + "）";
+    }
+    if (reward) {
+      var typeLabel = String(reward.type || "").toLowerCase() === "free_shipping"
+        ? "免邮权益"
+        : (String(reward.type || "").toLowerCase() === "points" ? "积分权益" : "礼盒权益");
+      return "本套原价 " + formatUsd(orig) + " → 大促折后 " + formatUsd(promo) + "（已获" + typeLabel + "）";
+    }
+    return "本套原价 " + formatUsd(orig) + " → 大促折后 " + formatUsd(promo);
+  }
+
+  function appendResultExtraActionButtons(actionsRow, cardEl, feedbackEl, snap) {
+    if (!actionsRow) return;
+    var posterBtn = el("button", "btn-secondary result-extra-btn", "📸 生成炫耀海报");
+    posterBtn.type = "button";
+    posterBtn.id = "btn-result-poster";
+    posterBtn.addEventListener("click", function () {
+      openPosterModal(snap);
+    });
+    actionsRow.appendChild(posterBtn);
+
+    var inviteBtn = el("button", "btn-secondary result-extra-btn", "🔗 复制邀请链");
+    inviteBtn.type = "button";
+    inviteBtn.id = "btn-result-invite";
+    inviteBtn.addEventListener("click", function () {
+      copyInviteLinkWithFeedback(feedbackEl, cardEl);
+    });
+    actionsRow.appendChild(inviteBtn);
+
+    var plazaBtn = el("button", "btn-secondary result-extra-btn", "🏆 投稿上穿搭榜");
+    plazaBtn.type = "button";
+    plazaBtn.id = "btn-result-plaza";
+    plazaBtn.addEventListener("click", function () {
+      navigateToPlaza(snap);
+    });
+    actionsRow.appendChild(plazaBtn);
+  }
+
+  function syncChancesFromRewards() {
+    var ds = root.DataService;
+    if (!ds || ds.mode !== "api" || typeof ds.refreshRewards !== "function" || !state.userId) {
+      return Promise.resolve(null);
+    }
+    var uid = state.userId;
+    return Promise.resolve(ds.refreshRewards(uid)).then(function (rewards) {
+      if (!rewards || state.userId !== uid) return rewards;
+      if (rewards.remainingChances !== undefined && rewards.remainingChances !== null) {
+        var next = Number(rewards.remainingChances);
+        if (Number.isFinite(next)) {
+          state.remainingChances = Math.max(0, Math.floor(next));
+          renderCornerMeta();
+          if (dom.giftBoxModal && !dom.giftBoxModal.hidden) {
+            renderGiftModal();
+          }
+          renderStatusBanners();
+        }
+      }
+      return rewards;
+    }).catch(function () {
+      return null;
+    });
+  }
+
+  function maybeClaimReferral() {
+    if (!state.refInviter || !root.DataService || root.DataService.mode !== "api") return;
+    if (state.referralClaimInFlight || state.referralClaimSettled) return;
+    var inviter = String(state.refInviter).trim();
+    var visitor = String(state.userId || "").trim();
+    if (!inviter || !visitor || inviter === visitor) return;
+    var pair = getEquippedOutfitPair();
+    if (!pair.top && !pair.bottom) return;
+    var storageKey = "ootd_ref_claimed_" + inviter + "_" + visitor;
+    if (safeStorageGet(storageKey)) {
+      state.referralClaimSettled = true;
+      state.inviteBannerVisible = false;
+      renderStatusBanners();
+      return;
+    }
+    var ds = root.DataService;
+    if (typeof ds.claimReferral !== "function") return;
+    state.referralClaimInFlight = true;
+    Promise.resolve(ds.claimReferral(inviter, visitor)).catch(function () {
+      return null;
+    }).then(function (res) {
+      state.referralClaimInFlight = false;
+      if (res && res.ok && res.granted) {
+        state.referralClaimSettled = true;
+        state.inviteBannerVisible = false;
+        safeStorageSet(storageKey, "1");
+        showToast("🎉 助力成功，好友获得 +1 次拆盒机会！", "ok", 3600);
+        renderStatusBanners();
+        syncChancesFromRewards();
+        return;
+      }
+      if (res && res.ok && !res.granted) {
+        // already_claimed / cap_reached: stay silent and avoid repeating
+        state.referralClaimSettled = true;
+        state.inviteBannerVisible = false;
+        safeStorageSet(storageKey, "1");
+        renderStatusBanners();
+        return;
+      }
+      if (res && res.reason === "self_referral") {
+        state.referralClaimSettled = true;
+        state.inviteBannerVisible = false;
+        renderStatusBanners();
+        return;
+      }
+      // Transient failure / null: allow retrying on the next outfit mutation.
+    });
+  }
+
+  /* ==========================================================================
+     Finals Extensions: Cart Drawer, Easter Eggs & Imported Try-on
+     ========================================================================== */
+
+  function findLocalCatalogItemAnywhere(itemId) {
+    if (!itemId) return null;
+    var catalog = getActiveGenderCatalog();
+    if (catalog.itemsById && catalog.itemsById[itemId]) {
+      return catalog.itemsById[itemId];
+    }
+    var mock = root.MockData || {};
+    var pools = [];
+    if (Array.isArray(mock.CATALOG_ITEMS)) pools = pools.concat(mock.CATALOG_ITEMS);
+    if (Array.isArray(mock.SUPPLEMENTAL_ITEMS)) pools = pools.concat(mock.SUPPLEMENTAL_ITEMS);
+    for (var i = 0; i < pools.length; i += 1) {
+      if (pools[i] && pools[i].itemId === itemId) {
+        return pools[i];
+      }
+    }
+    return null;
+  }
+
+  function buildLocalCartFallbackItems(gender) {
+    var g = gender === "male" ? "male" : "female";
+    var catalog = getActiveGenderCatalog();
+    var items = [];
+    var seen = {};
+    var push = function (entry) {
+      if (!entry || !entry.itemId || seen[entry.itemId]) return;
+      seen[entry.itemId] = true;
+      items.push(entry);
+    };
+
+    for (var e = 0; e < LOCAL_EGG_DEFS.length; e += 1) {
+      var def = LOCAL_EGG_DEFS[e];
+      if (def.gender !== g) continue;
+      var baseId = def.slot === "top" ? def.equipTopId : def.equipBottomId;
+      var base = findLocalCatalogItemAnywhere(baseId);
+      var fallbackPrice = def.slot === "top" ? 22.99 : 19.99;
+      var fallbackOrig = def.slot === "top" ? 29.99 : 27.99;
+      var price = base && Number.isFinite(Number(base.priceUsd)) && Number(base.priceUsd) > 0
+        ? Number(base.priceUsd)
+        : fallbackPrice;
+      var orig = base && Number.isFinite(Number(base.origPriceUsd)) && Number(base.origPriceUsd) > 0
+        ? Number(base.origPriceUsd)
+        : fallbackOrig;
+      if (orig < price) orig = price;
+      push({
+        itemId: def.itemId,
+        nameZh: def.nameZh,
+        gender: def.gender,
+        slot: def.slot,
+        priceUsd: roundUsd(price),
+        origPriceUsd: roundUsd(orig),
+        colorHex: (base && base.colorHex) || "#8E9AAF",
+        thumbUrl: def.thumbUrl,
+        isEasterEgg: true,
+        eggTag: def.eggTag,
+        cropped: false,
+        custom: false,
+        source: "egg",
+        equipTopId: def.equipTopId,
+        equipBottomId: def.equipBottomId,
+        cropMode: null,
+        color: base ? base.color : "",
+        silhouette: base ? base.silhouette : "",
+        tags: base && Array.isArray(base.tags) ? base.tags : []
+      });
+    }
+
+    var appendCatalog = function (list) {
+      var arr = Array.isArray(list) ? list : [];
+      for (var i = 0; i < arr.length; i += 1) {
+        var it = arr[i];
+        if (!it || !it.itemId) continue;
+        if (it.slot !== "top" && it.slot !== "bottom") continue;
+        push({
+          itemId: it.itemId,
+          nameZh: it.nameZh,
+          gender: g,
+          slot: it.slot,
+          priceUsd: roundUsd(it.priceUsd),
+          origPriceUsd: roundUsd(it.origPriceUsd),
+          colorHex: it.colorHex || "",
+          thumbUrl: it.thumbUrl || "",
+          isEasterEgg: false,
+          eggTag: null,
+          cropped: false,
+          custom: false,
+          source: "builtin",
+          equipTopId: null,
+          equipBottomId: null,
+          cropMode: null,
+          color: it.color || "",
+          silhouette: it.silhouette || "",
+          tags: Array.isArray(it.tags) ? it.tags : []
+        });
+      }
+    };
+    appendCatalog(catalog.topItems);
+    appendCatalog(catalog.bottomItems);
+    return items;
+  }
+
+  function renderCartLoading() {
+    if (!dom.cartList) return;
+    clearChildren(dom.cartList);
+    if (dom.cartOfflineNote) dom.cartOfflineNote.hidden = true;
+    dom.cartList.appendChild(el("div", "cart-empty", "正在加载购物车单品..."));
+  }
+
+  function buildCartThumbFallback(item) {
+    if (root.MannequinEngine && typeof root.MannequinEngine.buildGarmentThumbnailSvg === "function") {
+      try {
+        var svg = root.MannequinEngine.buildGarmentThumbnailSvg(item);
+        if (svg) return svg;
+      } catch (_err) {
+        // Fall through to emoji placeholder
+      }
+    }
+    return el("span", "cart-item-thumb-fallback", "👗");
+  }
+
+  function findCartItemById(itemId) {
+    var list = Array.isArray(state.cartItems) ? state.cartItems : [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i] && list[i].itemId === itemId) return list[i];
+    }
+    return null;
+  }
+
+  function createCartItemElement(item) {
+    var source = item.source || (item.isEasterEgg ? "egg" : (item.custom ? "import" : "builtin"));
+    var isEgg = Boolean(item.isEasterEgg || source === "egg");
+    var isImport = source === "import" || Boolean(item.custom);
+    var card = el("div", "cart-item" + (isEgg ? " is-egg" : ""));
+
+    var thumb = el("div", "cart-item-thumb");
+    var thumbRaw = item.thumbUrl ? String(item.thumbUrl) : "";
+    var resolvedThumb = thumbRaw && root.DataService && typeof root.DataService.resolveAssetUrl === "function"
+      ? root.DataService.resolveAssetUrl(thumbRaw)
+      : thumbRaw;
+    if (resolvedThumb) {
+      var img = document.createElement("img");
+      img.alt = (item.nameZh || "购物车单品") + " 缩略图";
+      img.decoding = "async";
+      img.src = resolvedThumb;
+      img.onerror = function () {
+        img.onerror = null;
+        if (!thumb) return;
+        clearChildren(thumb);
+        thumb.appendChild(buildCartThumbFallback(item));
+      };
+      thumb.appendChild(img);
+    } else {
+      thumb.appendChild(buildCartThumbFallback(item));
+    }
+    card.appendChild(thumb);
+
+    var main = el("div", "cart-item-main");
+    main.appendChild(el("div", "cart-item-name", item.nameZh || item.itemId || "未命名单品"));
+
+    var badges = el("div", "cart-item-badges");
+    if (isEgg) {
+      badges.appendChild(el("span", "cart-egg-badge", "✨ 彩蛋限定"));
+      if (item.eggTag) {
+        badges.appendChild(el("span", "cart-egg-tag", item.eggTag));
+      }
+    }
+    var sourceLabel = source === "egg" ? "彩蛋" : (isImport ? "我的导入" : "内置精选");
+    var sourceBadge = el("span", "cart-source-badge" + (isImport ? " is-import" : ""), "来源：" + sourceLabel);
+    badges.appendChild(sourceBadge);
+    main.appendChild(badges);
+
+    var priceRow = el("div", "cart-price-row");
+    priceRow.appendChild(el("span", "cart-price-now", formatUsd(item.priceUsd)));
+    if (Number(item.origPriceUsd) > Number(item.priceUsd)) {
+      priceRow.appendChild(el("span", "cart-price-orig", formatUsd(item.origPriceUsd)));
+    }
+    main.appendChild(priceRow);
+
+    if (isImport && item.cropMode === "java-fallback") {
+      main.appendChild(el("div", "cart-crop-note", "轻量裁剪 · 引擎离线降级生成"));
+    }
+
+    card.appendChild(main);
+
+    var actionBtn = el("button", "cart-item-action");
+    actionBtn.type = "button";
+    actionBtn.setAttribute("data-cart-item-id", item.itemId || "");
+    if (isImport) {
+      actionBtn.setAttribute("data-cart-action", "tryon");
+      var busy = Boolean(state.cartTryon && state.cartTryon.itemId === item.itemId);
+      actionBtn.textContent = busy ? (state.cartTryon.label || "生成中...") : "生成试穿图";
+      actionBtn.disabled = Boolean(state.cartTryon);
+      actionBtn.addEventListener("click", function () {
+        startCartImportTryon(item);
+      });
+    } else {
+      actionBtn.setAttribute("data-cart-action", "wear");
+      actionBtn.textContent = "一键试穿";
+      actionBtn.disabled = Boolean(state.cartTryon);
+      actionBtn.addEventListener("click", function () {
+        tryWearCartItem(item);
+      });
+    }
+    card.appendChild(actionBtn);
+    return card;
+  }
+
+  function renderCartList() {
+    if (!dom.cartList) return;
+    clearChildren(dom.cartList);
+    if (dom.cartOfflineNote) {
+      dom.cartOfflineNote.hidden = !state.cartOffline;
+    }
+    var items = Array.isArray(state.cartItems) ? state.cartItems : [];
+    if (items.length === 0) {
+      dom.cartList.appendChild(el("div", "cart-empty", "购物车暂时为空，试试下方导入一件你的单品图吧。"));
+      return;
+    }
+    for (var i = 0; i < items.length; i += 1) {
+      if (!items[i]) continue;
+      dom.cartList.appendChild(createCartItemElement(items[i]));
+    }
+    updateCartActionButtons();
+  }
+
+  function updateCartActionButtons() {
+    if (!dom.cartList) return;
+    var buttons = dom.cartList.querySelectorAll("button[data-cart-action]");
+    for (var i = 0; i < buttons.length; i += 1) {
+      var btn = buttons[i];
+      var action = btn.getAttribute("data-cart-action");
+      var itemId = btn.getAttribute("data-cart-item-id") || "";
+      if (action === "tryon") {
+        var busy = Boolean(state.cartTryon && state.cartTryon.itemId === itemId);
+        btn.disabled = Boolean(state.cartTryon);
+        btn.classList.toggle("is-busy", busy);
+        btn.textContent = busy ? (state.cartTryon.label || "生成中...") : "生成试穿图";
+      } else {
+        btn.disabled = Boolean(state.cartTryon);
+      }
+    }
+  }
+
+  function loadCartListForCurrentGender() {
+    var gender = state.mannequinGender === "male" ? "male" : "female";
+    state.cartSeq = (state.cartSeq || 0) + 1;
+    var seq = state.cartSeq;
+    state.cartLoading = true;
+    var ds = root.DataService;
+    var request = (ds && typeof ds.loadCartItems === "function")
+      ? Promise.resolve(ds.loadCartItems(gender))
+      : Promise.resolve(null);
+    request.catch(function () {
+      return null;
+    }).then(function (res) {
+      if (seq !== state.cartSeq) return;
+      state.cartLoading = false;
+      if (res && Array.isArray(res.items)) {
+        state.cartItems = res.items;
+        state.cartMaxItems = res.maxItems !== undefined && res.maxItems !== null ? res.maxItems : null;
+        state.cartOffline = false;
+      } else {
+        state.cartItems = buildLocalCartFallbackItems(gender);
+        state.cartMaxItems = null;
+        state.cartOffline = true;
+      }
+      if (state.cartOpen && dom.cartBackdrop && !dom.cartBackdrop.hidden) {
+        renderCartList();
+      }
+    });
+  }
+
+  function showCartImportError(message) {
+    if (!dom.cartImportError) return;
+    dom.cartImportError.textContent = message || "";
+    dom.cartImportError.hidden = !message;
+  }
+
+  function updateCartImportButton(isBusy) {
+    if (!dom.btnCartImport) return;
+    dom.btnCartImport.disabled = Boolean(isBusy);
+    dom.btnCartImport.textContent = isBusy ? "正在裁剪并导入..." : "🧺 智能裁剪并导入购物车";
+  }
+
+  function openCartDrawer() {
+    cleanupDragState();
+    if (!dom.cartBackdrop) return;
+    if (dom.checkoutBackdrop && !dom.checkoutBackdrop.hidden) return;
+    if (state.stylistCardOpen) closeStylistCard(false);
+    lastFocusedBeforeCartDrawer = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
+    state.cartOpen = true;
+    dom.cartBackdrop.hidden = false;
+    if (dom.cartOfflineNote) dom.cartOfflineNote.hidden = true;
+    if (dom.cartImportGender) {
+      dom.cartImportGender.value = state.mannequinGender === "male" ? "male" : "female";
+    }
+    showCartImportError("");
+    renderCartLoading();
+    if (dom.btnCloseCart && typeof dom.btnCloseCart.focus === "function") {
+      dom.btnCloseCart.focus();
+    }
+    loadCartListForCurrentGender();
+  }
+
+  function closeCartDrawer() {
+    if (!dom.cartBackdrop) return;
+    stopCartTryonPolling();
+    state.cartOpen = false;
+    state.cartSeq = (state.cartSeq || 0) + 1;
+    dom.cartBackdrop.hidden = true;
+    showCartImportError("");
+    var returnTo = lastFocusedBeforeCartDrawer;
+    lastFocusedBeforeCartDrawer = null;
+    restoreModalFocus(returnTo);
+  }
+
+  function resolveWardrobeItemForCart(item) {
+    var catalog = getActiveGenderCatalog();
+    var map = catalog.itemsById || {};
+    var found = item && item.itemId ? map[item.itemId] : null;
+    if (found) return found;
+    if (item && root.H5ConfigAdapter && typeof root.H5ConfigAdapter.normalizeItem === "function") {
+      var norm = root.H5ConfigAdapter.normalizeItem(item);
+      norm.wearable = norm.slot === "top" || norm.slot === "bottom";
+      norm.gender = item.gender || state.mannequinGender;
+      if (norm.wearable) return norm;
+    }
+    return null;
+  }
+
+  function tryWearCartItem(item) {
+    if (!item || !root.MannequinEngine) return;
+    cleanupDragState();
+    var catalog = getActiveGenderCatalog();
+    var itemsById = catalog.itemsById || {};
+    var isEgg = Boolean(item.isEasterEgg || item.source === "egg" || item.equipTopId || item.equipBottomId);
+    if (isEgg) {
+      var topId = item.equipTopId;
+      var bottomId = item.equipBottomId;
+      var topObj = topId ? itemsById[topId] : null;
+      var bottomObj = bottomId ? itemsById[bottomId] : null;
+      if (!topObj || !bottomObj) {
+        showToast("该彩蛋套装单品暂时不在当前衣橱中，请稍后再试", "warn", 3400);
+        return;
+      }
+      root.MannequinEngine.equipSet({ slots: { top: topObj, bottom: bottomObj } }, itemsById);
+      onOutfitMutated();
+      closeCartDrawer();
+      showToast("已为你换上「" + (item.eggTag || item.nameZh || "彩蛋限定") + "」套装！", "ok", 3200);
+      return;
+    }
+    var wardrobeItem = resolveWardrobeItemForCart(item);
+    if (!wardrobeItem || wardrobeItem.wearable !== true) {
+      showToast("暂未找到这件单品的可试穿数据", "warn");
+      return;
+    }
+    var res = root.MannequinEngine.equipItem(wardrobeItem);
+    if (res && res.changed) {
+      onOutfitMutated();
+      closeCartDrawer();
+      showToast("已为你试穿「" + (item.nameZh || wardrobeItem.nameZh || "单品") + "」", "ok", 2600);
+    }
+  }
+
+  function stopCartTryonPolling() {
+    state.cartTryonSeq = (state.cartTryonSeq || 0) + 1;
+    if (state.cartTryonTimer !== null && state.cartTryonTimer !== undefined) {
+      global.clearTimeout(state.cartTryonTimer);
+      state.cartTryonTimer = null;
+    }
+    state.cartTryon = null;
+    updateCartActionButtons();
+  }
+
+  function finishCartTryonError(seq, message, kind) {
+    if (seq !== state.cartTryonSeq) return;
+    if (state.cartTryonTimer !== null && state.cartTryonTimer !== undefined) {
+      global.clearTimeout(state.cartTryonTimer);
+      state.cartTryonTimer = null;
+    }
+    state.cartTryonSeq += 1;
+    state.cartTryon = null;
+    updateCartActionButtons();
+    showToast(message || "操作未成功，请稍后再试", kind || "err", 3800);
+  }
+
+  function setCartTryonLabel(seq, label) {
+    if (seq !== state.cartTryonSeq || !state.cartTryon) return;
+    state.cartTryon.label = label;
+    updateCartActionButtons();
+  }
+
+  function scheduleCartTryonPoll(seq, cartItem, taskId, uploadedItemId, attempt) {
+    if (seq !== state.cartTryonSeq) return;
+    if (attempt >= CART_TRYON_MAX_POLLS) {
+      finishCartTryonError(seq, "生成时间较长，已停止等待，请稍后在衣橱查看", "warn");
+      return;
+    }
+    state.cartTryonTimer = global.setTimeout(function () {
+      state.cartTryonTimer = null;
+      if (seq !== state.cartTryonSeq) return;
+      apiFetchJson("/api/tryon/tasks/" + encodeURIComponent(taskId), { method: "GET" }, 5000).then(function (res) {
+        if (seq !== state.cartTryonSeq) return;
+        if (!res || !res.ok) {
+          if (!res || res.status === 404) {
+            finishCartTryonError(seq, "试穿任务不存在，请重新尝试", "warn");
+            return;
+          }
+          var prior = (state.cartTryon && state.cartTryon.failures) ? state.cartTryon.failures : 0;
+          var failures = prior + 1;
+          if (state.cartTryon) state.cartTryon.failures = failures;
+          if (failures >= 5) {
+            finishCartTryonError(seq, "查询试穿进度失败，请稍后重试", "warn");
+            return;
+          }
+          scheduleCartTryonPoll(seq, cartItem, taskId, uploadedItemId, attempt + 1);
+          return;
+        }
+        var data = res.data && typeof res.data === "object" ? res.data : {};
+        var status = String(data.status || "");
+        var done = Number(data.progressDone || 0);
+        var total = Number(data.progressTotal || 0);
+        if (status === "BASE_READY" || status === "COMPLETED") {
+          completeCartTryon(seq, cartItem, taskId, uploadedItemId);
+          return;
+        }
+        if (status === "FAILED" || status === "CANCELLED") {
+          var errText = data.error ? ("试穿图生成未成功：" + String(data.error)) : "试穿图生成失败，请稍后重试";
+          finishCartTryonError(seq, errText, "err");
+          return;
+        }
+        var progressText = "生成中";
+        if (total > 0 && done > 0) {
+          progressText += " " + done + "/" + total;
+        }
+        if (state.cartTryon) {
+          state.cartTryon.failures = 0;
+          state.cartTryon.label = progressText + "...";
+        }
+        updateCartActionButtons();
+        scheduleCartTryonPoll(seq, cartItem, taskId, uploadedItemId, attempt + 1);
+      });
+    }, CART_TRYON_POLL_MS);
+  }
+
+  function completeCartTryon(seq, cartItem, taskId, uploadedItemId) {
+    if (seq !== state.cartTryonSeq) return;
+    if (state.cartTryonTimer !== null && state.cartTryonTimer !== undefined) {
+      global.clearTimeout(state.cartTryonTimer);
+      state.cartTryonTimer = null;
+    }
+    var gender = cartItem && (cartItem.gender === "male" || cartItem.gender === "female")
+      ? cartItem.gender
+      : (state.mannequinGender === "male" ? "male" : "female");
+    setCartTryonLabel(seq, "同步衣橱中...");
+    loadAndApplyWardrobe(gender).then(function () {
+      if (seq !== state.cartTryonSeq) return;
+      var cfg = state.h5Config || {};
+      var map = {};
+      if (gender === "male") {
+        map = cfg.maleItemsById || cfg.itemsById || {};
+      } else {
+        map = cfg.femaleItemsById || cfg.itemsById || {};
+      }
+      var target = map[uploadedItemId] || (getActiveGenderCatalog().itemsById || {})[uploadedItemId] || null;
+      if (!target) {
+        finishCartTryonError(seq, "试穿图已生成，但衣橱同步未完成，请稍后重试", "warn");
+        return;
+      }
+      if (gender !== state.mannequinGender) {
+        setMannequinGender(gender);
+      }
+      var equipRes = root.MannequinEngine ? root.MannequinEngine.equipItem(target) : null;
+      state.cartTryonSeq += 1;
+      state.cartTryon = null;
+      if (equipRes && equipRes.changed) {
+        onOutfitMutated();
+      }
+      closeCartDrawer();
+      showToast("试穿图生成成功，已为你自动试穿！", "ok", 3600);
+    }).catch(function () {
+      if (seq !== state.cartTryonSeq) return;
+      finishCartTryonError(seq, "衣橱同步失败，请稍后重试", "warn");
+    });
+  }
+
+  function startCartImportTryon(item) {
+    if (state.cartTryon) return;
+    if (!item || !item.itemId) return;
+    if (!root.DataService || root.DataService.mode !== "api") {
+      showToast("离线演示模式暂不支持生成试穿图，请连接服务后重试", "warn", 3600);
+      return;
+    }
+    var thumbUrl = item.thumbUrl
+      ? (root.DataService && typeof root.DataService.resolveAssetUrl === "function"
+        ? root.DataService.resolveAssetUrl(item.thumbUrl)
+        : item.thumbUrl)
+      : "";
+    if (!thumbUrl) {
+      showToast("缺少商品图片，无法生成试穿图", "warn");
+      return;
+    }
+    if (typeof global.FormData !== "function" || typeof global.fetch !== "function") {
+      showToast("当前环境不支持上传试穿图", "warn");
+      return;
+    }
+    state.cartTryonSeq = (state.cartTryonSeq || 0) + 1;
+    var seq = state.cartTryonSeq;
+    state.cartTryon = {
+      itemId: item.itemId,
+      taskId: null,
+      uploadedItemId: null,
+      failures: 0,
+      label: "读取图片中...",
+      seq: seq
+    };
+    updateCartActionButtons();
+
+    fetchImageBlob(thumbUrl).then(function (blob) {
+      if (seq !== state.cartTryonSeq) return null;
+      if (!blob) {
+        finishCartTryonError(seq, "读取商品图片失败，请稍后重试", "warn");
+        return null;
+      }
+      var mime = blob.type ? String(blob.type) : "image/png";
+      var ext = mime.indexOf("jpeg") !== -1 || mime.indexOf("jpg") !== -1
+        ? ".jpg"
+        : (mime.indexOf("webp") !== -1 ? ".webp" : ".png");
+      var filename = String(item.itemId || "cart-item") + ext;
+      var fileObj = blob;
+      if (typeof global.File === "function") {
+        try {
+          fileObj = new global.File([blob], filename, { type: mime });
+        } catch (_err) {
+          fileObj = blob;
+        }
+      }
+      var formData = new global.FormData();
+      formData.append("file", fileObj, filename);
+      formData.append("name", item.nameZh || item.itemId || "我的单品");
+      formData.append("gender", item.gender || state.mannequinGender || "female");
+      formData.append("slot", item.slot || "top");
+      if (item.colorHex && /^#[0-9A-Fa-f]{6}$/.test(String(item.colorHex))) {
+        formData.append("colorHex", String(item.colorHex));
+      }
+      if (Number(item.origPriceUsd) > 0) {
+        formData.append("origPriceUsd", Number(item.origPriceUsd).toFixed(2));
+      }
+      if (Number(item.priceUsd) > 0) {
+        formData.append("priceUsd", Number(item.priceUsd).toFixed(2));
+      }
+      setCartTryonLabel(seq, "上传中...");
+      return apiFetchJson("/api/tryon/items", { method: "POST", body: formData }, 15000);
+    }).then(function (res) {
+      if (!res || seq !== state.cartTryonSeq) return;
+      if (!res.ok || !res.data || !res.data.taskId) {
+        var status = Number(res.status);
+        var msg;
+        if (res.aborted) {
+          msg = "上传请求超时，请稍后重试";
+        } else if (status === 409) {
+          msg = extractErrorMessage(res, "试穿生成名额已满，请先清理衣橱后再试");
+        } else if (status === 503) {
+          msg = "试穿引擎暂时离线，请稍后重试";
+        } else if (status === 400) {
+          msg = extractErrorMessage(res, "图片或参数不符合试穿要求，请检查后重试");
+        } else {
+          msg = extractErrorMessage(res, "上传试穿图失败，请稍后重试");
+        }
+        finishCartTryonError(seq, msg, status === 409 || status === 503 ? "warn" : "err");
+        return;
+      }
+      var taskId = String(res.data.taskId);
+      var uploadItemId = res.data.itemId ? String(res.data.itemId) : item.itemId;
+      var taskStatus = String(res.data.status || "");
+      if (state.cartTryon) {
+        state.cartTryon.taskId = taskId;
+        state.cartTryon.uploadedItemId = uploadItemId;
+        state.cartTryon.label = "排队生成中...";
+      }
+      updateCartActionButtons();
+      if (taskStatus === "BASE_READY" || taskStatus === "COMPLETED") {
+        completeCartTryon(seq, item, taskId, uploadItemId);
+        return;
+      }
+      if (taskStatus === "FAILED" || taskStatus === "CANCELLED") {
+        finishCartTryonError(seq, "试穿图生成失败，请稍后重试", "err");
+        return;
+      }
+      scheduleCartTryonPoll(seq, item, taskId, uploadItemId, 0);
+    }).catch(function () {
+      if (seq !== state.cartTryonSeq) return;
+      finishCartTryonError(seq, "生成试穿图失败，请稍后重试", "err");
+    });
+  }
+
+  function handleCartImport() {
+    if (state.cartImporting) return;
+    showCartImportError("");
+    var ds = root.DataService;
+    if (!ds || ds.mode !== "api") {
+      showCartImportError("离线演示模式暂不支持导入，请连接服务后重试。");
+      return;
+    }
+    var file = dom.cartImportFile && dom.cartImportFile.files && dom.cartImportFile.files.length > 0
+      ? dom.cartImportFile.files[0]
+      : null;
+    var name = dom.cartImportName ? String(dom.cartImportName.value || "").trim() : "";
+    if (!file) {
+      showCartImportError("请选择要导入的商品图片（JPG / PNG / WebP）。");
+      return;
+    }
+    var mime = String(file.type || "").toLowerCase();
+    var fileName = String(file.name || "");
+    var allowedMime = mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
+    var allowedExt = /\.(jpe?g|png|webp)$/i.test(fileName);
+    if (!allowedMime && !allowedExt) {
+      showCartImportError("仅支持 JPG、PNG、WebP 格式图片。");
+      return;
+    }
+    if (!(file.size > 0 && file.size <= CART_IMPORT_MAX_BYTES)) {
+      showCartImportError("图片大小须大于 0 且不超过 5MB。");
+      return;
+    }
+    if (name.length < 1 || name.length > 60) {
+      showCartImportError("商品名称需为 1-60 个字符。");
+      return;
+    }
+    var gender = dom.cartImportGender && dom.cartImportGender.value === "male" ? "male" : "female";
+    var slot = dom.cartImportSlot && dom.cartImportSlot.value === "bottom" ? "bottom" : "top";
+    var origRaw = dom.cartImportOrigPrice ? String(dom.cartImportOrigPrice.value || "").trim() : "";
+    var priceRaw = dom.cartImportPrice ? String(dom.cartImportPrice.value || "").trim() : "";
+    var origNum = origRaw === "" ? null : Number(origRaw);
+    var priceNum = priceRaw === "" ? null : Number(priceRaw);
+    if (origRaw !== "" && (!Number.isFinite(origNum) || origNum <= 0)) {
+      showCartImportError("原价需为大于 0 的数字，或留空使用默认价。");
+      return;
+    }
+    if (priceRaw !== "" && (!Number.isFinite(priceNum) || priceNum <= 0)) {
+      showCartImportError("现价需为大于 0 的数字，或留空使用默认价。");
+      return;
+    }
+    if (origNum !== null && priceNum !== null && origNum < priceNum) {
+      showCartImportError("原价不能低于现价，请检查价格。");
+      return;
+    }
+    if (typeof ds.importCartItem !== "function") {
+      showCartImportError("当前环境暂不支持导入，请稍后重试。");
+      return;
+    }
+    state.cartImporting = true;
+    updateCartImportButton(true);
+    Promise.resolve(ds.importCartItem({
+      file: file,
+      nameZh: name,
+      gender: gender,
+      slot: slot,
+      priceUsd: priceNum !== null ? priceNum : undefined,
+      origPriceUsd: origNum !== null ? origNum : undefined
+    })).catch(function () {
+      return null;
+    }).then(function (res) {
+      state.cartImporting = false;
+      updateCartImportButton(false);
+      if (!res) {
+        showCartImportError("离线演示模式或网络异常，导入未完成，请稍后重试。");
+        return;
+      }
+      if (!res.ok) {
+        var status = Number(res.status);
+        var msg = res.message || "导入失败，请稍后重试";
+        if (status === 409) {
+          msg = res.message || "购物车导入商品已达上限";
+        }
+        showCartImportError(msg);
+        return;
+      }
+      var imported = res.item || {};
+      if (dom.cartImportFile) dom.cartImportFile.value = "";
+      if (dom.cartImportName) dom.cartImportName.value = "";
+      if (dom.cartImportOrigPrice) dom.cartImportOrigPrice.value = "";
+      if (dom.cartImportPrice) dom.cartImportPrice.value = "";
+      showToast(
+        imported.cropMode === "java-fallback"
+          ? "导入成功（引擎离线，已用轻量裁剪）"
+          : "导入成功，已加入购物车！",
+        "ok",
+        3600
+      );
+      loadCartListForCurrentGender();
+    });
+  }
+
+  /* ==========================================================================
+     Finals Extensions: Mock Checkout Drawer & Receipt
+     ========================================================================== */
+
+  function resolveAutoCoupon(opts) {
+    var couponId = opts && opts.couponId ? String(opts.couponId).trim() : "";
+    var couponName = opts && opts.couponName ? String(opts.couponName).trim() : "";
+    if (!couponId && state.lastDrawResult && state.lastDrawResult.result && state.lastDrawResult.result.won) {
+      var lastRes = state.lastDrawResult.result;
+      var lastTier = findTierByPrizeId(lastRes.prize_id);
+      if (lastTier && lastTier.reward && String(lastTier.reward.type || "").toLowerCase() === "coupon") {
+        couponId = lastRes.prize_id ? String(lastRes.prize_id) : "";
+        if (!couponName) {
+          couponName = lastRes.prize_name
+            ? String(lastRes.prize_name).trim()
+            : (root.H5ConfigAdapter ? root.H5ConfigAdapter.resolveTierName(lastTier, state.activity ? state.activity.default_locale : "zh") : "大促优惠券");
+        }
+      }
+    }
+    if (!couponId) return null;
+    var tier = findTierByPrizeId(couponId);
+    var reward = tier && tier.reward ? tier.reward : null;
+    if (!reward || String(reward.type || "").toLowerCase() !== "coupon") {
+      return null;
+    }
+    if (!couponName) {
+      couponName = root.H5ConfigAdapter
+        ? root.H5ConfigAdapter.resolveTierName(tier, state.activity ? state.activity.default_locale : "zh")
+        : "大促优惠券";
+    }
+    return {
+      id: couponId,
+      name: couponName,
+      reward: reward,
+      rewardInfo: formatCouponRewardDisplay(tier, couponName)
+    };
+  }
+
+  function computeCouponPreview(promoTotal, coupon) {
+    if (!coupon || !coupon.reward) {
+      return { saved: 0, note: "", eligible: false, value: 0, minSpend: 0 };
+    }
+    if (String(coupon.reward.type || "").toLowerCase() !== "coupon") {
+      return { saved: 0, note: "", eligible: false, value: 0, minSpend: 0 };
+    }
+    var value = Math.max(0, Number(coupon.reward.value) || 0);
+    var minSpend = Math.max(0, Number(coupon.reward.min_spend) || 0);
+    var promo = roundUsd(promoTotal);
+    var eligible = promo >= minSpend;
+    var saved = eligible ? roundUsd(Math.min(value, promo)) : 0;
+    var note = eligible
+      ? (minSpend <= 0 ? "无门槛已抵扣 " + formatUsd(saved) : "满 " + formatUsd(minSpend) + " 可用，已抵扣 " + formatUsd(saved))
+      : "未达门槛（满 " + formatUsd(minSpend) + " 可用）";
+    return {
+      saved: saved,
+      note: note,
+      eligible: eligible,
+      value: value,
+      minSpend: minSpend
+    };
+  }
+
+  function showCheckoutError(message) {
+    if (!dom.checkoutError) return;
+    dom.checkoutError.textContent = message || "";
+    dom.checkoutError.hidden = !message;
+  }
+
+  function renderCheckoutBody() {
+    if (!dom.checkoutBody) return;
+    clearChildren(dom.checkoutBody);
+    var ctx = state.checkoutContext;
+    if (!ctx) return;
+    if (!ctx.items || ctx.items.length === 0) {
+      dom.checkoutBody.appendChild(el(
+        "div",
+        "checkout-hint",
+        "请先在舞台完成一套上衣 + 下装搭配，或从购物车一键试穿后再来结算。"
+      ));
+      return;
+    }
+    var pricing = ctx.pricing || computeOutfitPricing({ items: ctx.items });
+    ctx.pricing = pricing;
+
+    var listEl = el("ul", "checkout-item-list");
+    for (var i = 0; i < ctx.items.length; i += 1) {
+      var it = ctx.items[i];
+      if (!it) continue;
+      var row = el("li", "checkout-item-row");
+      row.appendChild(el("span", "checkout-item-name", it.nameZh || it.itemId || "单品"));
+      row.appendChild(el("span", "checkout-item-price", formatUsd(it.origPriceUsd) + " → " + formatUsd(it.priceUsd)));
+      listEl.appendChild(row);
+    }
+    dom.checkoutBody.appendChild(listEl);
+
+    var couponPreview = computeCouponPreview(pricing.promoTotalUsd, ctx.coupon);
+    var finalPay = roundUsd(Math.max(0, pricing.promoTotalUsd - couponPreview.saved));
+    var summary = el("div", "checkout-summary");
+    var addSummaryRow = function (label, value, extraClass) {
+      var r = el("div", "checkout-summary-row" + (extraClass ? " " + extraClass : ""));
+      r.appendChild(el("span", null, label));
+      r.appendChild(el("strong", null, value));
+      summary.appendChild(r);
+    };
+    addSummaryRow("商品件数", String(ctx.items.length) + " 件");
+    addSummaryRow("原价合计", formatUsd(pricing.origTotalUsd));
+    addSummaryRow("大促折后", formatUsd(pricing.promoTotalUsd));
+    addSummaryRow("优惠券抵扣", ctx.coupon ? "-" + formatUsd(couponPreview.saved) : "暂无可用券");
+    addSummaryRow("预计到手", formatUsd(finalPay), "is-final");
+    dom.checkoutBody.appendChild(summary);
+
+    if (ctx.coupon) {
+      var couponBox = el("div", "checkout-coupon-box");
+      couponBox.appendChild(el("div", "checkout-coupon-title", "已自动选用刚获得的优惠券"));
+      couponBox.appendChild(el(
+        "div",
+        null,
+        ctx.coupon.name + " · " + ctx.coupon.rewardInfo.faceValue + " · " + ctx.coupon.rewardInfo.ruleText
+      ));
+      couponBox.appendChild(el(
+        "div",
+        null,
+        couponPreview.eligible
+          ? ("本单预计立减 " + formatUsd(couponPreview.saved) + "，到手仅 " + formatUsd(finalPay))
+          : "本单暂未达门槛，将按大促折后价 " + formatUsd(pricing.promoTotalUsd) + " 结算"
+      ));
+      dom.checkoutBody.appendChild(couponBox);
+    } else {
+      dom.checkoutBody.appendChild(el(
+        "div",
+        "checkout-sim-note",
+        "当前没有可叠加的优惠券，可直接体验模拟下单流程。"
+      ));
+    }
+
+    dom.checkoutBody.appendChild(el(
+      "div",
+      "checkout-sim-note",
+      "模拟权益演示：本流程仅用于体验叠加优惠券与结算，不产生真实订单与支付。"
+    ));
+  }
+
+  function buildLocalCheckoutReceipt(ctx) {
+    var pricing = ctx.pricing || computeOutfitPricing({ items: ctx.items || [] });
+    var origTotal = roundUsd(pricing.origTotalUsd);
+    var promoTotal = roundUsd(pricing.promoTotalUsd);
+    var preview = computeCouponPreview(promoTotal, ctx.coupon);
+    var couponSaved = preview.saved;
+    var finalPay = roundUsd(Math.max(0, promoTotal - couponSaved));
+    var savedPct = origTotal > 0 ? Math.round(((origTotal - finalPay) / origTotal) * 1000) / 10 : 0;
+    var orderNo = "MOCKLOCAL" + String(Date.now()).slice(-10) + String(Math.floor(Math.random() * 9000) + 1000);
+    return {
+      orderNo: orderNo,
+      origTotalUsd: origTotal,
+      promoTotalUsd: promoTotal,
+      couponSavedUsd: couponSaved,
+      finalPayUsd: finalPay,
+      savedPct: savedPct,
+      couponNote: ctx.coupon ? preview.note : null,
+      itemCount: ctx.items ? ctx.items.length : 0
+    };
+  }
+
+  function renderCheckoutReceipt(ctx) {
+    if (!dom.checkoutReceipt) return;
+    clearChildren(dom.checkoutReceipt);
+    var receipt = ctx && ctx.receipt ? ctx.receipt : null;
+    if (!receipt) return;
+    var card = el("div", "receipt-card");
+    card.appendChild(el(
+      "span",
+      "receipt-sim-badge",
+      ctx.localFallback ? "离线兜底 · 模拟权益演示" : "模拟权益演示"
+    ));
+    card.appendChild(el("h3", "receipt-title", "🎉 模拟下单成功"));
+    card.appendChild(el("div", "receipt-order-no", "订单号：" + (receipt.orderNo || "--")));
+
+    var addRow = function (label, value, extraClass) {
+      var row = el("div", "receipt-row" + (extraClass ? " " + extraClass : ""));
+      row.appendChild(el("span", null, label));
+      row.appendChild(el("strong", null, value));
+      card.appendChild(row);
+    };
+    addRow("商品件数", String(receipt.itemCount != null ? receipt.itemCount : (ctx.items ? ctx.items.length : 0)) + " 件");
+    addRow("原价合计", formatUsd(receipt.origTotalUsd));
+    addRow("大促折后", formatUsd(receipt.promoTotalUsd));
+    addRow("优惠券抵扣", "-" + formatUsd(receipt.couponSavedUsd));
+    addRow("到手价", formatUsd(receipt.finalPayUsd), "is-final");
+    addRow("共省比例", (Number(receipt.savedPct) || 0) + "%");
+    if (receipt.couponNote) {
+      card.appendChild(el("div", "receipt-coupon-note", "优惠券说明：" + receipt.couponNote));
+    }
+    card.appendChild(el(
+      "div",
+      "receipt-coupon-note",
+      "模拟权益演示：未产生真实交易与支付，仅用于体验领券直减与结算流程。"
+    ));
+    dom.checkoutReceipt.appendChild(card);
+    dom.checkoutReceipt.hidden = false;
+    if (dom.checkoutBody) dom.checkoutBody.hidden = true;
+    if (dom.btnCheckoutSubmit) dom.btnCheckoutSubmit.hidden = true;
+    if (dom.btnCheckoutContinue) {
+      dom.btnCheckoutContinue.hidden = false;
+      if (typeof dom.btnCheckoutContinue.focus === "function") {
+        dom.btnCheckoutContinue.focus();
+      }
+    }
+  }
+
+  function openCheckoutDrawer(options) {
+    cleanupDragState();
+    if (!dom.checkoutBackdrop) return;
+    if (dom.cartBackdrop && !dom.cartBackdrop.hidden) {
+      closeCartDrawer();
+    }
+    if (state.stylistCardOpen) {
+      closeStylistCard(false);
+    }
+    var opts = options && typeof options === "object" ? options : {};
+    var pair = getEquippedOutfitPair();
+    var items = Array.isArray(opts.items) && opts.items.length > 0
+      ? opts.items.filter(Boolean)
+      : (pair.ready ? pair.items.filter(Boolean) : []);
+    var pricing = items.length > 0 ? computeOutfitPricing({ items: items }) : null;
+    var coupon = resolveAutoCoupon(opts);
+    state.checkoutContext = {
+      items: items,
+      pricing: pricing,
+      coupon: coupon,
+      source: opts.source || "",
+      receipt: null,
+      localFallback: false
+    };
+    state.checkoutSubmitting = false;
+    state.checkoutOpen = true;
+    lastFocusedBeforeCheckoutDrawer = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
+    showCheckoutError("");
+    if (dom.checkoutReceipt) {
+      clearChildren(dom.checkoutReceipt);
+      dom.checkoutReceipt.hidden = true;
+    }
+    if (dom.checkoutBody) dom.checkoutBody.hidden = false;
+    if (dom.btnCheckoutSubmit) {
+      dom.btnCheckoutSubmit.hidden = false;
+      dom.btnCheckoutSubmit.disabled = items.length === 0;
+      dom.btnCheckoutSubmit.textContent = "✅ 模拟下单";
+    }
+    if (dom.btnCheckoutContinue) dom.btnCheckoutContinue.hidden = true;
+    if (dom.btnCloseCheckout) dom.btnCloseCheckout.disabled = false;
+    renderCheckoutBody();
+    dom.checkoutBackdrop.hidden = false;
+    if (dom.btnCloseCheckout && typeof dom.btnCloseCheckout.focus === "function") {
+      dom.btnCloseCheckout.focus();
+    }
+  }
+
+  function closeCheckoutDrawer() {
+    if (!dom.checkoutBackdrop) return;
+    if (state.checkoutSubmitting) return;
+    state.checkoutOpen = false;
+    dom.checkoutBackdrop.hidden = true;
+    showCheckoutError("");
+    if (dom.checkoutReceipt) {
+      clearChildren(dom.checkoutReceipt);
+      dom.checkoutReceipt.hidden = true;
+    }
+    if (dom.checkoutBody) dom.checkoutBody.hidden = false;
+    if (dom.btnCheckoutSubmit) {
+      dom.btnCheckoutSubmit.hidden = false;
+      dom.btnCheckoutSubmit.disabled = false;
+      dom.btnCheckoutSubmit.textContent = "✅ 模拟下单";
+    }
+    if (dom.btnCheckoutContinue) dom.btnCheckoutContinue.hidden = true;
+    if (dom.btnCloseCheckout) dom.btnCloseCheckout.disabled = false;
+    var returnTo = lastFocusedBeforeCheckoutDrawer;
+    lastFocusedBeforeCheckoutDrawer = null;
+    restoreModalFocus(returnTo);
+  }
+
+  function handleCheckoutSubmit() {
+    if (state.checkoutSubmitting) return;
+    var ctx = state.checkoutContext;
+    if (!ctx || !ctx.items || ctx.items.length === 0) {
+      showCheckoutError("请先完成一套穿搭后再模拟下单。");
+      return;
+    }
+    state.checkoutSubmitting = true;
+    state.checkoutOpen = true;
+    showCheckoutError("");
+    if (dom.btnCheckoutSubmit) {
+      dom.btnCheckoutSubmit.disabled = true;
+      dom.btnCheckoutSubmit.textContent = "正在模拟下单...";
+    }
+    if (dom.btnCloseCheckout) dom.btnCloseCheckout.disabled = true;
+
+    var payloadItems = [];
+    for (var i = 0; i < ctx.items.length; i += 1) {
+      var it = ctx.items[i];
+      if (it && it.itemId) {
+        payloadItems.push({ itemId: it.itemId, qty: 1 });
+      }
+    }
+    var appliedCouponId = ctx.coupon ? ctx.coupon.id : null;
+    var ds = root.DataService;
+    var request = (ds && typeof ds.checkoutMock === "function")
+      ? Promise.resolve(ds.checkoutMock({
+        userId: state.userId,
+        items: payloadItems,
+        appliedCouponId: appliedCouponId
+      }))
+      : Promise.resolve(null);
+
+    request.catch(function () {
+      return null;
+    }).then(function (res) {
+      state.checkoutSubmitting = false;
+      if (dom.btnCloseCheckout) dom.btnCloseCheckout.disabled = false;
+      if (dom.btnCheckoutSubmit) {
+        dom.btnCheckoutSubmit.disabled = false;
+        dom.btnCheckoutSubmit.textContent = "✅ 模拟下单";
+      }
+      if (!state.checkoutOpen) return;
+      if (res && res.ok && res.receipt) {
+        ctx.receipt = res.receipt;
+        ctx.localFallback = false;
+        renderCheckoutReceipt(ctx);
+        return;
+      }
+      if (res === null || res === undefined) {
+        ctx.receipt = buildLocalCheckoutReceipt(ctx);
+        ctx.localFallback = true;
+        renderCheckoutReceipt(ctx);
+        return;
+      }
+      if (res && res.ok && !res.receipt) {
+        ctx.receipt = buildLocalCheckoutReceipt(ctx);
+        ctx.localFallback = true;
+        renderCheckoutReceipt(ctx);
+        return;
+      }
+      showCheckoutError((res && res.message) || "结算失败，请稍后再试");
+    });
+  }
+
+  /* ==========================================================================
+     Finals Extensions: Outfit Snapshot, Plaza Jump & OOTD Poster
+     ========================================================================== */
+
+  function getSnapshotOutfitInfo(snap) {
+    var pricing = snap && snap.pricing ? snap.pricing : state.revealedPricing;
+    if (!pricing) {
+      var pairNow = getEquippedOutfitPair();
+      if (pairNow.items && pairNow.items.length > 0) {
+        pricing = computeOutfitPricing(pairNow);
+      }
+    }
+    var evalRes = snap && snap.evaluation ? snap.evaluation : state.guessEvaluation;
+    var items = pricing && Array.isArray(pricing.items) ? pricing.items : [];
+    var top = null;
+    var bottom = null;
+    for (var i = 0; i < items.length; i += 1) {
+      var it = items[i];
+      if (!it) continue;
+      if (!top && it.slot === "top") top = it;
+      if (!bottom && it.slot === "bottom") bottom = it;
+    }
+    if ((!top || !bottom) && items.length >= 2) {
+      if (!top) top = items[0];
+      if (!bottom) {
+        for (var j = 0; j < items.length; j += 1) {
+          if (items[j] && items[j] !== top) {
+            bottom = items[j];
+            break;
+          }
+        }
+      }
+    }
+    var gender = state.mannequinGender === "male" ? "male" : "female";
+    var analysis = null;
+    if (snap && snap.analysis && typeof snap.analysis === "object") {
+      analysis = snap.analysis;
+    }
+    if (
+      state.stylistAnalysis &&
+      top &&
+      bottom &&
+      state.stylistTopId === top.itemId &&
+      state.stylistBottomId === bottom.itemId
+    ) {
+      analysis = state.stylistAnalysis;
+    }
+    var hiddenSet = null;
+    if (analysis && analysis.hiddenSet) {
+      hiddenSet = analysis.hiddenSet;
+    } else if (top && bottom) {
+      var rule = findHiddenSetRule(gender, top.itemId, bottom.itemId);
+      if (rule) hiddenSet = hiddenRuleToView(rule);
+    }
+    return {
+      pricing: pricing,
+      evaluation: evalRes,
+      items: items,
+      top: top,
+      bottom: bottom,
+      gender: gender,
+      hiddenSet: hiddenSet,
+      analysis: analysis
+    };
+  }
+
+  function resolvePlazaPreview(info, top, bottom) {
+    var src = "";
+    if (root.MannequinEngine && typeof root.MannequinEngine.getCurrentPhotoSrc === "function") {
+      try {
+        src = root.MannequinEngine.getCurrentPhotoSrc() || "";
+      } catch (_err) {
+        src = "";
+      }
+    }
+    if (src) {
+      src = String(src).trim();
+      var loc = global.location;
+      if (loc && loc.origin && loc.origin !== "null" && src.indexOf(loc.origin + "/") === 0) {
+        src = src.slice(loc.origin.length);
+      } else if (/^https?:\/\//i.test(src)) {
+        try {
+          var parsedSrc = new URL(src);
+          if (parsedSrc.pathname.indexOf("/assets/") === 0 || parsedSrc.pathname.indexOf("/runtime-assets/") === 0) {
+            src = parsedSrc.pathname + parsedSrc.search;
+          }
+        } catch (_parseErr) {
+          // Keep original src; plaza page will validate and fall back gracefully
+        }
+      }
+      if (/^(blob:|data:)/i.test(src)) {
+        src = "";
+      }
+      if (src) return src;
+    }
+    if (top && bottom && top.itemId && bottom.itemId) {
+      var genderDir = info && info.gender === "male" ? "assets/tryon-male/" : "assets/tryon/";
+      return genderDir + top.itemId + "_" + bottom.itemId + ".webp";
+    }
+    return "";
+  }
+
+  function buildPlazaUrlForSnapshot(snap) {
+    var info = getSnapshotOutfitInfo(snap);
+    var pricing = info.pricing;
+    var top = info.top;
+    var bottom = info.bottom;
+    if (!top || !bottom) {
+      var pairNow = getEquippedOutfitPair();
+      if (pairNow.top && pairNow.bottom) {
+        top = pairNow.top;
+        bottom = pairNow.bottom;
+        if (!pricing) pricing = computeOutfitPricing(pairNow);
+      }
+    }
+    var params = [];
+    var add = function (key, value) {
+      if (value !== undefined && value !== null && String(value).trim() !== "") {
+        params.push(encodeURIComponent(key) + "=" + encodeURIComponent(String(value).trim()));
+      }
+    };
+    if (top && bottom) {
+      add("topId", top.itemId);
+      add("bottomId", bottom.itemId);
+      add("gender", info.gender || state.mannequinGender);
+      var analysis = info.analysis;
+      var styleTitle = (analysis && analysis.styleTitle)
+        || (info.evaluation && info.evaluation.title)
+        || (pricing && pricing.title)
+        || "OOTD 精选穿搭";
+      add("styleTitle", String(styleTitle).slice(0, 40));
+      var comment = "";
+      if (analysis && Array.isArray(analysis.highlights) && analysis.highlights.length > 0) {
+        comment = String(analysis.highlights[0]);
+      } else if (analysis && analysis.buyReason) {
+        comment = String(analysis.buyReason);
+      } else if (pricing) {
+        comment = "「" + (pricing.title || "OOTD") + "」原价 " + formatUsd(pricing.origTotalUsd)
+          + "，折后仅 " + formatUsd(pricing.promoTotalUsd) + "。";
+      }
+      add("comment", comment.slice(0, 120));
+      add("preview", resolvePlazaPreview(info, top, bottom));
+      if (pricing) {
+        add("orig", roundUsd(pricing.origTotalUsd).toFixed(2));
+        add("promo", roundUsd(pricing.promoTotalUsd).toFixed(2));
+      } else if (info.evaluation) {
+        add("orig", roundUsd(info.evaluation.origTotalUsd).toFixed(2));
+        add("promo", roundUsd(info.evaluation.promoTotalUsd).toFixed(2));
+      }
+      if (info.evaluation && info.evaluation.grade) {
+        add("grade", info.evaluation.grade);
+      }
+      if (info.hiddenSet && info.hiddenSet.setId) {
+        add("hiddenSetId", info.hiddenSet.setId);
+      }
+    }
+    if (root.DataService && root.DataService.mode === "api") {
+      add("mode", "api");
+    }
+    if (state.userId) {
+      add("userId", state.userId);
+    }
+    return "plaza.html" + (params.length > 0 ? "?" + params.join("&") : "");
+  }
+
+  function navigateToPlaza(snap) {
+    var url = buildPlazaUrlForSnapshot(snap);
+    var loc = global.location;
+    if (!loc) return;
+    try {
+      if (typeof loc.assign === "function") {
+        loc.assign(url);
+      } else {
+        loc.href = url;
+      }
+    } catch (_err) {
+      loc.href = url;
+    }
+  }
+
+  var POSTER_FONT_FAMILY = '"PingFang SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
+
+  function posterFont(weight, size) {
+    return String(weight) + " " + size + "px " + POSTER_FONT_FAMILY;
+  }
+
+  function posterRoundRect(ctx, x, y, w, h, r) {
+    var radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
+  function drawPosterBackdrop(ctx) {
+    var gradient = ctx.createLinearGradient(0, 0, 720, 1280);
+    gradient.addColorStop(0, "#121426");
+    gradient.addColorStop(0.45, "#1E1B3A");
+    gradient.addColorStop(0.78, "#3B1C46");
+    gradient.addColorStop(1, "#7A1F47");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 720, 1280);
+
+    var glow = ctx.createRadialGradient(360, 610, 40, 360, 610, 430);
+    glow.addColorStop(0, "rgba(255, 96, 150, 0.34)");
+    glow.addColorStop(0.55, "rgba(245, 196, 81, 0.12)");
+    glow.addColorStop(1, "rgba(18, 20, 38, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 720, 1280);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+    ctx.fillRect(0, 0, 720, 8);
+
+    var stars = [
+      [70, 120, 3], [640, 160, 2.5], [110, 330, 2], [610, 380, 3],
+      [80, 760, 2.5], [650, 820, 2], [160, 980, 2], [560, 1040, 2.5]
+    ];
+    for (var i = 0; i < stars.length; i += 1) {
+      ctx.beginPath();
+      ctx.arc(stars[i][0], stars[i][1], stars[i][2], 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 === 0 ? "rgba(245, 196, 81, 0.8)" : "rgba(255, 255, 255, 0.72)";
+      ctx.fill();
+    }
+  }
+
+  function drawPosterModelPlaceholder(ctx) {
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
+    posterRoundRect(ctx, 170, 280, 380, 640, 28);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.lineWidth = 2;
+    posterRoundRect(ctx, 170, 280, 380, 640, 28);
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "160px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.fillText("👗", 360, 560);
+    ctx.font = posterFont(800, 30);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+    ctx.fillText("OOTD", 360, 740);
+    ctx.restore();
+  }
+
+  function drawPosterModelImage(ctx, img) {
+    var box = { x: 170, y: 280, w: 380, h: 640 };
+    var iw = Number(img.naturalWidth || img.width) || 1;
+    var ih = Number(img.naturalHeight || img.height) || 1;
+    var scale = Math.min(box.w / iw, box.h / ih);
+    var dw = iw * scale;
+    var dh = ih * scale;
+    var dx = box.x + (box.w - dw) / 2;
+    var dy = box.y + (box.h - dh) / 2;
+    ctx.save();
+    ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+    ctx.beginPath();
+    ctx.ellipse(360, 922, 130, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.drawImage(img, dx, dy, dw, dh);
+    ctx.restore();
+  }
+
+  function drawWrappedCenteredText(ctx, text, centerX, startY, maxWidth, lineHeight, maxLines) {
+    var str = String(text || "");
+    if (!str) return;
+    var lines = [];
+    var line = "";
+    var chars = typeof Array.from === "function" ? Array.from(str) : str.split("");
+    for (var i = 0; i < chars.length; i += 1) {
+      var ch = chars[i];
+      if (ch === "\n") {
+        lines.push(line);
+        line = "";
+        continue;
+      }
+      var test = line + ch;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = ch;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      var last = lines[maxLines - 1];
+      while (last.length > 1 && ctx.measureText(last + "…").width > maxWidth) {
+        last = last.slice(0, -1);
+      }
+      lines[maxLines - 1] = last + "…";
+    }
+    for (var j = 0; j < lines.length; j += 1) {
+      ctx.fillText(lines[j], centerX, startY + j * lineHeight);
+    }
+  }
+
+  function drawPosterTextOverlay(ctx, info) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+    ctx.font = posterFont(600, 24);
+    ctx.fillText("OOTD 穿搭战绩海报", 360, 66);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = posterFont(900, 44);
+    drawWrappedCenteredText(ctx, info.styleTitle, 360, 132, 620, 52, 2);
+
+    var gradeLabel = info.gradeText || "时尚穿搭玩家";
+    var gradeSize = 26;
+    ctx.font = posterFont(800, gradeSize);
+    while (gradeSize > 18 && ctx.measureText(gradeLabel).width > 560) {
+      gradeSize -= 2;
+      ctx.font = posterFont(800, gradeSize);
+    }
+    var gradeWidth = Math.min(620, ctx.measureText(gradeLabel).width + 56);
+    var gradeX = (720 - gradeWidth) / 2;
+    var gradeY = 206;
+    ctx.fillStyle = "rgba(255, 45, 111, 0.88)";
+    posterRoundRect(ctx, gradeX, gradeY, gradeWidth, 52, 26);
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textBaseline = "middle";
+    ctx.fillText(gradeLabel, 360, gradeY + 27);
+    ctx.textBaseline = "alphabetic";
+
+    if (info.hiddenSet) {
+      var hiddenBadgeText = "✨ 隐藏限定";
+      ctx.font = posterFont(900, 22);
+      var hbWidth = ctx.measureText(hiddenBadgeText).width + 34;
+      var hbX = 720 - hbWidth - 28;
+      var hbY = 22;
+      ctx.fillStyle = "rgba(245, 196, 81, 0.96)";
+      posterRoundRect(ctx, hbX, hbY, hbWidth, 40, 20);
+      ctx.fill();
+      ctx.fillStyle = "#4A2600";
+      ctx.textBaseline = "middle";
+      ctx.fillText(hiddenBadgeText, hbX + hbWidth / 2, hbY + 21);
+      ctx.textBaseline = "alphabetic";
+    }
+
+    var panelY = 942;
+    ctx.fillStyle = "rgba(10, 12, 26, 0.6)";
+    posterRoundRect(ctx, 44, panelY, 632, 228, 28);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+    ctx.lineWidth = 2;
+    posterRoundRect(ctx, 44, panelY, 632, 228, 28);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+    ctx.font = posterFont(700, 26);
+    ctx.fillText("本套直省", 360, panelY + 44);
+
+    ctx.fillStyle = "#F5C451";
+    ctx.font = posterFont(900, 64);
+    ctx.fillText(formatUsd(info.savedUsd), 360, panelY + 112);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+    ctx.font = posterFont(600, 23);
+    ctx.fillText(
+      "原价 " + formatUsd(info.origTotalUsd) + " → 折后 " + formatUsd(info.promoTotalUsd),
+      360,
+      panelY + 154
+    );
+
+    if (info.hiddenSet) {
+      ctx.fillStyle = "#FFE08A";
+      ctx.font = posterFont(700, 20);
+      drawWrappedCenteredText(
+        ctx,
+        "✨ 隐藏限定 · " + (info.hiddenSet.setTitle || "隐藏限定套装"),
+        360,
+        panelY + 190,
+        570,
+        24,
+        1
+      );
+    }
+
+    var codeText = "推荐码：" + (info.userId || "guest");
+    ctx.font = posterFont(700, 22);
+    if (ctx.measureText(codeText).width > 640) {
+      while (codeText.length > 8 && ctx.measureText(codeText + "…").width > 640) {
+        codeText = codeText.slice(0, -1);
+      }
+      codeText += "…";
+    }
+    ctx.fillStyle = "rgba(255, 255, 255, 0.86)";
+    ctx.fillText(codeText, 360, 1208);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.66)";
+    ctx.font = posterFont(600, 21);
+    ctx.fillText("瞬游工坊 · OOTD 穿搭猜价拆礼盒", 360, 1254);
+    ctx.restore();
+  }
+
+  function buildPosterData(snap) {
+    var info = getSnapshotOutfitInfo(snap);
+    var pricing = info.pricing;
+    var evalRes = info.evaluation;
+    var analysis = info.analysis;
+    var styleTitle = (analysis && analysis.styleTitle)
+      || (evalRes && evalRes.title)
+      || (pricing && pricing.title)
+      || "OOTD 精选穿搭";
+    var gradeText = "时尚穿搭玩家";
+    if (evalRes) {
+      gradeText = (evalRes.emotionTag ? evalRes.emotionTag + " " : "")
+        + evalRes.grade + " 级 · " + evalRes.title;
+    }
+    var orig = pricing ? roundUsd(pricing.origTotalUsd) : (evalRes ? roundUsd(evalRes.origTotalUsd) : 0);
+    var promo = pricing ? roundUsd(pricing.promoTotalUsd) : (evalRes ? roundUsd(evalRes.promoTotalUsd) : 0);
+    var saved = (evalRes && evalRes.savingsUsd !== undefined && evalRes.savingsUsd !== null)
+      ? roundUsd(evalRes.savingsUsd)
+      : roundUsd(Math.max(0, orig - promo));
+    var photoSrc = "";
+    if (root.MannequinEngine && typeof root.MannequinEngine.getCurrentPhotoSrc === "function") {
+      try {
+        photoSrc = root.MannequinEngine.getCurrentPhotoSrc() || "";
+      } catch (_err) {
+        photoSrc = "";
+      }
+    }
+    if (photoSrc && root.DataService && typeof root.DataService.resolveAssetUrl === "function") {
+      photoSrc = root.DataService.resolveAssetUrl(photoSrc) || photoSrc;
+    }
+    return {
+      styleTitle: styleTitle,
+      gradeText: gradeText,
+      origTotalUsd: orig,
+      promoTotalUsd: promo,
+      savedUsd: saved,
+      hiddenSet: info.hiddenSet || (analysis && analysis.hiddenSet) || null,
+      photoSrc: photoSrc,
+      userId: state.userId || "guest"
+    };
+  }
+
+  function renderPosterCanvas(info, seq) {
+    var canvas = dom.posterCanvas;
+    if (!canvas || typeof canvas.getContext !== "function") return;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    canvas.width = 720;
+    canvas.height = 1280;
+    drawPosterBackdrop(ctx);
+
+    var finish = function (img) {
+      if (seq !== state.posterDrawSeq) return;
+      drawPosterBackdrop(ctx);
+      if (img) {
+        drawPosterModelImage(ctx, img);
+      } else {
+        drawPosterModelPlaceholder(ctx);
+      }
+      drawPosterTextOverlay(ctx, info);
+    };
+
+    if (!info.photoSrc || typeof global.Image !== "function") {
+      finish(null);
+      return;
+    }
+    var img = new global.Image();
+    var settled = false;
+    var timer = global.setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      img.onload = null;
+      img.onerror = null;
+      finish(null);
+    }, 2600);
+    img.onload = function () {
+      if (settled) return;
+      settled = true;
+      global.clearTimeout(timer);
+      finish(img);
+    };
+    img.onerror = function () {
+      if (settled) return;
+      settled = true;
+      global.clearTimeout(timer);
+      finish(null);
+    };
+    img.decoding = "async";
+    img.src = info.photoSrc;
+  }
+
+  function openPosterModal(snap) {
+    cleanupDragState();
+    if (!dom.posterModal || !dom.posterCanvas) return;
+    var info = buildPosterData(snap);
+    state.posterData = info;
+    state.posterOpen = true;
+    state.posterDrawSeq += 1;
+    var seq = state.posterDrawSeq;
+    lastFocusedBeforePosterModal = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
+    if (dom.posterFeedbackNote) {
+      dom.posterFeedbackNote.hidden = true;
+      dom.posterFeedbackNote.textContent = "";
+    }
+    if (dom.posterDialog) {
+      var oldBox = dom.posterDialog.querySelector(".share-fallback-box");
+      if (oldBox && oldBox.parentNode) {
+        oldBox.parentNode.removeChild(oldBox);
+      }
+    }
+    dom.posterModal.hidden = false;
+    if (dom.btnClosePoster && typeof dom.btnClosePoster.focus === "function") {
+      dom.btnClosePoster.focus();
+    }
+    renderPosterCanvas(info, seq);
+  }
+
+  function closePosterModal() {
+    if (!dom.posterModal) return;
+    state.posterDrawSeq += 1;
+    state.posterOpen = false;
+    state.posterData = null;
+    dom.posterModal.hidden = true;
+    var returnTo = lastFocusedBeforePosterModal;
+    lastFocusedBeforePosterModal = null;
+    restoreModalFocus(returnTo);
+  }
+
+  function handlePosterDownload() {
+    if (!dom.posterCanvas) return;
+    try {
+      var dataUrl = dom.posterCanvas.toDataURL("image/png");
+      if (!dataUrl || dataUrl.indexOf("data:image") !== 0) {
+        throw new Error("empty_data_url");
+      }
+      var link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = "ootd-poster.png";
+      document.body.appendChild(link);
+      link.click();
+      if (link.parentNode) {
+        link.parentNode.removeChild(link);
+      }
+      showToast("海报已生成，已开始下载！", "ok", 2800);
+    } catch (_err) {
+      showToast("当前图片受跨域限制无法直接下载，请长按或截图保存海报", "warn", 3800);
+    }
+  }
+
+  function bindExtendedEvents() {
+    if (dom.btnOpenCart) {
+      dom.btnOpenCart.addEventListener("click", openCartDrawer);
+    }
+    if (dom.btnOpenPlaza) {
+      dom.btnOpenPlaza.addEventListener("click", function () {
+        navigateToPlaza(null);
+      });
+    }
+
+    if (dom.stylistCapsule) {
+      dom.stylistCapsule.addEventListener("click", toggleStylistCard);
+    }
+    if (dom.btnCloseStylistCard) {
+      dom.btnCloseStylistCard.addEventListener("click", function () {
+        closeStylistCard(true);
+      });
+    }
+
+    if (dom.btnCloseCart) {
+      dom.btnCloseCart.addEventListener("click", closeCartDrawer);
+    }
+    if (dom.cartBackdrop) {
+      dom.cartBackdrop.addEventListener("click", function (e) {
+        if (e.target === dom.cartBackdrop) {
+          closeCartDrawer();
+        }
+      });
+    }
+    if (dom.btnCartImport) {
+      dom.btnCartImport.addEventListener("click", handleCartImport);
+    }
+    if (dom.cartImportFile) {
+      dom.cartImportFile.addEventListener("change", function () {
+        showCartImportError("");
+      });
+    }
+    if (dom.cartImportName) {
+      dom.cartImportName.addEventListener("input", function () {
+        showCartImportError("");
+      });
+    }
+    if (dom.btnCartCheckout) {
+      dom.btnCartCheckout.addEventListener("click", function () {
+        openCheckoutDrawer({ source: "cart" });
+      });
+    }
+
+    if (dom.btnCloseCheckout) {
+      dom.btnCloseCheckout.addEventListener("click", closeCheckoutDrawer);
+    }
+    if (dom.checkoutBackdrop) {
+      dom.checkoutBackdrop.addEventListener("click", function (e) {
+        if (e.target === dom.checkoutBackdrop && !state.checkoutSubmitting) {
+          closeCheckoutDrawer();
+        }
+      });
+    }
+    if (dom.btnCheckoutSubmit) {
+      dom.btnCheckoutSubmit.addEventListener("click", handleCheckoutSubmit);
+    }
+    if (dom.btnCheckoutContinue) {
+      dom.btnCheckoutContinue.addEventListener("click", closeCheckoutDrawer);
+    }
+
+    if (dom.btnClosePoster) {
+      dom.btnClosePoster.addEventListener("click", closePosterModal);
+    }
+    if (dom.posterModal) {
+      dom.posterModal.addEventListener("click", function (e) {
+        if (e.target === dom.posterModal) {
+          closePosterModal();
+        }
+      });
+    }
+    if (dom.btnPosterDownload) {
+      dom.btnPosterDownload.addEventListener("click", handlePosterDownload);
+    }
+    if (dom.btnPosterInvite) {
+      dom.btnPosterInvite.addEventListener("click", function () {
+        copyInviteLinkWithFeedback(dom.posterFeedbackNote, dom.posterDialog);
+      });
+    }
+  }
+
+  /* ==========================================================================
      Status Banners (Floating Layer 1 Top Overlay & Modal Reconciliation)
      ========================================================================== */
 
@@ -1209,7 +4005,15 @@
     clearChildren(host);
 
     if (state.bannerDismissed) {
-      host.hidden = true;
+      if (state.hiddenUnlockNotice) {
+        host.appendChild(createActionStatusBanner({
+          variant: "is-info",
+          message: state.hiddenUnlockNotice.message
+        }));
+        host.hidden = false;
+      } else {
+        host.hidden = true;
+      }
       return;
     }
 
@@ -1218,6 +4022,18 @@
       state.bannerDismissed = true;
       renderStatusBanners();
     };
+
+    if (state.inviteBannerVisible && !state.inviteBannerDismissed) {
+      banners.push(createActionStatusBanner({
+        variant: "is-info",
+        message: "🎉 好友邀请你一起来试衣猜价！",
+        dismissible: true,
+        onDismiss: function () {
+          state.inviteBannerDismissed = true;
+          renderStatusBanners();
+        }
+      }));
+    }
 
     if (state.startupError) {
       var retryLoadBtn = el("button", "btn-secondary", "重试加载");
@@ -1284,6 +4100,13 @@
         message: "本场参与机会已用完（剩余 0 次），你可以继续试穿穿搭或查看奖池！",
         dismissible: true,
         onDismiss: dismissFn
+      }));
+    }
+
+    if (state.hiddenUnlockNotice) {
+      banners.push(createActionStatusBanner({
+        variant: "is-info",
+        message: state.hiddenUnlockNotice.message
       }));
     }
 
@@ -1545,6 +4368,12 @@
     var snap = state.lastDrawResult;
     var res = snap.result;
     var pricing = snap.pricing || state.revealedPricing;
+    if (!pricing) {
+      var fallbackPair = getEquippedOutfitPair();
+      if (fallbackPair.items && fallbackPair.items.length > 0) {
+        pricing = computeOutfitPricing(fallbackPair);
+      }
+    }
     var evalRes = snap.evaluation || state.guessEvaluation;
     var savingsUsd = evalRes
       ? evalRes.savingsUsd
@@ -1572,7 +4401,28 @@
         "使用规则：可用于刚搭配的穿搭单品（本套大促直省 " + formatUsd(savingsUsd) + "）"
       ));
 
-      var winBtn = el("button", "btn-primary", "收下并再搭一套");
+      var dealText = buildWinOutfitDealText(tier, pricing);
+      if (dealText) {
+        couponCard.appendChild(el("div", "win-deal-banner", dealText));
+      }
+
+      var buyNowBtn = el("button", "btn-primary", "💳 立即用券入手整套同款");
+      buyNowBtn.type = "button";
+      buyNowBtn.id = "btn-win-buy-now";
+      buyNowBtn.addEventListener("click", function () {
+        var pairNow = getEquippedOutfitPair();
+        var checkoutItems = pricing && Array.isArray(pricing.items) && pricing.items.length > 0
+          ? pricing.items
+          : (pairNow.items || []);
+        openCheckoutDrawer({
+          items: checkoutItems,
+          couponId: res.prize_id,
+          couponName: prizeName,
+          source: "gift-win"
+        });
+      });
+
+      var winBtn = el("button", "btn-secondary", "收下并再搭一套");
       winBtn.type = "button";
       winBtn.addEventListener("click", function () {
         closeGiftModal(true);
@@ -1580,8 +4430,10 @@
 
       var winShare = createShareButtonAndFeedback(couponCard, buildShareSummaryText(snap, prizeName));
       var winActionsRow = el("div", "result-actions-row");
+      winActionsRow.appendChild(buyNowBtn);
       winActionsRow.appendChild(winBtn);
       winActionsRow.appendChild(winShare.button);
+      appendResultExtraActionButtons(winActionsRow, couponCard, winShare.feedback, snap);
       couponCard.appendChild(winActionsRow);
       couponCard.appendChild(winShare.feedback);
 
@@ -1604,7 +4456,7 @@
     consCard.appendChild(el(
       "div",
       "coupon-rule",
-      "这次优惠券差一点就到你手中啦！但你的搭配眼光超棒，刚锁定的穿搭单品大促直省 " + formatUsd(savingsUsd) + "："
+      "这次礼盒虽未开出额外加码券，但你的搭配眼光超棒，刚锁定的穿搭单品大促直省 " + formatUsd(savingsUsd) + "："
     ));
 
     var items = pricing && Array.isArray(pricing.items) ? pricing.items : [];
@@ -1635,8 +4487,20 @@
     var missActionsRow = el("div", "result-actions-row");
     missActionsRow.appendChild(retryBtn);
     missActionsRow.appendChild(missShare.button);
+    appendResultExtraActionButtons(missActionsRow, consCard, missShare.feedback, snap);
     consCard.appendChild(missActionsRow);
     consCard.appendChild(missShare.feedback);
+
+    var missHint = el("div", "miss-plaza-hint");
+    missHint.appendChild(el("div", null, "投稿到穿搭广场集赞满 3 次可再解锁 1 次开盒机会"));
+    var missGotoBtn = el("button", "btn-secondary", "🏆 去投稿");
+    missGotoBtn.type = "button";
+    missGotoBtn.id = "btn-miss-goto-plaza";
+    missGotoBtn.addEventListener("click", function () {
+      navigateToPlaza(snap);
+    });
+    missHint.appendChild(missGotoBtn);
+    consCard.appendChild(missHint);
 
     if (isExhaustedAfterDraw) {
       consCard.appendChild(el(
@@ -1660,12 +4524,22 @@
       }
       if (dom.giftGradeBadge) {
         var gradeKey = String(ev.grade || "B").toLowerCase();
-        dom.giftGradeBadge.textContent = ev.grade + " 级 · " + ev.title;
+        dom.giftGradeBadge.textContent = ev.grade + " 级 · " + (ev.emotionTag ? ev.emotionTag + " " : "") + ev.title;
         dom.giftGradeBadge.className = "gift-grade-badge grade-" + gradeKey;
         dom.giftGradeBadge.hidden = false;
       }
-    } else if (dom.giftGradeBadge) {
-      dom.giftGradeBadge.hidden = true;
+      if (dom.giftEvalComment) {
+        dom.giftEvalComment.textContent = ev.comment || "";
+        dom.giftEvalComment.hidden = !ev.comment;
+      }
+    } else {
+      if (dom.giftGradeBadge) {
+        dom.giftGradeBadge.hidden = true;
+      }
+      if (dom.giftEvalComment) {
+        dom.giftEvalComment.textContent = "";
+        dom.giftEvalComment.hidden = true;
+      }
     }
 
     var hasResult = Boolean(state.lastDrawResult);
@@ -1820,7 +4694,8 @@
         state.lastDrawResult = {
           result: res,
           pricing: state.revealedPricing,
-          evaluation: state.guessEvaluation
+          evaluation: state.guessEvaluation,
+          analysis: state.stylistAnalysis
         };
 
         renderCornerMeta();
@@ -2101,6 +4976,7 @@
         renderHistoryModal();
       }
       loadAndApplyWardrobe(state.mannequinGender);
+      syncChancesFromRewards();
     });
   }
 
@@ -2271,12 +5147,24 @@
       });
     }
 
+    bindExtendedEvents();
+
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         if (gesture) {
           cleanupDragState();
         }
-        if (dom.historyModal && !dom.historyModal.hidden) {
+        if (dom.posterModal && !dom.posterModal.hidden) {
+          closePosterModal();
+        } else if (dom.checkoutBackdrop && !dom.checkoutBackdrop.hidden) {
+          if (!state.checkoutSubmitting) {
+            closeCheckoutDrawer();
+          }
+        } else if (dom.cartBackdrop && !dom.cartBackdrop.hidden) {
+          closeCartDrawer();
+        } else if (state.stylistCardOpen) {
+          closeStylistCard(true);
+        } else if (dom.historyModal && !dom.historyModal.hidden) {
           closeHistoryModal();
         } else if (dom.poolModal && !dom.poolModal.hidden) {
           closePoolModal();
@@ -2316,6 +5204,16 @@
         });
       }
 
+      if (typeof state.unsubscribeHiddenUnlock === "function") {
+        state.unsubscribeHiddenUnlock();
+        state.unsubscribeHiddenUnlock = null;
+      }
+      if (typeof root.MannequinEngine.onHiddenSetUnlock === "function") {
+        state.unsubscribeHiddenUnlock = root.MannequinEngine.onHiddenSetUnlock(function (payload) {
+          handleHiddenSetUnlock(payload);
+        });
+      }
+
       // 初始固定女档：不记忆上次性别，每次进入默认女模
       state.mannequinGender = "female";
       root.MannequinEngine.setGender(state.mannequinGender);
@@ -2325,15 +5223,31 @@
 
     if (root.DataService) {
       state.userId = root.DataService.getOrCreateUserId();
+      state.refInviter = root.DataService.refInviter || null;
+      if (
+        state.refInviter &&
+        root.DataService.mode === "api" &&
+        String(state.refInviter).trim() !== String(state.userId).trim()
+      ) {
+        state.inviteBannerVisible = true;
+      }
     }
 
     bindEvents();
     if (typeof global.addEventListener === "function") {
-      global.addEventListener("beforeunload", stopWardrobePoll);
+      global.addEventListener("beforeunload", function () {
+        stopWardrobePoll();
+        stopCartTryonPolling();
+        if (state.hiddenUnlockTimer) {
+          clearTimeout(state.hiddenUnlockTimer);
+          state.hiddenUnlockTimer = null;
+        }
+      });
     }
     setupDebugGate();
     syncBottomGuessBar();
     renderCornerMeta();
+    renderHiddenCollectionBadge();
     loadActivityAndSync(false);
   }
 
@@ -2347,7 +5261,14 @@
     closeHistoryModal: closeHistoryModal,
     openPoolModal: openPoolModal,
     closePoolModal: closePoolModal,
-    closeGiftModal: closeGiftModal
+    closeGiftModal: closeGiftModal,
+    openCartDrawer: openCartDrawer,
+    closeCartDrawer: closeCartDrawer,
+    openCheckoutDrawer: openCheckoutDrawer,
+    closeCheckoutDrawer: closeCheckoutDrawer,
+    openPosterModal: openPosterModal,
+    closePosterModal: closePosterModal,
+    refreshStylistAnalysis: refreshStylistAnalysisForCurrentOutfit
   };
 
   if (typeof module !== "undefined" && module.exports) {

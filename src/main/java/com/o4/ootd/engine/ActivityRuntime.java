@@ -59,6 +59,7 @@ public class ActivityRuntime {
         int drawsUsed = 0;
         int winsUsed = 0;
         long totalDrawsAllTime = 0;
+        int bonusDraws = 0;
         String lastPeriodKey = "";
     }
 
@@ -161,7 +162,7 @@ public class ActivityRuntime {
                 userState.drawsUsed = 0;
                 userState.lastPeriodKey = periodKey;
             }
-            int limitDraws = this.perUserDraws;
+            int limitDraws = this.perUserDraws + userState.bonusDraws;
             if (userState.drawsUsed >= limitDraws) {
                 Map<String, Object> err = new LinkedHashMap<>();
                 err.put("error", "no_chances_left");
@@ -197,6 +198,95 @@ public class ActivityRuntime {
         ok.put("won", wonPrizeId != null);
         ok.put("prize_name", wonPrizeName);
         return new DrawOutcome(200, ok);
+    }
+
+    /**
+     * 为指定用户追加加赠拆盒次数（邀请裂变、首投、集赞奖励）；仅影响 effectiveLimit，不改动已用次数。
+     */
+    public void grantBonusDraws(String userId, int delta) {
+        if (userId == null || delta <= 0) {
+            return;
+        }
+        UserState userState = users.computeIfAbsent(userId, k -> new UserState());
+        synchronized (userState) {
+            userState.bonusDraws += delta;
+        }
+    }
+
+    /**
+     * 只读查询当前加赠次数，不消耗次数、不创建用户态。
+     */
+    public int bonusDrawsFor(String userId) {
+        if (userId == null) {
+            return 0;
+        }
+        UserState userState = users.get(userId);
+        if (userState == null) {
+            return 0;
+        }
+        synchronized (userState) {
+            return userState.bonusDraws;
+        }
+    }
+
+    /**
+     * 只读查询有效已用次数：daily 跨期视为 0 但不写回用户态。
+     */
+    public int drawsUsedFor(String userId) {
+        if (userId == null) {
+            return 0;
+        }
+        UserState userState = users.get(userId);
+        if (userState == null) {
+            return 0;
+        }
+        synchronized (userState) {
+            return effectiveDrawsUsedLocked(userState);
+        }
+    }
+
+    /**
+     * 只读查询当前剩余次数 = max(0, perUserDraws + bonus - 有效已用)。
+     */
+    public int remainingChancesFor(String userId) {
+        int base = this.perUserDraws;
+        if (userId == null) {
+            return Math.max(0, base);
+        }
+        UserState userState = users.get(userId);
+        if (userState == null) {
+            return Math.max(0, base);
+        }
+        synchronized (userState) {
+            return Math.max(0, base + userState.bonusDraws - effectiveDrawsUsedLocked(userState));
+        }
+    }
+
+    /**
+     * 只读查询有效上限 = perUserDraws + bonusDraws。
+     */
+    public int effectiveLimitFor(String userId) {
+        int base = this.perUserDraws;
+        if (userId == null) {
+            return base;
+        }
+        UserState userState = users.get(userId);
+        if (userState == null) {
+            return base;
+        }
+        synchronized (userState) {
+            return base + userState.bonusDraws;
+        }
+    }
+
+    private int effectiveDrawsUsedLocked(UserState userState) {
+        if ("daily".equalsIgnoreCase(resetPeriod)) {
+            String periodKey = LocalDate.now(zoneId).toString();
+            if (!periodKey.equals(userState.lastPeriodKey)) {
+                return 0;
+            }
+        }
+        return userState.drawsUsed;
     }
 
     private static TierSlot pickTierByProbability(List<TierSlot> slots) {

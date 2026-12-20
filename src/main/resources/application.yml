@@ -25,12 +25,19 @@ o4:
     model: ${AI_MODEL:deepseek-chat}
     timeout-ms: 15000
   logs-dir: ${O4_LOGS_DIR:logs}
+  runtime:
+    cart-root: ${O4_CART_ROOT:runtime-data/cart}
+    plaza-root: ${O4_PLAZA_ROOT:runtime-data/plaza}
+    rewards-root: ${O4_REWARDS_ROOT:runtime-data/rewards}
+  cart:
+    max-items: ${O4_CART_MAX_ITEMS:30}
 
 tryon:
   worker:
     base-url: ${TRYON_WORKER_URL:http://127.0.0.1:8091}
     health-timeout-ms: 3000
     generate-timeout-ms: 120000
+    autocrop-timeout-ms: ${TRYON_AUTOCROP_TIMEOUT_MS:15000}
   storage:
     root: ${TRYON_STORAGE_ROOT:runtime-data/tryon}
   wardrobe:

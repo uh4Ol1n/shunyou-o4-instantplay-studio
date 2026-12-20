@@ -43,6 +43,7 @@ public class TryonWorkerClient {
     private final String baseUrl;
     private final long healthTimeoutMs;
     private final long generateTimeoutMs;
+    private final long autocropTimeoutMs;
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
 
@@ -51,6 +52,7 @@ public class TryonWorkerClient {
             @Value("${tryon.worker.base-url:http://127.0.0.1:8091}") String baseUrl,
             @Value("${tryon.worker.health-timeout-ms:3000}") long healthTimeoutMs,
             @Value("${tryon.worker.generate-timeout-ms:120000}") long generateTimeoutMs,
+            @Value("${tryon.worker.autocrop-timeout-ms:15000}") long autocropTimeoutMs,
             ObjectMapper objectMapper) {
         String normalizedBase = (baseUrl == null || baseUrl.isBlank())
                 ? "http://127.0.0.1:8091"
@@ -61,12 +63,24 @@ public class TryonWorkerClient {
         this.baseUrl = normalizedBase;
         this.healthTimeoutMs = healthTimeoutMs > 0 ? healthTimeoutMs : 3000L;
         this.generateTimeoutMs = generateTimeoutMs > 0 ? generateTimeoutMs : 120000L;
+        this.autocropTimeoutMs = autocropTimeoutMs > 0 ? autocropTimeoutMs : 15000L;
         this.objectMapper = objectMapper;
         long connectMs = Math.min(Math.max(this.healthTimeoutMs, 200L), 3000L);
         this.httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(connectMs))
                 .build();
+    }
+
+    /**
+     * 兼容既有测试与直接构造调用方的 4 参构造器（autocrop 超时取默认 15000ms）。
+     */
+    public TryonWorkerClient(
+            String baseUrl,
+            long healthTimeoutMs,
+            long generateTimeoutMs,
+            ObjectMapper objectMapper) {
+        this(baseUrl, healthTimeoutMs, generateTimeoutMs, 15000L, objectMapper);
     }
 
     public TryonHealthResponse checkHealth() {
@@ -175,6 +189,67 @@ public class TryonWorkerClient {
         throw parseWorkerError(statusCode, response.body());
     }
 
+    /**
+     * 调用 worker 服装图自动裁边居中接口，返回裁剪后的 WebP 字节。
+     */
+    public byte[] autocrop(ValidatedImage image, double paddingRatio, int targetSize) {
+        if (image == null || image.bytes() == null || image.bytes().length == 0) {
+            throw new IllegalArgumentException("image 不能为空");
+        }
+
+        String boundary = "----O4TryonBoundary" + UUID.randomUUID().toString().replace("-", "");
+        byte[] bodyBytes = buildAutocropMultipartBody(boundary, image, paddingRatio, targetSize);
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/v1/garment/autocrop"))
+                .timeout(Duration.ofMillis(autocropTimeoutMs))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(bodyBytes))
+                .build();
+
+        CompletableFuture<HttpResponse<byte[]>> future =
+                httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray());
+        HttpResponse<byte[]> response;
+        try {
+            response = future.get(autocropTimeoutMs, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(true);
+            throw new TryonWorkerException(504, HttpStatus.GATEWAY_TIMEOUT, "WORKER_TIMEOUT",
+                    "裁图请求超时 (" + autocropTimeoutMs + "ms)");
+        } catch (InterruptedException e) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new TryonWorkerException(503, HttpStatus.SERVICE_UNAVAILABLE, "WORKER_INTERRUPTED", "裁图请求被中断");
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            if (cause instanceof HttpTimeoutException) {
+                throw new TryonWorkerException(504, HttpStatus.GATEWAY_TIMEOUT, "WORKER_TIMEOUT",
+                        "裁图请求超时 (" + autocropTimeoutMs + "ms)");
+            }
+            throw new TryonWorkerException(503, HttpStatus.SERVICE_UNAVAILABLE, "WORKER_UNAVAILABLE",
+                    "无法连接试衣引擎: " + safeDetail(cause));
+        }
+
+        int statusCode = response.statusCode();
+        if (statusCode == 200) {
+            byte[] webpBytes = response.body();
+            String contentType = response.headers().firstValue("Content-Type").orElse("").trim().toLowerCase(Locale.ROOT);
+            if (!contentType.contains("image/webp")) {
+                throw new TryonWorkerException(502, HttpStatus.BAD_GATEWAY, "INVALID_WORKER_RESPONSE",
+                        contentType.isEmpty()
+                                ? "裁图引擎响应缺失 Content-Type: image/webp"
+                                : "裁图引擎响应 Content-Type 非 image/webp: " + contentType);
+            }
+            if (webpBytes == null || !TryonPathValidator.isValidWebpBytes(webpBytes)) {
+                throw new TryonWorkerException(502, HttpStatus.BAD_GATEWAY, "INVALID_WORKER_RESPONSE",
+                        "裁图引擎返回的 WebP 图像数据无效");
+            }
+            return webpBytes;
+        }
+
+        throw parseWorkerError(statusCode, response.body());
+    }
+
     private TryonWorkerException parseWorkerError(int statusCode, byte[] rawBody) {
         String text = rawBody == null ? "" : new String(rawBody, StandardCharsets.UTF_8);
         String code = "WORKER_HTTP_" + statusCode;
@@ -225,6 +300,24 @@ public class TryonWorkerClient {
             return out.toByteArray();
         } catch (IOException e) {
             throw new IllegalStateException("构造 multipart 请求体失败", e);
+        }
+    }
+
+    private static byte[] buildAutocropMultipartBody(
+            String boundary,
+            ValidatedImage image,
+            double paddingRatio,
+            int targetSize) {
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            writeFilePart(out, boundary, "file", "crop" + image.extension(),
+                    image.contentType(), image.bytes());
+            writeTextPart(out, boundary, "padding_ratio", String.valueOf(paddingRatio));
+            writeTextPart(out, boundary, "target_size", String.valueOf(targetSize));
+            out.write(("--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException("构造 autocrop multipart 请求体失败", e);
         }
     }
 

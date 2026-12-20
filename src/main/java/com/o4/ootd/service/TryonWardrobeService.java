@@ -7,6 +7,7 @@ import com.o4.ootd.config.TryonExceptionHandler.TryonApiException;
 import com.o4.ootd.config.TryonExceptionHandler.TryonValidationException;
 import com.o4.ootd.model.CatalogItem;
 import com.o4.ootd.model.TryonModels.CustomItemMeta;
+import com.o4.ootd.model.TryonModels.HiddenSetRule;
 import com.o4.ootd.model.TryonModels.TryonCustomItemView;
 import com.o4.ootd.model.TryonModels.TryonDeleteResponse;
 import com.o4.ootd.model.TryonModels.TryonHealthResponse;
@@ -83,6 +84,7 @@ public class TryonWardrobeService {
     private final TryonPathValidator pathValidator;
     private final TryonWorkerClient tryonWorkerClient;
     private final ObjectMapper objectMapper;
+    private final HiddenSetService hiddenSetService;
 
     private final ReentrantLock stateLock = new ReentrantLock();
     private final ExecutorService serialExecutor = Executors.newSingleThreadExecutor(runnable -> {
@@ -111,7 +113,8 @@ public class TryonWardrobeService {
             DataCatalogService dataCatalogService,
             TryonPathValidator pathValidator,
             TryonWorkerClient tryonWorkerClient,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            HiddenSetService hiddenSetService) {
         String rootText = (storageRootConfig == null || storageRootConfig.isBlank())
                 ? "runtime-data/tryon"
                 : storageRootConfig.trim();
@@ -121,11 +124,28 @@ public class TryonWardrobeService {
         this.pathValidator = pathValidator;
         this.tryonWorkerClient = tryonWorkerClient;
         this.objectMapper = objectMapper;
+        this.hiddenSetService = hiddenSetService;
+    }
+
+    /**
+     * 兼容既有测试与直接构造调用方的 6 参构造器（默认使用同根目录的本地 HiddenSetService）。
+     */
+    public TryonWardrobeService(
+            String storageRootConfig,
+            int maxCustomItemsPerGender,
+            DataCatalogService dataCatalogService,
+            TryonPathValidator pathValidator,
+            TryonWorkerClient tryonWorkerClient,
+            ObjectMapper objectMapper) {
+        this(storageRootConfig, maxCustomItemsPerGender, dataCatalogService, pathValidator,
+                tryonWorkerClient, objectMapper,
+                new HiddenSetService(storageRootConfig, pathValidator, objectMapper));
     }
 
     @PostConstruct
     public void init() {
         initBuiltinCatalogAndMatrix();
+        hiddenSetService.init();
         stateLock.lock();
         try {
             ensureStorageDirectories();
@@ -304,6 +324,7 @@ public class TryonWardrobeService {
 
     public TryonWardrobeResponse getWardrobe(String gender) {
         String validGender = pathValidator.validateGender(gender);
+        List<HiddenSetRule> hiddenSets = hiddenSetService.listForGender(validGender);
         stateLock.lock();
         try {
             List<TryonWardrobeItem> tops = new ArrayList<>(
@@ -412,7 +433,8 @@ public class TryonWardrobeService {
                     tops,
                     bottoms,
                     customItems,
-                    matrixMap
+                    matrixMap,
+                    hiddenSets
             );
         } finally {
             stateLock.unlock();

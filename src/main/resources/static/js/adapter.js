@@ -1075,6 +1075,9 @@
       return h5Config;
     }
 
+    h5Config.hiddenSetsByGender = h5Config.hiddenSetsByGender || {};
+    h5Config.hiddenSetsByGender[g] = Array.isArray(wardrobeData.hiddenSets) ? wardrobeData.hiddenSets : [];
+
     var baseById = baseCatalog.itemsById || {};
 
     function buildMergedList(remoteItems, expectedSlot, baseList) {
@@ -1281,22 +1284,46 @@
     var errorPct = roundUsd(errorRate * 100);
     var savingsUsd = roundUsd(Math.max(0, safeOrig - safePromo));
 
+    var direction;
+    if (safeGuess > safePromo) {
+      direction = "high";
+    } else if (safeGuess < safePromo) {
+      direction = "low";
+    } else {
+      direction = "exact";
+    }
+
     var grade;
     var title;
     var comment;
+    var emotionTag;
 
-    if (errorRate <= 0.10) {
+    if (errorRate <= 0.05) {
       grade = "S";
-      title = "火眼金睛神价猎手";
-      comment = "太会算了！大促账房非你莫属，直省 $" + savingsUsd.toFixed(2) + " 轻松拿下！";
-    } else if (errorRate <= 0.25) {
+      title = "省钱人形计算器";
+      emotionTag = "👑";
+      comment = "误差不到 5%！你的时尚定价直觉比大数据还准，今天大促优惠绝对躲不过你的火眼金睛！";
+    } else if (errorRate <= 0.15) {
       grade = "A";
-      title = "时尚捡漏达人";
-      comment = "眼光超毒辣！差一点就精准踩中冰点底价啦！";
-    } else {
+      title = "大促金牌买手";
+      emotionTag = "✨";
+      comment = "一眼锁定超值区间！你已经超越 82% 的玩家，买好货的眼光稳稳在线！";
+    } else if (errorRate <= 0.5) {
       grade = "B";
-      title = "潜力穿搭玩家";
-      comment = "这套其实比你想的更划算，快收下这份省钱攻略！";
+      if (direction === "low") {
+        title = "天选砍价锦鲤";
+        emotionTag = "🔥";
+        comment = "你把价格砍得超果断！虽然大促价是 $" + safePromo.toFixed(2) + "，但敢出低价的人运气向来不会差，先去拆盒领券再砍一刀！";
+      } else {
+        title = "惊喜捡漏发现官";
+        emotionTag = "🎁";
+        comment = "你以为要 $" + safeGuess.toFixed(2) + "，其实大促折后只要 $" + safePromo.toFixed(2) + "！价格低到超乎你的想象——这一轮直接帮你多省 $" + (safeGuess - safePromo).toFixed(2) + "！";
+      }
+    } else {
+      grade = "C";
+      title = "气氛组时尚先驱";
+      emotionTag = "💫";
+      comment = "价格只是数字，你的这套搭配气质直接值 $999！放心去开礼盒，优惠券概率跟大神一模一样！";
     }
 
     var discountRatioText = "超值特惠";
@@ -1313,8 +1340,10 @@
       errorRate: errorRate,
       errorPct: errorPct,
       grade: grade,
+      direction: direction,
       title: title,
       comment: comment,
+      emotionTag: emotionTag,
       discountRatioText: discountRatioText
     };
   }

@@ -40,14 +40,16 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ActivityManagerService {
 
     private final DataCatalogService catalogService;
+    private final RewardLedgerService rewardLedgerService;
     private final ConcurrentHashMap<String, ActivityRuntime> runtimes = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, List<ActivityVersion>> versionHistory = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Integer> activeVersions = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, AiDraftRecord> drafts = new ConcurrentHashMap<>();
     private volatile String activeActivityId;
 
-    public ActivityManagerService(DataCatalogService catalogService) {
+    public ActivityManagerService(DataCatalogService catalogService, RewardLedgerService rewardLedgerService) {
         this.catalogService = catalogService;
+        this.rewardLedgerService = rewardLedgerService;
     }
 
     @PostConstruct
@@ -96,8 +98,12 @@ public class ActivityManagerService {
     }
 
     public void registerNewActivity(ActivityConfig config, String summary, boolean activate) {
-        ActivityRuntime runtime = new ActivityRuntime(config);
-        runtimes.put(config.activity_id(), runtime);
+        ActivityRuntime runtime = rewardLedgerService.inLifecycle(() -> {
+            ActivityRuntime fresh = new ActivityRuntime(config);
+            runtimes.put(config.activity_id(), fresh);
+            rewardLedgerService.applyToRuntime(config.activity_id(), fresh);
+            return fresh;
+        });
         List<ActivityVersion> versions = versionHistory.computeIfAbsent(config.activity_id(), k -> new ArrayList<>());
         int nextVer;
         synchronized (versions) {
@@ -153,8 +159,12 @@ public class ActivityManagerService {
                 this.activeActivityId = actId;
             }
         } else if (runtimes.containsKey(actId)) {
-            rt = new ActivityRuntime(cfg);
-            runtimes.put(actId, rt);
+            rt = rewardLedgerService.inLifecycle(() -> {
+                ActivityRuntime fresh = new ActivityRuntime(cfg);
+                runtimes.put(actId, fresh);
+                rewardLedgerService.applyToRuntime(actId, fresh);
+                return fresh;
+            });
             List<ActivityVersion> versions = versionHistory.computeIfAbsent(actId, k -> new ArrayList<>());
             synchronized (versions) {
                 version = versions.size() + 1;
@@ -270,10 +280,13 @@ public class ActivityManagerService {
                 )
         );
 
-        ActivityRuntime runtime = new ActivityRuntime(cfg);
-        runtimes.put(activityId, runtime);
-        this.activeActivityId = activityId;
-        return runtime;
+        return rewardLedgerService.inLifecycle(() -> {
+            rewardLedgerService.clearActivity(activityId);
+            ActivityRuntime runtime = new ActivityRuntime(cfg);
+            runtimes.put(activityId, runtime);
+            this.activeActivityId = activityId;
+            return runtime;
+        });
     }
 
     public ActivityRuntime getActiveRuntime() {
