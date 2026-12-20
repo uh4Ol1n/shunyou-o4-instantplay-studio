@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Tryon Worker HTTP 客户端（显式 HTTP/1.1，严格区分 /v1/health 3s 与 /v1/tryon/generate 120s 超时）。
+ * Tryon Worker HTTP 客户端（显式 HTTP/1.1，严格区分 /v1/health 3s 与 /v1/tryon/generate 240s 超时）。
  */
 @Service
 public class TryonWorkerClient {
@@ -51,7 +51,7 @@ public class TryonWorkerClient {
     public TryonWorkerClient(
             @Value("${tryon.worker.base-url:http://127.0.0.1:8091}") String baseUrl,
             @Value("${tryon.worker.health-timeout-ms:3000}") long healthTimeoutMs,
-            @Value("${tryon.worker.generate-timeout-ms:120000}") long generateTimeoutMs,
+            @Value("${tryon.worker.generate-timeout-ms:240000}") long generateTimeoutMs,
             @Value("${tryon.worker.autocrop-timeout-ms:15000}") long autocropTimeoutMs,
             ObjectMapper objectMapper) {
         String normalizedBase = (baseUrl == null || baseUrl.isBlank())
@@ -62,7 +62,7 @@ public class TryonWorkerClient {
         }
         this.baseUrl = normalizedBase;
         this.healthTimeoutMs = healthTimeoutMs > 0 ? healthTimeoutMs : 3000L;
-        this.generateTimeoutMs = generateTimeoutMs > 0 ? generateTimeoutMs : 120000L;
+        this.generateTimeoutMs = generateTimeoutMs > 0 ? generateTimeoutMs : 240000L;
         this.autocropTimeoutMs = autocropTimeoutMs > 0 ? autocropTimeoutMs : 15000L;
         this.objectMapper = objectMapper;
         long connectMs = Math.min(Math.max(this.healthTimeoutMs, 200L), 3000L);

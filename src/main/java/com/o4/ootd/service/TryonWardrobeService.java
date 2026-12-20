@@ -535,6 +535,7 @@ public class TryonWardrobeService {
 
             // Stage 2：串行遍历当前所有存活的对侧单品生成组合图
             for (OppositeCandidate opp : opposites) {
+                String stage2Slot;
                 ValidatedImage stage2Garment;
                 byte[] stage2Base;
                 String comboFilename = "top".equals(slot)
@@ -559,9 +560,11 @@ public class TryonWardrobeService {
                     }
 
                     if ("top".equals(slot)) {
-                        stage2Garment = readOppositeGarmentImageLocked(gender, opp);
-                        stage2Base = soloBytes;
+                        stage2Slot = "top";
+                        stage2Garment = garmentImage;
+                        stage2Base = readOppositeSoloBottomBytesLocked(gender, opp);
                     } else {
+                        stage2Slot = "bottom";
                         stage2Garment = garmentImage;
                         stage2Base = readOppositeSoloTopBytesLocked(gender, opp);
                     }
@@ -574,7 +577,7 @@ public class TryonWardrobeService {
                 }
 
                 WorkerGenerateResult stage2Result =
-                        tryonWorkerClient.generate(gender, "bottom", stage2Garment, stage2Base, true);
+                        tryonWorkerClient.generate(gender, stage2Slot, stage2Garment, stage2Base, true);
 
                 stateLock.lock();
                 try {
@@ -1151,18 +1154,17 @@ public class TryonWardrobeService {
         return list;
     }
 
-    private ValidatedImage readOppositeGarmentImageLocked(String gender, OppositeCandidate opp) throws IOException {
+    private byte[] readOppositeSoloBottomBytesLocked(String gender, OppositeCandidate opp) throws IOException {
+        String soloName = "NONE_" + opp.itemId + ".webp";
         if (!opp.custom) {
             String dir = "female".equals(gender) ? "assets/tryon" : "assets/tryon-male";
-            String classpathLocation = "static/" + dir + "/thumbs/" + opp.itemId + ".webp";
-            byte[] bytes = readClassPathResourceBytes(classpathLocation);
-            return new ValidatedImage(bytes, ".webp", "image/webp");
+            return readClassPathResourceBytes("static/" + dir + "/" + soloName);
         }
-        Path thumbPath = pathValidator.resolveSafePath(storageRoot, gender, "thumbs", opp.thumbFilename);
-        if (!Files.isRegularFile(thumbPath) || Files.size(thumbPath) == 0L) {
+        Path soloPath = pathValidator.resolveSafePath(storageRoot, gender, soloName);
+        if (!Files.isRegularFile(soloPath) || Files.size(soloPath) == 0L) {
             return null;
         }
-        return toValidatedImage(opp.thumbFilename, Files.readAllBytes(thumbPath));
+        return Files.readAllBytes(soloPath);
     }
 
     private byte[] readOppositeSoloTopBytesLocked(String gender, OppositeCandidate opp) throws IOException {

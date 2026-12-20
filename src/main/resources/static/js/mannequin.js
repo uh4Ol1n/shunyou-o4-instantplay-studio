@@ -1792,6 +1792,15 @@
     if (state.tryonStageEl.classList) {
       state.tryonStageEl.classList.toggle("is-male", isMale);
     }
+    if (typeof state.tryonStageEl.setAttribute === "function") {
+      state.tryonStageEl.setAttribute("aria-label", isMale ? "真人男性试穿模特" : "真人女性试穿模特");
+    }
+    var layerAlt = isMale ? "男装试穿模特" : "女装试穿模特";
+    for (var li = 0; li < state.photoLayers.length; li += 1) {
+      if (state.photoLayers[li]) {
+        state.photoLayers[li].alt = layerAlt;
+      }
+    }
 
     var plan = resolveTryonPhotoPlan(g);
     if (plan.mode === "svg" || !plan.src) {
@@ -1865,26 +1874,28 @@
       existing.parentNode.removeChild(existing);
     }
 
+    var isMale = state.gender === "male";
     var stage = document.createElement("div");
-    stage.className = "tryon-photo-stage";
-    stage.setAttribute("aria-label", "真人女性试穿模特");
+    stage.className = isMale ? "tryon-photo-stage is-male" : "tryon-photo-stage";
+    stage.setAttribute("aria-label", isMale ? "真人男性试穿模特" : "真人女性试穿模特");
 
     var floorShadow = document.createElement("div");
     floorShadow.className = "tryon-floor-shadow";
     floorShadow.setAttribute("aria-hidden", "true");
     stage.appendChild(floorShadow);
 
-    var initialSrc = TRYON_ASSET_BASE + "NONE_NONE.webp";
+    var initialSrc = (isMale ? MALE_TRYON_ASSET_BASE : TRYON_ASSET_BASE) + "NONE_NONE.webp";
+    var initialAlt = isMale ? "男装试穿模特" : "女装试穿模特";
     var img0 = document.createElement("img");
     img0.className = "tryon-photo-layer is-active";
-    img0.alt = "女装试穿模特";
+    img0.alt = initialAlt;
     img0.draggable = false;
     img0.decoding = "async";
     img0.src = initialSrc;
 
     var img1 = document.createElement("img");
     img1.className = "tryon-photo-layer";
-    img1.alt = "女装试穿模特";
+    img1.alt = initialAlt;
     img1.draggable = false;
     img1.decoding = "async";
     img1.src = initialSrc;

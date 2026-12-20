@@ -485,31 +485,73 @@ class TryonM2WorkflowTests {
                     .filter(CapturedGenerateRequest::hasBaseImage)
                     .toList();
             assertEquals(17, femaleStage2Reqs.size());
-            assertTrue(femaleStage2Reqs.stream().allMatch(r -> "bottom".equals(r.slot())),
-                    "Stage 2 must ALWAYS send slot=bottom regardless of new item being top or bottom");
 
-            // New top Stage 2 calls (plus mutual custom combo if bottom runs second): base_image == femaleTopSoloWebp
+            List<String> femaleBuiltinTopIds = List.of(
+                    "C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075");
+            List<String> femaleBuiltinBottomIds = List.of(
+                    "C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085");
+            List<byte[]> femaleBuiltinTopSolos = new ArrayList<>();
+            for (String tid : femaleBuiltinTopIds) {
+                femaleBuiltinTopSolos.add(Files.readAllBytes(
+                        Path.of("src/main/resources/static/assets/tryon/" + tid + "_NONE.webp")));
+            }
+            List<byte[]> femaleBuiltinBottomSolos = new ArrayList<>();
+            for (String bid : femaleBuiltinBottomIds) {
+                femaleBuiltinBottomSolos.add(Files.readAllBytes(
+                        Path.of("src/main/resources/static/assets/tryon/NONE_" + bid + ".webp")));
+            }
+
+            // New top Stage 2 calls: slot="top", garment_image == topPng, base_image == NONE_{bottomId}.webp
             List<CapturedGenerateRequest> topStage2Reqs = femaleStage2Reqs.stream()
-                    .filter(r -> Arrays.equals(femaleTopSoloWebp, r.baseBytes()))
+                    .filter(r -> "top".equals(r.slot()) && Arrays.equals(topPng, r.garmentBytes()))
                     .toList();
-            assertEquals(9, topStage2Reqs.size());
-            assertTrue(topStage2Reqs.stream().allMatch(r -> "bottom".equals(r.slot())
-                    && r.garmentBytes() != null && !Arrays.equals(topPng, r.garmentBytes())));
-
-            // New bottom Stage 2 calls (plus mutual custom combo if top runs second): slot=bottom, garment_image == bottomPng
+            // New bottom Stage 2 calls: slot="bottom", garment_image == bottomPng, base_image == {topId}_NONE.webp
             List<CapturedGenerateRequest> bottomStage2Reqs = femaleStage2Reqs.stream()
-                    .filter(r -> Arrays.equals(bottomPng, r.garmentBytes()))
+                    .filter(r -> "bottom".equals(r.slot()) && Arrays.equals(bottomPng, r.garmentBytes()))
                     .toList();
-            assertEquals(9, bottomStage2Reqs.size());
-            assertTrue(bottomStage2Reqs.stream().allMatch(r -> "bottom".equals(r.slot())
-                    && r.baseBytes() != null && r.baseBytes().length > 0));
 
-            long mutualCustomComboCount = femaleStage2Reqs.stream()
-                    .filter(r -> Arrays.equals(femaleTopSoloWebp, r.baseBytes())
-                            && Arrays.equals(bottomPng, r.garmentBytes()))
+            assertEquals(17, topStage2Reqs.size() + bottomStage2Reqs.size(),
+                    "Every female Stage 2 call must belong to either top or bottom upload");
+            assertTrue(topStage2Reqs.size() >= 8 && topStage2Reqs.size() <= 9,
+                    "Expected 8 or 9 top Stage 2 calls, got " + topStage2Reqs.size());
+            assertTrue(bottomStage2Reqs.size() >= 8 && bottomStage2Reqs.size() <= 9,
+                    "Expected 8 or 9 bottom Stage 2 calls, got " + bottomStage2Reqs.size());
+
+            for (CapturedGenerateRequest req : topStage2Reqs) {
+                boolean matchesBuiltinBottom = femaleBuiltinBottomSolos.stream()
+                        .anyMatch(solo -> Arrays.equals(solo, req.baseBytes()));
+                boolean matchesCustomBottom = Arrays.equals(femaleBottomSoloWebp, req.baseBytes());
+                assertTrue(matchesBuiltinBottom || matchesCustomBottom,
+                        "Top Stage 2 base_image must be NONE_{bottomId}.webp");
+            }
+            for (byte[] expectedBottomSolo : femaleBuiltinBottomSolos) {
+                assertTrue(topStage2Reqs.stream().anyMatch(r -> Arrays.equals(expectedBottomSolo, r.baseBytes())),
+                        "Every builtin female bottom solo NONE_{bottomId}.webp must be used as top Stage 2 base_image");
+            }
+
+            for (CapturedGenerateRequest req : bottomStage2Reqs) {
+                boolean matchesBuiltinTop = femaleBuiltinTopSolos.stream()
+                        .anyMatch(solo -> Arrays.equals(solo, req.baseBytes()));
+                boolean matchesCustomTop = Arrays.equals(femaleTopSoloWebp, req.baseBytes());
+                assertTrue(matchesBuiltinTop || matchesCustomTop,
+                        "Bottom Stage 2 base_image must be {topId}_NONE.webp");
+            }
+            for (byte[] expectedTopSolo : femaleBuiltinTopSolos) {
+                assertTrue(bottomStage2Reqs.stream().anyMatch(r -> Arrays.equals(expectedTopSolo, r.baseBytes())),
+                        "Every builtin female top solo {topId}_NONE.webp must be used as bottom Stage 2 base_image");
+            }
+
+            long topMutualComboCount = topStage2Reqs.stream()
+                    .filter(r -> Arrays.equals(femaleBottomSoloWebp, r.baseBytes()))
                     .count();
+            long bottomMutualComboCount = bottomStage2Reqs.stream()
+                    .filter(r -> Arrays.equals(femaleTopSoloWebp, r.baseBytes()))
+                    .count();
+            long mutualCustomComboCount = topMutualComboCount + bottomMutualComboCount;
             assertEquals(1L, mutualCustomComboCount,
-                    "Custom top + custom bottom combo must be generated exactly once with slot=bottom");
+                    "Custom top + custom bottom combo must be generated exactly once");
+            assertEquals(topStage2Reqs.size() == 9 ? 1L : 0L, topMutualComboCount);
+            assertEquals(bottomStage2Reqs.size() == 9 ? 1L : 0L, bottomMutualComboCount);
 
             TryonWardrobeResponse female = getWardrobe("female");
             assertEquals(9, female.tops().size());
@@ -551,10 +593,15 @@ class TryonM2WorkflowTests {
             assertEquals("top", maleStage1.slot());
             assertNull(maleStage1.baseBytes());
             assertArrayEquals(maleTopPng, maleStage1.garmentBytes());
+            List<String> maleBuiltinBottomIds = List.of("M002", "C012", "C016");
             for (int i = 1; i < maleReqs.size(); i++) {
-                assertEquals("bottom", maleReqs.get(i).slot());
-                assertArrayEquals(maleTopSoloWebp, maleReqs.get(i).baseBytes());
-                assertNotNull(maleReqs.get(i).garmentBytes());
+                String expectedBottomId = maleBuiltinBottomIds.get(i - 1);
+                byte[] expectedBottomSolo = Files.readAllBytes(
+                        Path.of("src/main/resources/static/assets/tryon-male/NONE_" + expectedBottomId + ".webp"));
+                assertEquals("top", maleReqs.get(i).slot());
+                assertArrayEquals(maleTopPng, maleReqs.get(i).garmentBytes());
+                assertArrayEquals(expectedBottomSolo, maleReqs.get(i).baseBytes(),
+                        "Male top Stage 2 must use NONE_" + expectedBottomId + ".webp as base_image");
             }
 
             TryonWardrobeResponse male = getWardrobe("male");

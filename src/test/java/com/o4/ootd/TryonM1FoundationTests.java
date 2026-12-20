@@ -170,7 +170,7 @@ class TryonM1FoundationTests {
     @Test
     void configDefaultsAndOverridesAreBoundCorrectly() {
         assertEquals(3000L, configuredHealthTimeoutMs);
-        assertEquals(120000L, configuredGenerateTimeoutMs);
+        assertEquals(240000L, configuredGenerateTimeoutMs);
         assertEquals(5, configuredMaxCustomItems);
         assertEquals("6MB", configuredMaxFileSize);
         assertEquals("6MB", configuredMaxRequestSize);

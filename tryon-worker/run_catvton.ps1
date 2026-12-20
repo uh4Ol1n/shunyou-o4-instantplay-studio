@@ -3,10 +3,10 @@
 $WorkerDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $WorkerDir
 
-$Candidates = @(
+$Candidates = @(@(
     $env:TRYON_VENV,
     "E:\tryon_local\catvton_venv"
-) | Where-Object { $_ -and (Test-Path (Join-Path $_ "Scripts\python.exe")) }
+) | Where-Object { $_ -and (Test-Path (Join-Path $_ "Scripts\python.exe")) })
 
 if ($Candidates.Count -gt 0) {
     $PythonExe = Join-Path $Candidates[0] "Scripts\python.exe"

@@ -36,7 +36,7 @@ tryon:
   worker:
     base-url: ${TRYON_WORKER_URL:http://127.0.0.1:8091}
     health-timeout-ms: 3000
-    generate-timeout-ms: 120000
+    generate-timeout-ms: 240000
     autocrop-timeout-ms: ${TRYON_AUTOCROP_TIMEOUT_MS:15000}
   storage:
     root: ${TRYON_STORAGE_ROOT:runtime-data/tryon}
