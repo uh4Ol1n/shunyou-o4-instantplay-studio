@@ -10,62 +10,8 @@
 <body>
   <!-- Layer 0: Non-interactive e-commerce light feed background -->
   <div id="bg-feed-layer" class="bg-feed-layer" aria-hidden="true">
-    <header class="feed-top-bar">
-      <div class="feed-search-bar">
-        <svg class="feed-search-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="9" cy="9" r="6"></circle>
-          <line x1="13.5" y1="13.5" x2="17.5" y2="17.5"></line>
-        </svg>
-        <span class="feed-search-text">秋冬潮流穿搭 / 针织卫衣</span>
-      </div>
-      <nav class="feed-category-tabs" aria-label="商品分类">
-        <span class="feed-tab">推荐</span>
-        <span class="feed-tab is-active">女装</span>
-        <span class="feed-tab">男装</span>
-        <span class="feed-tab">外套</span>
-        <span class="feed-tab">鞋包</span>
-        <span class="feed-tab">百货</span>
-      </nav>
-    </header>
+    <iframe id="mall-bg-frame" class="mall-bg-frame" title="商城实时背景" tabindex="-1"></iframe>
 
-    <div id="feed-grid" class="feed-product-grid"></div>
-
-    <footer class="feed-bottom-nav">
-      <div class="feed-nav-item is-active">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 9.5L10 3.5L17 9.5V16.5H12.5V12H7.5V16.5H3V9.5Z"></path>
-        </svg>
-        <span>首页</span>
-      </div>
-      <div class="feed-nav-item">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="2.5" y="4.5" width="15" height="11" rx="2.5"></rect>
-          <polygon points="8.5,7.5 13,10 8.5,12.5" fill="currentColor" stroke="none"></polygon>
-        </svg>
-        <span>穿搭视频</span>
-      </div>
-      <div class="feed-nav-item">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="8" width="14" height="9" rx="1.5"></rect>
-          <path d="M2.5 6H17.5V8.5H2.5Z"></path>
-          <line x1="10" y1="6" x2="10" y2="17"></line>
-        </svg>
-        <span>大促领券</span>
-      </div>
-      <div class="feed-nav-item">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3.5 5.5H16.5V14H8L4.5 16.5V14H3.5V5.5Z"></path>
-        </svg>
-        <span>聊天</span>
-      </div>
-      <div class="feed-nav-item">
-        <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="10" cy="7" r="3.2"></circle>
-          <path d="M4 16.5C4.8 13.5 7 12 10 12C13 12 15.2 13.5 16 16.5"></path>
-        </svg>
-        <span>个人中心</span>
-      </div>
-    </footer>
   </div>
 
   <!-- Layer 1: Translucent neutral-gray locked 100dvh game overlay -->
@@ -77,8 +23,26 @@
     <div id="top-quick-actions" class="top-quick-actions" aria-label="快捷入口">
       <span id="hidden-collection-badge" class="hidden-collection-badge" hidden>🏆 隐藏图鉴 0/0</span>
       <span class="top-quick-spacer" aria-hidden="true"></span>
-      <button type="button" id="btn-open-cart" class="corner-capsule-btn top-quick-btn" aria-haspopup="dialog" aria-controls="cart-drawer">🛍️ 我的购物车</button>
-      <button type="button" id="btn-open-plaza" class="corner-capsule-btn top-quick-btn">🏆 穿搭广场</button>
+      <span class="top-quick-stack">
+        <button type="button" id="btn-open-cart" class="corner-capsule-btn top-quick-btn" aria-haspopup="dialog" aria-controls="cart-drawer">🛍️ 我的购物车</button>
+        <button type="button" id="btn-open-plaza" class="corner-capsule-btn top-quick-btn">🏆 穿搭广场</button>
+        <button type="button" id="btn-open-mall" class="corner-capsule-btn top-quick-btn">🛍️ 回商城</button>
+      </span>
+    </div>
+
+    <div class="stylist-row">
+      <button type="button" id="stylist-capsule" class="stylist-capsule" aria-expanded="false" aria-controls="stylist-card" aria-live="polite" hidden>
+        <span class="stylist-capsule-row">
+          <span id="stylist-capsule-emoji" class="stylist-capsule-emoji" aria-hidden="true">✨</span>
+          <span id="stylist-capsule-title" class="stylist-capsule-title">AI 造型师点评</span>
+          <span id="stylist-capsule-hidden" class="stylist-capsule-hidden" hidden>✨ 隐藏限定</span>
+        </span>
+        <span id="stylist-capsule-scores" class="stylist-capsule-scores"></span>
+      </button>
+      <div id="stylist-card" class="stylist-card" role="dialog" aria-label="AI 造型师搭配分析" hidden>
+        <button type="button" id="btn-close-stylist-card" class="stylist-card-close" aria-label="关闭搭配分析">×</button>
+        <div id="stylist-card-body" class="stylist-card-body"></div>
+      </div>
     </div>
 
     <section class="main-stage" aria-label="拖拽换装舞台">
@@ -91,18 +55,6 @@
       </aside>
 
       <div class="mannequin-column">
-        <button type="button" id="stylist-capsule" class="stylist-capsule" aria-expanded="false" aria-controls="stylist-card" aria-live="polite" hidden>
-          <span class="stylist-capsule-row">
-            <span id="stylist-capsule-emoji" class="stylist-capsule-emoji" aria-hidden="true">✨</span>
-            <span id="stylist-capsule-title" class="stylist-capsule-title">AI 造型师点评</span>
-            <span id="stylist-capsule-hidden" class="stylist-capsule-hidden" hidden>✨ 隐藏限定</span>
-          </span>
-          <span id="stylist-capsule-scores" class="stylist-capsule-scores"></span>
-        </button>
-        <div id="stylist-card" class="stylist-card" role="dialog" aria-label="AI 造型师搭配分析" hidden>
-          <button type="button" id="btn-close-stylist-card" class="stylist-card-close" aria-label="关闭搭配分析">×</button>
-          <div id="stylist-card-body" class="stylist-card-body"></div>
-        </div>
         <div id="mannequin-stage" class="mannequin-stage" data-angle="0" data-bare="true"></div>
         <div id="mannequin-drop-prompt" class="mannequin-drop-prompt">拖入左右衣品换装</div>
       </div>
@@ -126,7 +78,7 @@
 
     <footer id="bottom-guess-bar" class="bottom-guess-bar">
       <div class="guess-bar-main">
-        <div id="guess-unready-msg" class="guess-unready-msg">请先从左右拖入 1 件上衣 + 1 件下装</div>
+        <div id="guess-unready-msg" class="guess-unready-msg">请先从左右拖入至少 1 件上衣或下装（单件也可玩）</div>
         <div id="guess-controls-wrap" class="guess-controls-wrap">
           <div class="guess-prices-row">
             <span>原价合计 <strong id="guess-orig-total">$0.00</strong></span>
@@ -293,6 +245,7 @@
         <button type="button" id="btn-cart-import" class="btn-primary cart-import-submit">🧺 智能裁剪并导入购物车</button>
       </section>
       <div class="drawer-footer">
+        <button type="button" id="btn-open-cart-page" class="btn-secondary drawer-footer-btn">🛒 打开购物车页</button>
         <button type="button" id="btn-cart-checkout" class="btn-primary drawer-footer-btn">💳 去结算当前穿搭</button>
       </div>
     </aside>
@@ -334,6 +287,7 @@
   </div>
 
   <div id="toast-region" class="play-toast-region" aria-live="polite" aria-atomic="false"></div>
+  <div id="top-toast-region" class="play-toast-region play-toast-region--top" aria-live="polite" aria-atomic="false"></div>
 
   <script defer src="js/mock-data.js"></script>
   <script defer src="js/adapter.js"></script>

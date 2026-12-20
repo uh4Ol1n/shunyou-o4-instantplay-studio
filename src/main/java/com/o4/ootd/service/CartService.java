@@ -14,6 +14,7 @@ import com.o4.ootd.model.CartModels.CartImportMeta;
 import com.o4.ootd.model.CartModels.CartItem;
 import com.o4.ootd.model.CartModels.CartItemsResponse;
 import com.o4.ootd.model.CartModels.CartMetaStore;
+import com.o4.ootd.model.CartModels.MallCartMeta;
 import com.o4.ootd.model.CatalogItem;
 import com.o4.ootd.model.CommunityApiException;
 import com.o4.ootd.model.TryonModels.TryonCustomItemView;
@@ -48,13 +49,18 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.locks.ReentrantLock;
@@ -79,6 +85,12 @@ public class CartService {
     private static final String RUNTIME_CART_PREFIX = "/runtime-assets/cart/";
     private static final List<String> THUMB_EXTENSIONS = List.of(".webp", ".png", ".jpg", ".jpeg");
     private static final Pattern IMPORT_SEQ_PATTERN = Pattern.compile("^CI(\\d+)$");
+    // H13 路径A：扩展男装16新款 K001-K008（下装）/T001-T008（上装），base C/M 行为不变
+    private static final Pattern MALL_ITEM_PATTERN = Pattern.compile("^(C\\d{3}|M\\d{3}|K\\d{3}|T\\d{3})$");
+    private static final Pattern EGG_ITEM_PATTERN = Pattern.compile("^EGG_[A-Z_]+$");
+    private static final String MALL_THUMB_FEMALE_PREFIX = "assets/tryon/thumbs/";
+    private static final String MALL_THUMB_MALE_PREFIX = "assets/tryon-male/thumbs/";
+    private static final int MAX_REMOVED_ID_LENGTH = 64;
     private static final DateTimeFormatter ORDER_TIME_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private static final List<EggSeed> EGG_SEEDS = List.of(
@@ -110,6 +122,8 @@ public class CartService {
 
     private final ReentrantLock stateLock = new ReentrantLock();
     private final Map<String, CartImportMeta> importItems = new LinkedHashMap<>();
+    private final Map<String, MallCartMeta> addedItems = new LinkedHashMap<>();
+    private final Set<String> removedIds = new LinkedHashSet<>();
     private int nextSequence = INITIAL_SEQUENCE;
     private volatile List<CartItem> staticCartItemsCache;
 
@@ -151,25 +165,149 @@ public class CartService {
 
     public CartItemsResponse listCartItems(String rawGender) {
         String gender = normalizeListGender(rawGender);
-        List<CartItem> items = new ArrayList<>();
-        for (CartItem item : staticCartItems()) {
-            if ("all".equals(gender) || gender.equals(item.gender())) {
-                items.add(item);
-            }
-        }
+        List<MallCartMeta> addedSnapshot;
+        Set<String> removedSnapshot;
         List<CartImportMeta> importsSnapshot;
         stateLock.lock();
         try {
+            addedSnapshot = new ArrayList<>(addedItems.values());
+            removedSnapshot = new HashSet<>(removedIds);
             importsSnapshot = new ArrayList<>(importItems.values());
         } finally {
             stateLock.unlock();
         }
+        addedSnapshot.sort(Comparator.comparingLong(MallCartMeta::addedAt));
+        Set<String> seen = new HashSet<>();
+        List<CartItem> items = new ArrayList<>();
+        for (MallCartMeta meta : addedSnapshot) {
+            CartItem item = resolveAddedCartItem(meta);
+            if (item == null || !seen.add(item.itemId())) {
+                continue;
+            }
+            if (genderMatches(gender, item.gender())) {
+                items.add(item);
+            }
+        }
+        for (CartItem item : staticCartItems()) {
+            if (seen.contains(item.itemId()) || removedSnapshot.contains(item.itemId())) {
+                continue;
+            }
+            seen.add(item.itemId());
+            if (genderMatches(gender, item.gender())) {
+                items.add(item);
+            }
+        }
         for (CartImportMeta meta : importsSnapshot) {
-            if ("all".equals(gender) || gender.equals(meta.gender())) {
+            if (!seen.add(meta.itemId())) {
+                continue;
+            }
+            if (genderMatches(gender, meta.gender())) {
                 items.add(toImportCartItem(meta));
             }
         }
         return new CartItemsResponse(items, maxItems);
+    }
+
+    public CartItem addCartItem(String rawItemId) {
+        if (rawItemId == null || rawItemId.isBlank() || containsControlChar(rawItemId)) {
+            throw new CommunityApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAM", "itemId 不能为空");
+        }
+        String itemId = rawItemId.trim();
+        if (IMPORT_SEQ_PATTERN.matcher(itemId).matches()) {
+            throw new CommunityApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAM", "导入款不支持加购: " + itemId);
+        }
+        if (isEggSeedId(itemId) || isBuiltinSeedId(itemId)) {
+            CartItem staticItem = findStaticCartItem(itemId);
+            if (staticItem == null) {
+                throw new CommunityApiException(HttpStatus.NOT_FOUND, "ITEM_NOT_FOUND", "未找到商品: " + itemId);
+            }
+            stateLock.lock();
+            try {
+                if (removedIds.remove(itemId)) {
+                    try {
+                        persistMetaLocked();
+                    } catch (IOException e) {
+                        removedIds.add(itemId);
+                        throw new CommunityApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_ERROR", "持久化购物车元数据失败");
+                    }
+                }
+            } finally {
+                stateLock.unlock();
+            }
+            return staticItem;
+        }
+        if (MALL_ITEM_PATTERN.matcher(itemId).matches()) {
+            Optional<CatalogItem> catalogOpt = dataCatalogService.findCatalogItem(itemId);
+            if (catalogOpt.isPresent()) {
+                CatalogItem catalogItem = catalogOpt.get();
+                stateLock.lock();
+                try {
+                    return toMallCartItem(catalogItem, recordMallAddedItemLocked(itemId));
+                } finally {
+                    stateLock.unlock();
+                }
+            }
+            Optional<TryonWardrobeItem> builtinOpt = findWardrobeBuiltin(itemId);
+            if (builtinOpt.isEmpty()) {
+                throw new CommunityApiException(HttpStatus.NOT_FOUND, "ITEM_NOT_FOUND", "未找到商品: " + itemId);
+            }
+            TryonWardrobeItem builtin = builtinOpt.get();
+            stateLock.lock();
+            try {
+                return toWardrobeMallCartItem(builtin, recordMallAddedItemLocked(itemId));
+            } finally {
+                stateLock.unlock();
+            }
+        }
+        throw new CommunityApiException(HttpStatus.NOT_FOUND, "ITEM_NOT_FOUND", "未找到商品: " + itemId);
+    }
+
+    public CartItemsResponse removeCartItem(String rawItemId) {
+        if (rawItemId == null || rawItemId.isBlank() || containsControlChar(rawItemId)) {
+            throw new CommunityApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAM", "itemId 不能为空");
+        }
+        String itemId = rawItemId.trim();
+        stateLock.lock();
+        try {
+            if (addedItems.containsKey(itemId)) {
+                MallCartMeta removed = addedItems.remove(itemId);
+                try {
+                    persistMetaLocked();
+                } catch (IOException e) {
+                    addedItems.put(itemId, removed);
+                    throw new CommunityApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_ERROR", "持久化购物车元数据失败");
+                }
+            } else if (importItems.containsKey(itemId)) {
+                CartImportMeta removed = importItems.remove(itemId);
+                try {
+                    persistMetaLocked();
+                } catch (IOException e) {
+                    importItems.put(itemId, removed);
+                    throw new CommunityApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_ERROR", "持久化购物车元数据失败");
+                }
+                try {
+                    Path thumbPath = pathValidator.resolveSafePath(cartRoot, removed.thumbFilename());
+                    deleteQuietly(thumbPath);
+                } catch (RuntimeException e) {
+                    log.warn("删除购物车缩略图失败 {}: {}", removed.thumbFilename(), e.getMessage());
+                }
+            } else if (isEggSeedId(itemId) || isBuiltinSeedId(itemId)) {
+                boolean added = removedIds.add(itemId);
+                if (added) {
+                    try {
+                        persistMetaLocked();
+                    } catch (IOException e) {
+                        removedIds.remove(itemId);
+                        throw new CommunityApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_ERROR", "持久化购物车元数据失败");
+                    }
+                }
+            } else {
+                throw new CommunityApiException(HttpStatus.NOT_FOUND, "ITEM_NOT_FOUND", "未找到商品: " + itemId);
+            }
+        } finally {
+            stateLock.unlock();
+        }
+        return listCartItems(null);
     }
 
     public CartItem importItem(
@@ -515,8 +653,193 @@ public class CartService {
                 "import",
                 null,
                 null,
-                meta.cropMode()
+                meta.cropMode(),
+                parseEpochMillis(meta.createdAt())
         );
+    }
+
+    private long recordMallAddedItemLocked(String itemId) {
+        MallCartMeta existing = addedItems.get(itemId);
+        if (existing != null) {
+            return existing.addedAt();
+        }
+        MallCartMeta created = new MallCartMeta(itemId, System.currentTimeMillis());
+        addedItems.put(itemId, created);
+        try {
+            persistMetaLocked();
+        } catch (IOException e) {
+            addedItems.remove(itemId);
+            throw new CommunityApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_ERROR", "持久化购物车元数据失败");
+        }
+        return created.addedAt();
+    }
+
+    private CartItem toMallCartItem(CatalogItem catalogItem, long addedAt) {
+        String gender = resolveCatalogGender(catalogItem);
+        String thumbUrl = ("male".equals(gender) ? MALL_THUMB_MALE_PREFIX : MALL_THUMB_FEMALE_PREFIX)
+                + catalogItem.itemId() + ".webp";
+        return new CartItem(
+                catalogItem.itemId(),
+                catalogItem.nameZh(),
+                gender,
+                normalizeCatalogSlot(catalogItem.slot()),
+                catalogItem.priceUsd(),
+                catalogItem.origPriceUsd(),
+                catalogItem.colorHex(),
+                thumbUrl,
+                false,
+                null,
+                false,
+                false,
+                "mall",
+                null,
+                null,
+                null,
+                addedAt
+        );
+    }
+
+    private CartItem toWardrobeMallCartItem(TryonWardrobeItem builtin, long addedAt) {
+        String gender = builtin.gender() == null ? "" : builtin.gender().trim().toLowerCase(Locale.ROOT);
+        String thumbUrl = builtin.thumbUrl();
+        if (thumbUrl == null || thumbUrl.isBlank()) {
+            thumbUrl = ("male".equals(gender) ? MALL_THUMB_MALE_PREFIX : MALL_THUMB_FEMALE_PREFIX)
+                    + builtin.itemId() + ".webp";
+        }
+        return new CartItem(
+                builtin.itemId(),
+                builtin.nameZh(),
+                gender,
+                normalizeCatalogSlot(builtin.slot()),
+                builtin.priceUsd(),
+                builtin.origPriceUsd(),
+                builtin.colorHex(),
+                thumbUrl,
+                false,
+                null,
+                false,
+                false,
+                "mall",
+                null,
+                null,
+                null,
+                addedAt
+        );
+    }
+
+    private CartItem resolveAddedCartItem(MallCartMeta meta) {
+        if (meta == null || meta.itemId() == null) {
+            return null;
+        }
+        String itemId = meta.itemId();
+        if (isEggSeedId(itemId) || isBuiltinSeedId(itemId)) {
+            return findStaticCartItem(itemId);
+        }
+        Optional<CatalogItem> catalogOpt = dataCatalogService.findCatalogItem(itemId);
+        if (catalogOpt.isPresent()) {
+            return toMallCartItem(catalogOpt.get(), meta.addedAt());
+        }
+        Optional<TryonWardrobeItem> builtinOpt = findWardrobeBuiltin(itemId);
+        if (builtinOpt.isPresent()) {
+            return toWardrobeMallCartItem(builtinOpt.get(), meta.addedAt());
+        }
+        return null;
+    }
+
+    private boolean isEggSeedId(String itemId) {
+        if (itemId == null) {
+            return false;
+        }
+        for (EggSeed seed : EGG_SEEDS) {
+            if (itemId.equals(seed.itemId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isBuiltinSeedId(String itemId) {
+        if (itemId == null) {
+            return false;
+        }
+        for (BuiltinSeed seed : BUILTIN_SEEDS) {
+            if (itemId.equals(seed.itemId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isResolvableAddedItemId(String itemId) {
+        if (itemId == null) {
+            return false;
+        }
+        if (EGG_ITEM_PATTERN.matcher(itemId).matches()) {
+            return isEggSeedId(itemId);
+        }
+        if (MALL_ITEM_PATTERN.matcher(itemId).matches()) {
+            return isBuiltinSeedId(itemId)
+                    || dataCatalogService.findCatalogItem(itemId).isPresent()
+                    || findWardrobeBuiltin(itemId).isPresent();
+        }
+        return false;
+    }
+
+    private CartItem findStaticCartItem(String itemId) {
+        for (CartItem item : staticCartItems()) {
+            if (item.itemId().equals(itemId)) {
+                return item;
+            }
+        }
+        return null;
+    }
+
+    private static String resolveCatalogGender(CatalogItem item) {
+        if (item.itemId() != null && item.itemId().startsWith("M")) {
+            return "male";
+        }
+        String category = item.category();
+        if (category != null && category.contains("男装")) {
+            return "male";
+        }
+        String nameZh = item.nameZh();
+        if (nameZh != null && nameZh.contains("男童")) {
+            return "male";
+        }
+        return "female";
+    }
+
+    private static String normalizeCatalogSlot(String slot) {
+        return slot == null ? "" : slot.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean genderMatches(String gender, String itemGender) {
+        return "all".equals(gender) || gender.equals(itemGender);
+    }
+
+    private static Long parseEpochMillis(String rawCreatedAt) {
+        if (rawCreatedAt == null || rawCreatedAt.isBlank()) {
+            return null;
+        }
+        try {
+            return Instant.parse(rawCreatedAt.trim()).toEpochMilli();
+        } catch (Exception ignored) {
+            try {
+                return OffsetDateTime.parse(rawCreatedAt.trim()).toInstant().toEpochMilli();
+            } catch (Exception ignoredAgain) {
+                return null;
+            }
+        }
+    }
+
+    private static boolean containsControlChar(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c < 0x20 || c == 0x7F) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private CropOutcome cropImage(ValidatedImage image) {
@@ -682,6 +1005,8 @@ public class CartService {
 
     private void loadAndHealMetaLocked() {
         importItems.clear();
+        addedItems.clear();
+        removedIds.clear();
         Path metaFile = pathValidator.resolveSafePath(cartRoot, CART_META_FILENAME);
         if (!Files.isRegularFile(metaFile)) {
             this.nextSequence = Math.max(INITIAL_SEQUENCE, scanDiskMaxSequenceLocked() + 1);
@@ -792,6 +1117,44 @@ public class CartService {
             }
         }
 
+        Set<String> healedAddedIds = new LinkedHashSet<>();
+        for (MallCartMeta raw : store.addedItems()) {
+            if (raw == null) {
+                dirty = true;
+                continue;
+            }
+            String itemId = raw.itemId();
+            if (itemId == null || !isResolvableAddedItemId(itemId)) {
+                log.warn("跳过非法或不可解析的 addedItems 条目: {}", itemId);
+                dirty = true;
+                continue;
+            }
+            if (!healedAddedIds.add(itemId)) {
+                dirty = true;
+                continue;
+            }
+            addedItems.put(itemId, new MallCartMeta(itemId, raw.addedAt()));
+        }
+        if (healedAddedIds.size() != store.addedItems().size()) {
+            dirty = true;
+        }
+
+        Set<String> healedRemovedIds = new LinkedHashSet<>();
+        for (String raw : store.removedIds()) {
+            if (raw == null || raw.length() > MAX_REMOVED_ID_LENGTH) {
+                dirty = true;
+                continue;
+            }
+            if (!healedRemovedIds.add(raw)) {
+                dirty = true;
+                continue;
+            }
+        }
+        if (healedRemovedIds.size() != store.removedIds().size()) {
+            dirty = true;
+        }
+        removedIds.addAll(healedRemovedIds);
+
         int maxObservedSeq = Math.max(maxParsedSeq, scanDiskMaxSequenceLocked());
         int computedNextSeq = Math.max(INITIAL_SEQUENCE, Math.max(store.nextSequence(), maxObservedSeq + 1));
         if (computedNextSeq != store.nextSequence()) {
@@ -885,7 +1248,9 @@ public class CartService {
     private void persistMetaLocked() throws IOException {
         CartMetaStore store = new CartMetaStore(
                 Math.max(INITIAL_SEQUENCE, nextSequence),
-                new ArrayList<>(importItems.values())
+                new ArrayList<>(importItems.values()),
+                new ArrayList<>(addedItems.values()),
+                new ArrayList<>(removedIds)
         );
         String json = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(store);
         Path metaFile = pathValidator.resolveSafePath(cartRoot, CART_META_FILENAME);

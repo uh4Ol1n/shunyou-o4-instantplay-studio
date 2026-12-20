@@ -12,8 +12,6 @@
     next_draw_error: "已武装：下次拆盒将模拟断网/500 (E09)"
   };
 
-  var FEED_BADGES = ["2件装", "加绒可选", "大促特惠", "人气热卖", "限时直降"];
-  var LAYER0_CARD_LIMIT = 12;
   var DROP_HITBOX_EXPAND_PX = 18;
   var MOUSE_DRAG_THRESHOLD_PX = 6;
   var TOUCH_SWIPE_THRESHOLD_PX = 8;
@@ -22,6 +20,9 @@
   var CART_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
   var CART_TRYON_POLL_MS = 1200;
   var CART_TRYON_MAX_POLLS = 100;
+  var RECOMMEND_MIN = 5;
+  var ENTRY_MALL_SEEN_KEY = "ootd_entry_mall_seen";
+  var entryMallSeenMemory = false;
 
   var LOCAL_EGG_DEFS = [
     {
@@ -87,6 +88,8 @@
     currentAngle: 0,
     mannequinGender: "female",
     wardrobeSeqByGender: { female: 0, male: 0 },
+    extraCatalogItems: [],
+    extraCatalogPromise: null,
     pendingTryonInfo: null,
     wardrobePollTimer: null,
     unsubscribePendingCombo: null,
@@ -111,6 +114,8 @@
     cartOffline: false,
     cartSeq: 0,
     cartMaxItems: null,
+    cartCountAll: null,
+    enterRecommendToastShown: false,
     cartImporting: false,
     cartTryon: null,
     cartTryonTimer: null,
@@ -138,6 +143,7 @@
   var lastFocusedBeforeCartDrawer = null;
   var lastFocusedBeforeCheckoutDrawer = null;
   var lastFocusedBeforePosterModal = null;
+  var rackShuffleCache = {};
 
   function qs(id) {
     return document.getElementById(id);
@@ -201,7 +207,7 @@
   }
 
   function cacheDom() {
-    dom.feedGrid = qs("feed-grid");
+    dom.mallBgFrame = qs("mall-bg-frame");
     dom.statusBannerRegion = qs("status-banner-region");
 
     dom.leftRackPrev = qs("left-rack-prev");
@@ -262,6 +268,7 @@
     dom.hiddenCollectionBadge = qs("hidden-collection-badge");
     dom.btnOpenCart = qs("btn-open-cart");
     dom.btnOpenPlaza = qs("btn-open-plaza");
+    dom.btnOpenMall = qs("btn-open-mall");
     dom.mannequinColumn = document.querySelector(".mannequin-column");
 
     dom.stylistCapsule = qs("stylist-capsule");
@@ -288,6 +295,7 @@
     dom.cartImportPrice = qs("cart-import-price");
     dom.cartImportError = qs("cart-import-error");
     dom.btnCartImport = qs("btn-cart-import");
+    dom.btnOpenCartPage = qs("btn-open-cart-page");
     dom.btnCartCheckout = qs("btn-cart-checkout");
 
     dom.checkoutBackdrop = qs("checkout-backdrop");
@@ -308,83 +316,20 @@
     dom.posterFeedbackNote = qs("poster-feedback-note");
 
     dom.toastRegion = qs("toast-region");
+    dom.topToastRegion = qs("top-toast-region");
   }
 
   /* ==========================================================================
-     Layer 0: Non-Interactive E-Commerce Apparel Feed
+     Layer 0: Non-Interactive Background (real mall via iframe)
      ========================================================================== */
 
-  function buildFeedPromoBadge(item, idx) {
-    var tags = Array.isArray(item.tags) ? item.tags : [];
-    for (var i = 0; i < tags.length; i += 1) {
-      if (tags[i] === "限时低价") return "大促特惠";
-      if (tags[i] === "秋冬" || tags[i] === "保暖") return "加绒可选";
-      if (tags[i] === "百搭") return "2件装";
-    }
-    return FEED_BADGES[idx % FEED_BADGES.length];
-  }
-
-  function buildFeedSalesText(item, idx) {
-    var rating = Number(item.rating || 4.2);
-    var vol = (1.1 + ((idx * 7 + Math.round(rating * 10)) % 36) * 0.2).toFixed(1);
-    return "已拼 " + vol + "万件";
-  }
-
+  /* 背景改为真实商城：iframe 加载 mall.html?embed=1，并透传当前 query（mode/stay/recommend 等） */
   function renderLayer0Feed() {
-    var host = dom.feedGrid;
-    if (!host || !root.MockData || !root.H5ConfigAdapter) return;
-    clearChildren(host);
-
-    var rawPool = [];
-    if (Array.isArray(root.MockData.CATALOG_ITEMS)) {
-      rawPool = rawPool.concat(root.MockData.CATALOG_ITEMS);
-    }
-    if (Array.isArray(root.MockData.SUPPLEMENTAL_ITEMS)) {
-      rawPool = rawPool.concat(root.MockData.SUPPLEMENTAL_ITEMS);
-    }
-
-    var wearables = root.H5ConfigAdapter.filterWearableItems(rawPool);
-    var feedItems = wearables.slice(0, LAYER0_CARD_LIMIT);
-
-    for (var i = 0; i < feedItems.length; i += 1) {
-      var item = feedItems[i];
-      var card = el("div", "feed-card");
-
-      var thumb = el("div", "feed-card-thumb");
-      var badge = el("span", "feed-card-badge", buildFeedPromoBadge(item, i));
-      thumb.appendChild(badge);
-
-      if (root.MannequinEngine && typeof root.MannequinEngine.buildGarmentThumbnailSvg === "function") {
-        var svg = root.MannequinEngine.buildGarmentThumbnailSvg(item);
-        if (svg) {
-          thumb.appendChild(svg);
-        }
-      }
-
-      var title = el("div", "feed-card-title", item.nameZh);
-      var meta = el("div", "feed-card-meta");
-
-      var priceWrap = el("span", "feed-card-price");
-      priceWrap.appendChild(document.createTextNode(formatUsd(item.priceUsd)));
-      if (item.origPriceUsd > item.priceUsd) {
-        var origSpan = el("span", null, " " + formatUsd(item.origPriceUsd));
-        origSpan.style.fontSize = "10px";
-        origSpan.style.fontWeight = "500";
-        origSpan.style.color = "#9CA3AF";
-        origSpan.style.textDecoration = "line-through";
-        origSpan.style.marginLeft = "3px";
-        priceWrap.appendChild(origSpan);
-      }
-
-      var sales = el("span", "feed-card-sales", buildFeedSalesText(item, i));
-      meta.appendChild(priceWrap);
-      meta.appendChild(sales);
-
-      card.appendChild(thumb);
-      card.appendChild(title);
-      card.appendChild(meta);
-      host.appendChild(card);
-    }
+    var frame = dom.mallBgFrame;
+    if (!frame) return;
+    var search = getLocationSearch();
+    var extra = search.charAt(0) === "?" ? search.slice(1) : search;
+    frame.src = "mall.html?embed=1" + (extra ? "&" + extra : "");
   }
 
   /* ==========================================================================
@@ -417,6 +362,11 @@
       outerwear: eq ? eq.outerwear : null,
       items: items
     };
+  }
+
+  function isGuessOutfitReady(pair) {
+    if (!pair) return false;
+    return Boolean(pair.ready || pair.top || pair.bottom || pair.dress);
   }
 
   function computeOutfitPricing(pairOrTop, maybeBottom) {
@@ -618,6 +568,222 @@
     }, 4000);
   }
 
+  /* ==========================================================================
+     H13 路径A：独立补充目录（男装16新款 T001-T008 / K001-K008）merge
+     api 模式 fetch /api/catalog/extra；mock 模式端点不可达，跳过 merge。
+     ========================================================================== */
+
+  function mapExtraCatalogItem(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var itemId = String(raw.itemId || "").trim();
+    if (!itemId) return null;
+    var slot = String(raw.slot || "").trim().toLowerCase() === "bottom" ? "bottom" : "top";
+    var price = Number(raw.priceUsd);
+    var orig = Number(raw.origPriceUsd);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    if (!Number.isFinite(orig) || orig < price) orig = price;
+    var item = {
+      itemId: itemId,
+      nameZh: String(raw.nameZh || itemId),
+      nameEn: String(raw.nameEn || ""),
+      category: String(raw.category || "男装"),
+      slot: slot,
+      gender: "male",
+      priceUsd: price,
+      origPriceUsd: orig,
+      color: String(raw.color || ""),
+      colorHex: String(raw.colorHex || ""),
+      thumbUrl: "assets/tryon-male/thumbs/" + itemId + ".webp",
+      tags: Array.isArray(raw.tags) ? raw.tags.slice() : [],
+      rating: Number.isFinite(Number(raw.rating)) ? Number(raw.rating) : 4.5,
+      wearable: true,
+      custom: false,
+      status: "COMPLETED"
+    };
+    if (root.H5ConfigAdapter && typeof root.H5ConfigAdapter.normalizeItem === "function") {
+      var norm = root.H5ConfigAdapter.normalizeItem(item);
+      norm.gender = "male";
+      norm.wearable = true;
+      norm.custom = false;
+      norm.status = "COMPLETED";
+      norm.thumbUrl = item.thumbUrl;
+      return norm;
+    }
+    return item;
+  }
+
+  function fetchExtraCatalogItems() {
+    if (!root.DataService || root.DataService.mode !== "api" || typeof root.DataService.fetchWithTimeout !== "function") {
+      return Promise.resolve([]);
+    }
+    if (state.extraCatalogPromise) {
+      return state.extraCatalogPromise;
+    }
+    var url = root.DataService.apiBase + "/api/catalog/extra";
+    var promise = root.DataService.fetchWithTimeout(url, {
+      method: "GET",
+      headers: { Accept: "application/json" }
+    }).then(function (res) {
+      if (!res || !res.ok || typeof res.text !== "function") {
+        return [];
+      }
+      return res.text().then(function (text) {
+        var body = null;
+        if (text) {
+          try {
+            body = JSON.parse(text);
+          } catch (_err) {
+            body = null;
+          }
+        }
+        if (!body || body.code !== 0 || !Array.isArray(body.data)) {
+          return [];
+        }
+        var out = [];
+        var seen = {};
+        for (var i = 0; i < body.data.length; i += 1) {
+          var item = mapExtraCatalogItem(body.data[i]);
+          if (!item || seen[item.itemId]) continue;
+          seen[item.itemId] = true;
+          out.push(item);
+        }
+        return out;
+      });
+    }).catch(function () {
+      // 失败不缓存空结果，允许下一次 wardrobe 加载时重试
+      state.extraCatalogPromise = null;
+      return [];
+    });
+    state.extraCatalogPromise = promise;
+    return promise;
+  }
+
+  function applyExtraCatalogToConfig(cfg, extraItems) {
+    if (!cfg || typeof cfg !== "object" || !Array.isArray(extraItems) || extraItems.length === 0) {
+      return cfg;
+    }
+    function appendToCache(holder, topsKey, bottomsKey, byIdKey) {
+      if (!holder || typeof holder !== "object") return;
+      var tops = Array.isArray(holder[topsKey]) ? holder[topsKey] : [];
+      var bottoms = Array.isArray(holder[bottomsKey]) ? holder[bottomsKey] : [];
+      var byId = (holder[byIdKey] && typeof holder[byIdKey] === "object") ? holder[byIdKey] : {};
+      var seen = {};
+      var i;
+      for (i = 0; i < tops.length; i += 1) {
+        if (tops[i] && tops[i].itemId) seen[tops[i].itemId] = true;
+      }
+      for (i = 0; i < bottoms.length; i += 1) {
+        if (bottoms[i] && bottoms[i].itemId) seen[bottoms[i].itemId] = true;
+      }
+      var changed = false;
+      for (i = 0; i < extraItems.length; i += 1) {
+        var item = extraItems[i];
+        if (!item || !item.itemId || seen[item.itemId]) continue;
+        seen[item.itemId] = true;
+        var clone = Object.assign({}, item);
+        if (item.slot === "bottom") {
+          bottoms.push(clone);
+        } else {
+          tops.push(clone);
+        }
+        byId[item.itemId] = clone;
+        changed = true;
+      }
+      if (changed) {
+        holder[topsKey] = tops;
+        holder[bottomsKey] = bottoms;
+        holder[byIdKey] = byId;
+      }
+    }
+    // 补充款均为男装：追加进男档 catalog 缓存（去重 by itemId）
+    appendToCache(cfg, "maleTopItems", "maleBottomItems", "maleItemsById");
+    // 同步写入 baseTryonCatalog.male，保证后续 wardrobe re-merge 不丢失新款
+    if (cfg.baseTryonCatalog && typeof cfg.baseTryonCatalog === "object" && cfg.baseTryonCatalog.male) {
+      appendToCache(cfg.baseTryonCatalog.male, "topItems", "bottomItems", "itemsById");
+    }
+    return cfg;
+  }
+
+  function enrichMaleWardrobeWithExtra(wardrobeData, extraItems) {
+    if (!wardrobeData || typeof wardrobeData !== "object" || !Array.isArray(extraItems) || extraItems.length === 0) {
+      return wardrobeData;
+    }
+    var extraTops = [];
+    var extraBottoms = [];
+    var i;
+    for (i = 0; i < extraItems.length; i += 1) {
+      var it = extraItems[i];
+      if (!it || !it.itemId) continue;
+      if (it.slot === "bottom") {
+        extraBottoms.push(it);
+      } else {
+        extraTops.push(it);
+      }
+    }
+    if (extraTops.length === 0 && extraBottoms.length === 0) return wardrobeData;
+
+    var tops = Array.isArray(wardrobeData.tops) ? wardrobeData.tops.slice() : [];
+    var bottoms = Array.isArray(wardrobeData.bottoms) ? wardrobeData.bottoms.slice() : [];
+    var seenTop = {};
+    var seenBottom = {};
+    for (i = 0; i < tops.length; i += 1) {
+      if (tops[i] && tops[i].itemId) seenTop[tops[i].itemId] = true;
+    }
+    for (i = 0; i < bottoms.length; i += 1) {
+      if (bottoms[i] && bottoms[i].itemId) seenBottom[bottoms[i].itemId] = true;
+    }
+    for (i = 0; i < extraTops.length; i += 1) {
+      if (!seenTop[extraTops[i].itemId]) {
+        seenTop[extraTops[i].itemId] = true;
+        tops.push(extraTops[i]);
+      }
+    }
+    for (i = 0; i < extraBottoms.length; i += 1) {
+      if (!seenBottom[extraBottoms[i].itemId]) {
+        seenBottom[extraBottoms[i].itemId] = true;
+        bottoms.push(extraBottoms[i]);
+      }
+    }
+
+    // 矩阵通用拼接 {top}_{bottom}.webp：新款素材已备；个别缺失组合由 mannequin 现有 onerror 兜底
+    var matrixMap = {};
+    var key;
+    if (wardrobeData.matrixMap && typeof wardrobeData.matrixMap === "object") {
+      for (key in wardrobeData.matrixMap) {
+        if (Object.prototype.hasOwnProperty.call(wardrobeData.matrixMap, key)) {
+          matrixMap[key] = wardrobeData.matrixMap[key];
+        }
+      }
+    }
+    var allTops = ["NONE"];
+    var allBottoms = ["NONE"];
+    for (i = 0; i < tops.length; i += 1) {
+      if (tops[i] && tops[i].itemId) allTops.push(String(tops[i].itemId));
+    }
+    for (i = 0; i < bottoms.length; i += 1) {
+      if (bottoms[i] && bottoms[i].itemId) allBottoms.push(String(bottoms[i].itemId));
+    }
+    for (var t = 0; t < allTops.length; t += 1) {
+      for (var b = 0; b < allBottoms.length; b += 1) {
+        var comboKey = allTops[t] + "_" + allBottoms[b];
+        if (!matrixMap[comboKey]) {
+          matrixMap[comboKey] = "assets/tryon-male/" + comboKey + ".webp";
+        }
+      }
+    }
+
+    return {
+      gender: wardrobeData.gender || "male",
+      maxCustomItems: wardrobeData.maxCustomItems,
+      customCount: wardrobeData.customCount,
+      tops: tops,
+      bottoms: bottoms,
+      customItems: Array.isArray(wardrobeData.customItems) ? wardrobeData.customItems : [],
+      matrixMap: matrixMap,
+      hiddenSets: Array.isArray(wardrobeData.hiddenSets) ? wardrobeData.hiddenSets : []
+    };
+  }
+
   function loadAndApplyWardrobe(targetGender) {
     if (!root.DataService || typeof root.DataService.loadTryonWardrobe !== "function") {
       return Promise.resolve(null);
@@ -629,7 +795,16 @@
     var reqSeq = (state.wardrobeSeqByGender[g] || 0) + 1;
     state.wardrobeSeqByGender[g] = reqSeq;
 
-    return root.DataService.loadTryonWardrobe(g).then(function (wardrobeData) {
+    // H13 路径A：补充目录与 wardrobe 并行拉取（mock 模式 extra 直接返回空列表）
+    return Promise.all([
+      root.DataService.loadTryonWardrobe(g),
+      fetchExtraCatalogItems()
+    ]).then(function (results) {
+      var wardrobeData = results[0];
+      var extraItems = Array.isArray(results[1]) ? results[1] : [];
+      if (extraItems.length > 0) {
+        state.extraCatalogItems = extraItems;
+      }
       if (!wardrobeData) {
         return null;
       }
@@ -638,6 +813,13 @@
       }
       if (state.h5Config && root.H5ConfigAdapter && typeof root.H5ConfigAdapter.mergeTryonWardrobe === "function") {
         state.h5Config = root.H5ConfigAdapter.mergeTryonWardrobe(state.h5Config, g, wardrobeData);
+      }
+      // wardrobe merge 之后：extra 追加进男档 catalog 缓存（去重），并扩展试穿矩阵，随后重渲染
+      if (state.h5Config && state.extraCatalogItems.length > 0) {
+        applyExtraCatalogToConfig(state.h5Config, state.extraCatalogItems);
+        if (g === "male") {
+          wardrobeData = enrichMaleWardrobeWithExtra(wardrobeData, state.extraCatalogItems);
+        }
       }
       if (g === state.mannequinGender) {
         reconcileEquippedForGender(g);
@@ -671,15 +853,17 @@
     }
     syncGenderSwitchUI();
     syncFeedCategoryTab(gender);
+    clearRackShuffleCache();
     renderRacks();
     renderCornerMeta();
     onOutfitMutated();
     loadAndApplyWardrobe(gender);
+    loadCartListForCurrentGender();
   }
 
   function syncBottomGuessBar() {
     var pair = getEquippedOutfitPair();
-    if (!pair.ready) {
+    if (!isGuessOutfitReady(pair)) {
       state.activeOutfitKey = "";
       if (dom.guessUnreadyMsg) dom.guessUnreadyMsg.hidden = false;
       if (dom.guessOrigTotal) dom.guessOrigTotal.textContent = "$0.00";
@@ -753,9 +937,10 @@
       prevBtn.tabIndex = canScrollUp ? 0 : -1;
     }
     if (nextBtn) {
-      nextBtn.classList.toggle("is-hidden-hint", !canScrollDown);
-      nextBtn.setAttribute("aria-hidden", canScrollDown ? "false" : "true");
-      nextBtn.tabIndex = canScrollDown ? 0 : -1;
+      nextBtn.classList.remove("is-hidden-hint");
+      nextBtn.disabled = !canScrollDown;
+      nextBtn.setAttribute("aria-hidden", "false");
+      nextBtn.tabIndex = 0;
     }
   }
 
@@ -791,14 +976,333 @@
     syncRackCardSelection(dom.rackBottomList, eq.bottom || null);
   }
 
-  function createRackCardElement(item) {
-    var card = el("button", "rack-card");
+  function clearRackShuffleCache(gender) {
+    if (gender === "male" || gender === "female") {
+      delete rackShuffleCache[gender];
+      return;
+    }
+    rackShuffleCache = {};
+  }
+
+  function readCartItemAddedAt(cartItem) {
+    if (!cartItem || cartItem.addedAt === undefined || cartItem.addedAt === null) return null;
+    var num = Number(cartItem.addedAt);
+    return Number.isFinite(num) ? num : null;
+  }
+
+  function buildCartRackPinMap(catalog, slotName) {
+    var pinMap = {};
+    if (!catalog || state.cartOffline) return pinMap;
+    var slotItems = slotName === "bottom"
+      ? (Array.isArray(catalog.bottomItems) ? catalog.bottomItems : [])
+      : (Array.isArray(catalog.topItems) ? catalog.topItems : []);
+    var slotIds = {};
+    for (var i = 0; i < slotItems.length; i += 1) {
+      if (slotItems[i] && slotItems[i].itemId) {
+        slotIds[slotItems[i].itemId] = true;
+      }
+    }
+    var cartItems = Array.isArray(state.cartItems) ? state.cartItems : [];
+    var markPin = function (id, addedAt) {
+      if (!id || !slotIds[id]) return;
+      if (!Object.prototype.hasOwnProperty.call(pinMap, id)) {
+        pinMap[id] = addedAt;
+        return;
+      }
+      if (pinMap[id] === null && addedAt !== null) {
+        pinMap[id] = addedAt;
+      } else if (pinMap[id] !== null && addedAt !== null && addedAt > pinMap[id]) {
+        pinMap[id] = addedAt;
+      }
+    };
+    for (var c = 0; c < cartItems.length; c += 1) {
+      var cartItem = cartItems[c];
+      if (!cartItem) continue;
+      var addedAt = readCartItemAddedAt(cartItem);
+      if (slotName === "top") {
+        if (cartItem.itemId) markPin(cartItem.itemId, addedAt);
+        if (cartItem.equipTopId) markPin(cartItem.equipTopId, addedAt);
+      } else {
+        if (cartItem.itemId) markPin(cartItem.itemId, addedAt);
+        if (cartItem.equipBottomId) markPin(cartItem.equipBottomId, addedAt);
+      }
+    }
+    return pinMap;
+  }
+
+  function shuffleRackRest(genderKey, slotName, restItems) {
+    if (!restItems || restItems.length === 0) return [];
+    var cacheKey = genderKey + "|" + slotName;
+    var cachedIds = Array.isArray(rackShuffleCache[cacheKey]) ? rackShuffleCache[cacheKey] : null;
+    var byId = {};
+    var availableIds = [];
+    for (var i = 0; i < restItems.length; i += 1) {
+      var it = restItems[i];
+      if (!it || !it.itemId) continue;
+      if (!Object.prototype.hasOwnProperty.call(byId, it.itemId)) {
+        byId[it.itemId] = it;
+        availableIds.push(it.itemId);
+      }
+    }
+    var resultIds = [];
+    var used = {};
+    if (cachedIds) {
+      for (var c = 0; c < cachedIds.length; c += 1) {
+        var cid = cachedIds[c];
+        if (byId[cid] && !used[cid]) {
+          used[cid] = true;
+          resultIds.push(cid);
+        }
+      }
+    }
+    var freshIds = [];
+    for (var r = 0; r < availableIds.length; r += 1) {
+      if (!used[availableIds[r]]) {
+        freshIds.push(availableIds[r]);
+      }
+    }
+    for (var f = freshIds.length - 1; f > 0; f -= 1) {
+      var j = Math.floor(Math.random() * (f + 1));
+      var tmp = freshIds[f];
+      freshIds[f] = freshIds[j];
+      freshIds[j] = tmp;
+    }
+    for (var k = 0; k < freshIds.length; k += 1) {
+      resultIds.push(freshIds[k]);
+    }
+    rackShuffleCache[cacheKey] = resultIds.slice();
+    var ordered = [];
+    for (var o = 0; o < resultIds.length; o += 1) {
+      if (byId[resultIds[o]]) {
+        ordered.push(byId[resultIds[o]]);
+      }
+    }
+    return ordered;
+  }
+
+  function parseRecommendInputIds() {
+    var raw = "";
+    var search = getLocationSearch();
+    if (!search) return [];
+    try {
+      if (typeof global.URLSearchParams === "function") {
+        var params = new global.URLSearchParams(search);
+        raw = params.get("recommend") || "";
+      } else {
+        var matched = /[?&]recommend=([^&]*)/.exec(search);
+        raw = matched ? decodeURIComponent(matched[1].replace(/\+/g, " ")) : "";
+      }
+    } catch (_err) {
+      raw = "";
+    }
+    var ids = [];
+    var parts = String(raw).split(",");
+    for (var i = 0; i < parts.length; i += 1) {
+      var id = parts[i].trim();
+      if (id && ids.indexOf(id) === -1) {
+        ids.push(id);
+      }
+    }
+    return ids;
+  }
+
+  function readSessionRecommendIds(genderKey) {
+    var raw = safeSessionGet("ootd_recommend_fill_" + genderKey);
+    if (!raw) return [];
+    var ids = [];
+    var parts = String(raw).split(",");
+    for (var i = 0; i < parts.length; i += 1) {
+      var id = parts[i].trim();
+      if (id && ids.indexOf(id) === -1) {
+        ids.push(id);
+      }
+    }
+    return ids;
+  }
+
+  function pickRandomRecommendFill(genderKey, catalog, pinnedIds, needCount) {
+    if (needCount <= 0) return [];
+    var pool = [];
+    var byId = {};
+    var appendPool = function (list) {
+      if (!Array.isArray(list)) return;
+      for (var i = 0; i < list.length; i += 1) {
+        var it = list[i];
+        if (!it || !it.itemId) continue;
+        if (Object.prototype.hasOwnProperty.call(byId, it.itemId)) continue;
+        if (pinnedIds[it.itemId]) continue;
+        if (it.slot !== "top" && it.slot !== "bottom") continue;
+        byId[it.itemId] = it;
+        pool.push(it);
+      }
+    };
+    appendPool(catalog.topItems);
+    appendPool(catalog.bottomItems);
+
+    var chosen = [];
+    var chosenMap = {};
+    var cachedIds = readSessionRecommendIds(genderKey);
+    for (var c = 0; c < cachedIds.length && chosen.length < needCount; c += 1) {
+      var cid = cachedIds[c];
+      if (byId[cid] && !chosenMap[cid] && !pinnedIds[cid]) {
+        chosenMap[cid] = true;
+        chosen.push(byId[cid]);
+      }
+    }
+    var remaining = [];
+    for (var p = 0; p < pool.length; p += 1) {
+      if (!chosenMap[pool[p].itemId]) remaining.push(pool[p]);
+    }
+    for (var r = remaining.length - 1; r > 0; r -= 1) {
+      var j = Math.floor(Math.random() * (r + 1));
+      var tmp = remaining[r];
+      remaining[r] = remaining[j];
+      remaining[j] = tmp;
+    }
+    for (var k = 0; k < remaining.length && chosen.length < needCount; k += 1) {
+      chosenMap[remaining[k].itemId] = true;
+      chosen.push(remaining[k]);
+    }
+    var chosenIds = [];
+    for (var o = 0; o < chosen.length; o += 1) {
+      chosenIds.push(chosen[o].itemId);
+    }
+    safeSessionSet("ootd_recommend_fill_" + genderKey, chosenIds.join(","));
+    return chosen;
+  }
+
+  function buildRackRecommendationPlan(catalog, topPinMap, bottomPinMap) {
+    var plan = { top: [], bottom: [] };
+    var byId = {};
+    var collect = function (list) {
+      if (!Array.isArray(list)) return;
+      for (var i = 0; i < list.length; i += 1) {
+        var it = list[i];
+        if (!it || !it.itemId) continue;
+        if (it.slot !== "top" && it.slot !== "bottom") continue;
+        if (!Object.prototype.hasOwnProperty.call(byId, it.itemId)) {
+          byId[it.itemId] = it;
+        }
+      }
+    };
+    collect(catalog.topItems);
+    collect(catalog.bottomItems);
+    var pinnedIds = {};
+    var markPinned = function (map) {
+      if (!map) return;
+      var keys = Object.keys(map);
+      for (var i = 0; i < keys.length; i += 1) {
+        pinnedIds[keys[i]] = true;
+      }
+    };
+    markPinned(topPinMap);
+    markPinned(bottomPinMap);
+    var used = {};
+    var urlIds = parseRecommendInputIds();
+    if (urlIds.length > 0) {
+      var validUrlCount = 0;
+      for (var u = 0; u < urlIds.length; u += 1) {
+        var uid = urlIds[u];
+        var item = byId[uid];
+        if (!item || pinnedIds[uid] || used[uid]) continue;
+        used[uid] = true;
+        plan[item.slot].push(item);
+        validUrlCount += 1;
+      }
+      if (validUrlCount > 0) return plan;
+    }
+    if (state.cartOffline) return plan;
+    if (typeof state.cartCountAll !== "number" || state.cartCountAll >= RECOMMEND_MIN) {
+      return plan;
+    }
+    var need = Math.max(0, RECOMMEND_MIN - state.cartCountAll);
+    var genderKey = state.mannequinGender === "male" ? "male" : "female";
+    var chosen = pickRandomRecommendFill(genderKey, catalog, pinnedIds, need);
+    for (var ch = 0; ch < chosen.length; ch += 1) {
+      var rec = chosen[ch];
+      if (!rec || pinnedIds[rec.itemId] || used[rec.itemId]) continue;
+      used[rec.itemId] = true;
+      plan[rec.slot].push(rec);
+    }
+    return plan;
+  }
+
+  function sortPinnedRackItems(items, slotName, catalog, recommendItems) {
+    var safeItems = Array.isArray(items) ? items.slice() : [];
+    var pinMap = buildCartRackPinMap(catalog, slotName);
+    if (safeItems.length === 0) {
+      return { items: [], pinMap: pinMap };
+    }
+    var byId = {};
+    for (var b = 0; b < safeItems.length; b += 1) {
+      var candidate = safeItems[b];
+      if (!candidate || !candidate.itemId) continue;
+      if (!Object.prototype.hasOwnProperty.call(byId, candidate.itemId)) {
+        byId[candidate.itemId] = candidate;
+      }
+    }
+    var recommendById = {};
+    var recommendIds = [];
+    if (Array.isArray(recommendItems)) {
+      for (var r = 0; r < recommendItems.length; r += 1) {
+        var recItem = recommendItems[r];
+        if (!recItem || !recItem.itemId) continue;
+        var rid = recItem.itemId;
+        if (Object.prototype.hasOwnProperty.call(pinMap, rid)) continue;
+        if (Object.prototype.hasOwnProperty.call(recommendById, rid)) continue;
+        if (!byId[rid]) continue;
+        recommendById[rid] = byId[rid];
+        recommendIds.push(rid);
+      }
+    }
+    var pinned = [];
+    var rest = [];
+    for (var i = 0; i < safeItems.length; i += 1) {
+      var item = safeItems[i];
+      if (!item) continue;
+      if (Object.prototype.hasOwnProperty.call(pinMap, item.itemId)) {
+        pinned.push({ item: item, addedAt: pinMap[item.itemId], index: i });
+      } else if (!Object.prototype.hasOwnProperty.call(recommendById, item.itemId)) {
+        rest.push(item);
+      }
+    }
+    pinned.sort(function (a, b) {
+      var aHas = a.addedAt !== null;
+      var bHas = b.addedAt !== null;
+      if (aHas && bHas && a.addedAt !== b.addedAt) {
+        return b.addedAt - a.addedAt;
+      }
+      if (aHas !== bHas) {
+        return aHas ? -1 : 1;
+      }
+      return a.index - b.index;
+    });
+    var genderKey = state.mannequinGender === "male" ? "male" : "female";
+    var shuffledRest = shuffleRackRest(genderKey, slotName, rest);
+    var ordered = [];
+    for (var p = 0; p < pinned.length; p += 1) {
+      ordered.push(pinned[p].item);
+    }
+    for (var q = 0; q < recommendIds.length; q += 1) {
+      ordered.push(recommendById[recommendIds[q]]);
+    }
+    for (var s = 0; s < shuffledRest.length; s += 1) {
+      ordered.push(shuffledRest[s]);
+    }
+    return { items: ordered, pinMap: pinMap };
+  }
+
+  function createRackCardElement(item, isCartPinned, isRecommend) {
+    var card = el("button", "rack-card" + (isCartPinned ? " is-cart" : "") + (isRecommend ? " is-recommend" : ""));
     card.type = "button";
     card.setAttribute("role", "listitem");
     card.setAttribute("data-item-id", item.itemId);
     card.setAttribute("data-slot", item.slot);
     card.setAttribute("aria-pressed", "false");
     card.setAttribute("aria-label", item.nameZh + " 吊牌原价 " + formatUsd(item.origPriceUsd));
+    if (isRecommend) {
+      card.setAttribute("title", "为您推荐");
+    }
 
     var thumb = el("div", "rack-card-thumb");
     var thumbEl = buildGarmentThumbElement(item);
@@ -812,26 +1316,45 @@
     card.appendChild(thumb);
     card.appendChild(title);
     card.appendChild(price);
+    if (isCartPinned) {
+      card.appendChild(el("span", "rack-cart-badge", "购物车中"));
+    }
 
     bindRackCardEvents(card, item);
     return card;
   }
 
-  function renderRackList(listEl, items) {
+  function renderRackList(listEl, items, pinMap, recommendItems) {
     if (!listEl) return;
     clearChildren(listEl);
     var safeItems = Array.isArray(items) ? items : [];
+    var recommendSet = {};
+    if (Array.isArray(recommendItems)) {
+      for (var r = 0; r < recommendItems.length; r += 1) {
+        if (recommendItems[r] && recommendItems[r].itemId) {
+          recommendSet[recommendItems[r].itemId] = true;
+        }
+      }
+    }
     for (var i = 0; i < safeItems.length; i += 1) {
       if (!safeItems[i]) continue;
-      listEl.appendChild(createRackCardElement(safeItems[i]));
+      var itemId = safeItems[i].itemId;
+      var isPinned = Boolean(pinMap && itemId && Object.prototype.hasOwnProperty.call(pinMap, itemId));
+      var isRecommend = Boolean(!isPinned && itemId && recommendSet[itemId]);
+      listEl.appendChild(createRackCardElement(safeItems[i], isPinned, isRecommend));
     }
   }
 
   function renderRacks() {
     if (!state.h5Config) return;
     var catalog = getActiveGenderCatalog();
-    renderRackList(dom.rackTopList, catalog.topItems);
-    renderRackList(dom.rackBottomList, catalog.bottomItems);
+    var topPinMap = buildCartRackPinMap(catalog, "top");
+    var bottomPinMap = buildCartRackPinMap(catalog, "bottom");
+    var recommendPlan = buildRackRecommendationPlan(catalog, topPinMap, bottomPinMap);
+    var topDisplay = sortPinnedRackItems(catalog.topItems, "top", catalog, recommendPlan.top);
+    var bottomDisplay = sortPinnedRackItems(catalog.bottomItems, "bottom", catalog, recommendPlan.bottom);
+    renderRackList(dom.rackTopList, topDisplay.items, topDisplay.pinMap, recommendPlan.top);
+    renderRackList(dom.rackBottomList, bottomDisplay.items, bottomDisplay.pinMap, recommendPlan.bottom);
     syncAllRackSelections();
     updateAllRackHints();
     if (typeof global.requestAnimationFrame === "function") {
@@ -1320,12 +1843,90 @@
     }
   }
 
-  function showToast(message, kind, duration) {
-    if (!dom.toastRegion || !message) return;
+  function safeSessionGet(key) {
+    try {
+      if (global.sessionStorage) {
+        var val = global.sessionStorage.getItem(key);
+        return val === null || val === undefined ? null : String(val);
+      }
+    } catch (_err) {
+      return null;
+    }
+    return null;
+  }
+
+  function safeSessionSet(key, value) {
+    try {
+      if (global.sessionStorage) {
+        global.sessionStorage.setItem(key, String(value));
+        return true;
+      }
+    } catch (_err) {
+      // Ignore storage failures under restricted browsing modes
+    }
+    return false;
+  }
+
+  function getLocationSearch() {
+    try {
+      if (global.location && typeof global.location.search === "string") {
+        return global.location.search;
+      }
+    } catch (_err) {
+      // Ignore location access failures
+    }
+    return "";
+  }
+
+  function hasStayParam(search) {
+    var safeSearch = typeof search === "string" ? search : "";
+    try {
+      if (typeof global.URLSearchParams === "function") {
+        var params = new global.URLSearchParams(safeSearch);
+        return params.get("stay") === "1";
+      }
+    } catch (_err) {
+      // Fall back to regex parsing below
+    }
+    return /(?:^|[?&])stay=1(?:&|$)/.test(safeSearch);
+  }
+
+  function shouldRedirectEntryToMall() {
+    if (entryMallSeenMemory) return false;
+    if (safeSessionGet(ENTRY_MALL_SEEN_KEY)) return false;
+    return !hasStayParam(getLocationSearch());
+  }
+
+  function redirectEntryToMall() {
+    var ok = safeSessionSet(ENTRY_MALL_SEEN_KEY, "1");
+    var search = getLocationSearch();
+    var target = "mall.html";
+    if (!ok) {
+      entryMallSeenMemory = true;
+      target = "mall.html?stay=1";
+      var extra = search.charAt(0) === "?" ? search.slice(1) : search;
+      if (extra) {
+        target += "&" + extra;
+      }
+    } else {
+      target += search;
+    }
+    try {
+      if (global.location && typeof global.location.replace === "function") {
+        global.location.replace(target);
+      }
+    } catch (_err) {
+      // Ignore navigation failures
+    }
+  }
+
+  function showToast(message, kind, duration, position) {
+    var region = (position === "top" && dom.topToastRegion) ? dom.topToastRegion : dom.toastRegion;
+    if (!region || !message) return;
     var toast = el("div", "play-toast" + (kind ? " is-" + kind : ""), String(message));
-    dom.toastRegion.appendChild(toast);
-    while (dom.toastRegion.children && dom.toastRegion.children.length > 3) {
-      dom.toastRegion.removeChild(dom.toastRegion.firstChild);
+    region.appendChild(toast);
+    while (region.children && region.children.length > 3) {
+      region.removeChild(region.firstChild);
     }
     var ttl = typeof duration === "number" && duration > 0 ? duration : 3200;
     global.setTimeout(function () {
@@ -1801,6 +2402,80 @@
     };
     analysis.emotionTag = deriveStylistEmotionTag(analysis);
     return analysis;
+  }
+
+  function buildLocalSingleEvaluation(guessEval, pricing, item, gender) {
+    var g = gender === "male" ? "male" : "female";
+    var safeItem = item || {};
+    var itemName = safeItem.nameZh || safeItem.itemId || "时尚单品";
+    var itemTags = Array.isArray(safeItem.tags) ? safeItem.tags : [];
+    var grade = String((guessEval && guessEval.grade) || "B").toUpperCase();
+    var gradeBaseMap = { S: 94, A: 90, B: 86, C: 82 };
+    var baseScore = gradeBaseMap[grade] || 86;
+    var seedKey = g + "|" + (safeItem.itemId || "") + "|" + grade;
+    var clamp99 = function (val) {
+      return Math.max(75, Math.min(99, Math.round(val)));
+    };
+    var itemText = String(itemName) + " " + itemTags.join(" ");
+    var keywordPts = 0;
+    if (itemText.indexOf("高腰") !== -1) keywordPts += 4;
+    if (itemText.indexOf("显瘦") !== -1) keywordPts += 4;
+    if (itemText.indexOf("修身") !== -1 || itemText.indexOf("收腰") !== -1) keywordPts += 4;
+    if (itemText.indexOf("阔腿") !== -1 || itemText.indexOf("直筒") !== -1) keywordPts += 3;
+    if (itemText.indexOf("A字") !== -1 || itemText.indexOf("a字") !== -1) keywordPts += 3;
+    if (itemText.indexOf("针织") !== -1 || itemText.indexOf("毛衣") !== -1) keywordPts += 3;
+
+    var colorScore = clamp99(baseScore + (hashString(seedKey + "c") % 4));
+    var slimmingScore = clamp99(baseScore - 2 + Math.min(5, keywordPts) + (hashString(seedKey + "s") % 3));
+    var sceneScore = clamp99(baseScore + (hashString(seedKey + "e") % 4));
+    var styleTitle = itemName + "·单件造型";
+
+    var gradePraiseMap = {
+      S: "猜价误差极小，眼光和这件单品的质感一样精准，闭眼入也不出错。",
+      A: "一眼锁定超值好物，选品直觉稳稳在线，单穿就很有记忆点。",
+      B: "价格敏感度在线，挑到的这件单品性价比很高，日常出镜率拉满。",
+      C: "风格态度满分，这件单品单穿就能撑起整身造型，越看越耐看。"
+    };
+    var tagWords = itemTags.slice(0, 3).join("、");
+    var highlights = [
+      itemName + "的" + (safeItem.color ? "整体配色" : "版型轮廓") + "干净利落，单穿就能把质感与气色一起提亮。",
+      "利落单品轮廓自带高级感，日常通勤与周末出街都能轻松驾驭" +
+        (tagWords ? "，贴合" + tagWords + "风格" : "") + "。"
+    ];
+    highlights.push(gradePraiseMap[grade] || gradePraiseMap.B);
+
+    var pricingSafe = pricing || { origTotalUsd: 0, promoTotalUsd: 0, items: [safeItem] };
+    var origUsd = roundUsd(pricingSafe.origTotalUsd);
+    var promoUsd = roundUsd(pricingSafe.promoTotalUsd);
+    var savedUsd = roundUsd(Math.max(0, origUsd - promoUsd));
+    var buyReason = "「" + styleTitle + "」" + itemName + " 单件造型，原价 $" + origUsd.toFixed(2) +
+      "，折后仅 $" + promoUsd.toFixed(2) + "，立省 $" + savedUsd.toFixed(2) + "。";
+
+    var evaluation = {
+      guessPrice: guessEval ? guessEval.guessPrice : promoUsd,
+      origTotalUsd: origUsd,
+      promoTotalUsd: promoUsd,
+      savingsUsd: savedUsd,
+      errorRate: guessEval ? guessEval.errorRate : 0,
+      errorPct: guessEval ? guessEval.errorPct : 0,
+      grade: grade,
+      direction: guessEval ? guessEval.direction : "exact",
+      title: guessEval ? guessEval.title : "时尚穿搭玩家",
+      comment: guessEval ? guessEval.comment : "",
+      emotionTag: guessEval ? guessEval.emotionTag : "✨",
+      discountRatioText: guessEval ? guessEval.discountRatioText : "超值特惠",
+      styleTitle: styleTitle,
+      colorScore: colorScore,
+      slimmingScore: slimmingScore,
+      sceneScore: sceneScore,
+      highlights: highlights,
+      buyReason: buyReason,
+      hiddenSet: null,
+      items: Array.isArray(pricingSafe.items) && pricingSafe.items.length > 0 ? pricingSafe.items : [safeItem],
+      fromApi: false
+    };
+    evaluation.emotionTag = evaluation.emotionTag || deriveStylistEmotionTag(evaluation);
+    return evaluation;
   }
 
   function normalizeHiddenSetView(raw) {
@@ -2523,19 +3198,57 @@
     }
   }
 
+  function computeCartPinSignature(gender) {
+    var list = Array.isArray(state.cartItems) ? state.cartItems : [];
+    var parts = [gender || "", state.cartOffline ? "offline" : "online"];
+    for (var i = 0; i < list.length; i += 1) {
+      var it = list[i];
+      if (!it) continue;
+      parts.push([
+        it.itemId || "",
+        it.addedAt === undefined || it.addedAt === null ? "" : String(it.addedAt),
+        it.equipTopId || "",
+        it.equipBottomId || ""
+      ].join(":"));
+    }
+    return parts.join("|");
+  }
+
+  function maybeShowEnterRecommendToast() {
+    if (state.enterRecommendToastShown) return;
+    state.enterRecommendToastShown = true;
+    var ds = root.DataService;
+    if (!ds || ds.mode !== "api") return;
+    if (state.cartOffline) return;
+    if (typeof state.cartCountAll !== "number" || state.cartCountAll >= RECOMMEND_MIN) return;
+    showToast("检测到您的购物车中的服装较少，已根据您的喜好自动为您推荐", null, 3000, "top");
+  }
+
   function loadCartListForCurrentGender() {
     var gender = state.mannequinGender === "male" ? "male" : "female";
+    var prevSignature = computeCartPinSignature(gender);
+    var prevCartCountAll = state.cartCountAll;
     state.cartSeq = (state.cartSeq || 0) + 1;
     var seq = state.cartSeq;
     state.cartLoading = true;
     var ds = root.DataService;
-    var request = (ds && typeof ds.loadCartItems === "function")
+    var hasCartLoader = Boolean(ds && typeof ds.loadCartItems === "function");
+    var request = hasCartLoader
       ? Promise.resolve(ds.loadCartItems(gender))
       : Promise.resolve(null);
-    request.catch(function () {
+    var allRequest = hasCartLoader
+      ? Promise.resolve(ds.loadCartItems("all"))
+      : Promise.resolve(null);
+    var safeRequest = request.catch(function () {
       return null;
-    }).then(function (res) {
+    });
+    var safeAllRequest = allRequest.catch(function () {
+      return null;
+    });
+    Promise.all([safeRequest, safeAllRequest]).then(function (results) {
       if (seq !== state.cartSeq) return;
+      var res = results && results[0] ? results[0] : null;
+      var allRes = results && results[1] ? results[1] : null;
       state.cartLoading = false;
       if (res && Array.isArray(res.items)) {
         state.cartItems = res.items;
@@ -2546,9 +3259,26 @@
         state.cartMaxItems = null;
         state.cartOffline = true;
       }
+      if (allRes && Array.isArray(allRes.items)) {
+        state.cartCountAll = allRes.items.filter(function (i) {
+          return i && (i.source === "mall" || i.source === "import");
+        }).length;
+      } else {
+        state.cartCountAll = 0;
+      }
+      var recommendChanged = prevCartCountAll !== state.cartCountAll;
+      var nextSignature = computeCartPinSignature(gender);
+      var cartPinChanged = nextSignature !== prevSignature;
+      if (cartPinChanged) {
+        clearRackShuffleCache(gender);
+      }
       if (state.cartOpen && dom.cartBackdrop && !dom.cartBackdrop.hidden) {
         renderCartList();
       }
+      if ((cartPinChanged || recommendChanged) && state.h5Config && gender === (state.mannequinGender === "male" ? "male" : "female")) {
+        renderRacks();
+      }
+      maybeShowEnterRecommendToast();
     });
   }
 
@@ -3412,9 +4142,13 @@
       }
       if (src) return src;
     }
-    if (top && bottom && top.itemId && bottom.itemId) {
-      var genderDir = info && info.gender === "male" ? "assets/tryon-male/" : "assets/tryon/";
-      return genderDir + top.itemId + "_" + bottom.itemId + ".webp";
+    if (top || bottom) {
+      var topKey = top && top.itemId ? top.itemId : "NONE";
+      var bottomKey = bottom && bottom.itemId ? bottom.itemId : "NONE";
+      if (topKey !== "NONE" || bottomKey !== "NONE") {
+        var genderDir = info && info.gender === "male" ? "assets/tryon-male/" : "assets/tryon/";
+        return genderDir + topKey + "_" + bottomKey + ".webp";
+      }
     }
     return "";
   }
@@ -3424,7 +4158,7 @@
     var pricing = info.pricing;
     var top = info.top;
     var bottom = info.bottom;
-    if (!top || !bottom) {
+    if (!top && !bottom) {
       var pairNow = getEquippedOutfitPair();
       if (pairNow.top && pairNow.bottom) {
         top = pairNow.top;
@@ -3438,9 +4172,9 @@
         params.push(encodeURIComponent(key) + "=" + encodeURIComponent(String(value).trim()));
       }
     };
-    if (top && bottom) {
-      add("topId", top.itemId);
-      add("bottomId", bottom.itemId);
+    if (top || bottom) {
+      add("topId", top ? top.itemId : "NONE");
+      add("bottomId", bottom ? bottom.itemId : "NONE");
       add("gender", info.gender || state.mannequinGender);
       var analysis = info.analysis;
       var styleTitle = (analysis && analysis.styleTitle)
@@ -3495,6 +4229,74 @@
     } catch (_err) {
       loc.href = url;
     }
+  }
+
+  function buildPageUrlWithMode(pageName) {
+    var params = [];
+    if (root.DataService && root.DataService.mode === "api") {
+      params.push("mode=api");
+    }
+    return pageName + (params.length > 0 ? "?" + params.join("&") : "");
+  }
+
+  function navigateToUrl(url) {
+    var loc = global.location;
+    if (!loc) return;
+    try {
+      if (typeof loc.assign === "function") {
+        loc.assign(url);
+      } else {
+        loc.href = url;
+      }
+    } catch (_err) {
+      loc.href = url;
+    }
+  }
+
+  function navigateToAppPage(pageName) {
+    navigateToUrl(buildPageUrlWithMode(pageName));
+  }
+
+  function buildGuessPayUrl(snap, res) {
+    var pricing = snap && snap.pricing ? snap.pricing : state.revealedPricing;
+    if (!pricing) {
+      var pairNow = getEquippedOutfitPair();
+      if (pairNow.items && pairNow.items.length > 0) {
+        pricing = computeOutfitPricing(pairNow);
+      }
+    }
+    var items = pricing && Array.isArray(pricing.items) ? pricing.items : [];
+    var ids = [];
+    for (var i = 0; i < items.length; i += 1) {
+      var it = items[i];
+      if (!it || !it.itemId) continue;
+      var id = String(it.itemId);
+      if (ids.indexOf(id) === -1) ids.push(id);
+    }
+    ids = ids.slice(0, 2);
+    var params = [];
+    var add = function (key, value) {
+      if (value !== undefined && value !== null && String(value).trim() !== "") {
+        params.push(encodeURIComponent(key) + "=" + encodeURIComponent(String(value).trim()));
+      }
+    };
+    if (ids.length > 0) add("items", ids.join(","));
+    add("from", "guess");
+    if (res && res.won && res.prize_id) {
+      var tier = findTierByPrizeId(res.prize_id);
+      var rewardType = tier && tier.reward ? String(tier.reward.type || "").toLowerCase() : "coupon";
+      if (rewardType === "coupon") {
+        add("coupon", res.prize_id);
+      }
+    }
+    if (root.DataService && root.DataService.mode === "api") {
+      add("mode", "api");
+    }
+    return "pay.html" + (params.length > 0 ? "?" + params.join("&") : "");
+  }
+
+  function navigateToGuessPay(snap, res) {
+    navigateToUrl(buildGuessPayUrl(snap, res));
   }
 
   var POSTER_FONT_FAMILY = '"PingFang SC", "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
@@ -3880,6 +4682,21 @@
     if (dom.btnOpenPlaza) {
       dom.btnOpenPlaza.addEventListener("click", function () {
         navigateToPlaza(null);
+      });
+    }
+    if (dom.btnOpenMall) {
+      dom.btnOpenMall.addEventListener("click", function () {
+        navigateToAppPage("mall.html");
+      });
+    }
+    if (dom.btnOpenCartPage) {
+      dom.btnOpenCartPage.addEventListener("click", function () {
+        navigateToAppPage("cart.html");
+      });
+    }
+    if (typeof global.addEventListener === "function") {
+      global.addEventListener("focus", function () {
+        loadCartListForCurrentGender();
       });
     }
 
@@ -4355,6 +5172,16 @@
     };
   }
 
+  function createGotoPayButton(snap, res) {
+    var btn = el("button", "btn-primary result-goto-pay-btn", "💳 去付款（演示商城）");
+    btn.type = "button";
+    btn.id = "btn-result-goto-pay";
+    btn.addEventListener("click", function () {
+      navigateToGuessPay(snap, res);
+    });
+    return btn;
+  }
+
   function renderGiftModalResultCard() {
     var host = dom.drawResultContainer;
     if (!host) return;
@@ -4431,6 +5258,7 @@
       var winShare = createShareButtonAndFeedback(couponCard, buildShareSummaryText(snap, prizeName));
       var winActionsRow = el("div", "result-actions-row");
       winActionsRow.appendChild(buyNowBtn);
+      winActionsRow.appendChild(createGotoPayButton(snap, res));
       winActionsRow.appendChild(winBtn);
       winActionsRow.appendChild(winShare.button);
       appendResultExtraActionButtons(winActionsRow, couponCard, winShare.feedback, snap);
@@ -4486,6 +5314,7 @@
     var missShare = createShareButtonAndFeedback(consCard, buildShareSummaryText(snap, null));
     var missActionsRow = el("div", "result-actions-row");
     missActionsRow.appendChild(retryBtn);
+    missActionsRow.appendChild(createGotoPayButton(snap, res));
     missActionsRow.appendChild(missShare.button);
     appendResultExtraActionButtons(missActionsRow, consCard, missShare.feedback, snap);
     consCard.appendChild(missActionsRow);
@@ -4614,13 +5443,17 @@
     cleanupDragState();
 
     var pair = getEquippedOutfitPair();
-    if (!pair.ready || !dom.giftBoxModal) return;
+    if (!isGuessOutfitReady(pair) || !dom.giftBoxModal) return;
 
     lastFocusedBeforeGiftModal = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
 
     var pricing = computeOutfitPricing(pair);
     var guessVal = dom.guessSlider ? Number(dom.guessSlider.value) : pricing.origTotalUsd * 0.7;
     var evalRes = root.H5ConfigAdapter.evaluateGuess(guessVal, pricing.origTotalUsd, pricing.promoTotalUsd);
+    var outfitItems = Array.isArray(pricing.items) ? pricing.items : [];
+    if (outfitItems.length === 1) {
+      evalRes = buildLocalSingleEvaluation(evalRes, pricing, outfitItems[0], state.mannequinGender);
+    }
 
     state.guessRevealed = true;
     state.guessEvaluation = evalRes;
@@ -4695,7 +5528,7 @@
           result: res,
           pricing: state.revealedPricing,
           evaluation: state.guessEvaluation,
-          analysis: state.stylistAnalysis
+          analysis: state.stylistAnalysis || (state.guessEvaluation && state.guessEvaluation.styleTitle ? state.guessEvaluation : null)
         };
 
         renderCornerMeta();
@@ -4966,6 +5799,7 @@
       renderCornerMeta();
       syncBottomGuessBar();
       renderStatusBanners();
+      loadCartListForCurrentGender();
       if (dom.giftBoxModal && !dom.giftBoxModal.hidden) {
         renderGiftModal();
       }
@@ -5181,6 +6015,10 @@
   }
 
   function init() {
+    if (shouldRedirectEntryToMall()) {
+      redirectEntryToMall();
+      return;
+    }
     cacheDom();
     renderLayer0Feed();
 

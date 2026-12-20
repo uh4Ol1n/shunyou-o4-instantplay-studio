@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>我的购物车 · SHEIN 商城</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles/mall.css">
+</head>
+<body data-page="cart">
+  <div id="cart-app" class="page-shell cart-shell">
+    <header class="top-bar">
+      <button type="button" id="top-back-btn" class="top-back-btn" aria-label="返回">‹</button>
+      <h1 id="cart-title" class="top-title">我的购物车</h1>
+      <a id="top-cart-link" class="top-cart-btn" href="cart.html" aria-label="购物车，共 0 件">🛒<span id="top-cart-badge" class="cart-badge" aria-hidden="true">0</span></a>
+    </header>
+
+    <main id="cart-main" class="cart-main">
+      <div id="cart-loading" class="state-panel loading-panel" role="status" aria-live="polite">
+        <div class="loading-head">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>正在加载购物车…</span>
+        </div>
+      </div>
+
+      <div id="cart-guide" class="state-panel guide-panel" role="status" hidden>
+        <div class="state-emoji" aria-hidden="true">🔌</div>
+        <h2 class="state-title">演示模式未连接后端</h2>
+        <p class="state-desc">请用 mode=api 连接后端演示</p>
+        <div class="state-actions">
+          <a id="cart-guide-mall" class="btn-primary" href="mall.html">继续逛逛</a>
+          <a id="cart-guide-play" class="btn-secondary" href="play.html?mode=api">返回穿搭活动</a>
+        </div>
+      </div>
+
+      <div id="cart-error" class="state-panel error-panel" role="alert" hidden>
+        <div class="state-emoji" aria-hidden="true">🛰️</div>
+        <h2 class="state-title">购物车暂时连不上</h2>
+        <p id="cart-error-msg" class="state-desc">网络开小差了，请稍后重试。</p>
+        <div class="state-actions">
+          <button type="button" id="cart-retry-btn" class="btn-primary">重新加载</button>
+          <a id="cart-error-back" class="btn-secondary" href="mall.html">← 返回商城</a>
+        </div>
+      </div>
+
+      <div id="cart-empty" class="state-panel empty-panel" hidden>
+        <div class="state-emoji" aria-hidden="true">🛒</div>
+        <h2 class="state-title">购物车空空如也</h2>
+        <p class="state-desc">去商城逛逛，把喜欢的单品带回家。</p>
+        <a id="cart-empty-go" class="btn-primary" href="mall.html">去逛逛</a>
+      </div>
+
+      <div id="cart-list" class="cart-list" role="list" aria-label="购物车商品列表" aria-busy="false" hidden></div>
+    </main>
+
+    <div id="cart-bottom-bar" class="cart-bottom-bar" hidden>
+      <label class="cart-select-all-wrap" for="cart-select-all">
+        <input type="checkbox" id="cart-select-all">
+        <span>全选(≤2件)</span>
+      </label>
+      <div class="cart-total-wrap">合计<strong id="cart-total" class="cart-total">$0.00</strong></div>
+      <button type="button" id="btn-cart-checkout" class="btn-cart-checkout" disabled>结算(0)</button>
+    </div>
+
+    <footer class="mall-footer">演示环境 · 非真实交易 · 素材为项目透明衣橱资产</footer>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="state-panel">
+      <h2 class="state-title">请开启 JavaScript 后查看购物车</h2>
+      <a class="btn-secondary" href="mall.html">← 返回商城</a>
+    </div>
+  </noscript>
+
+  <script defer src="js/mock-data.js"></script>
+  <script defer src="js/adapter.js"></script>
+  <script defer src="js/data-service.js"></script>
+  <script defer src="js/shopflow-app.js"></script>
+</body>
+</html>

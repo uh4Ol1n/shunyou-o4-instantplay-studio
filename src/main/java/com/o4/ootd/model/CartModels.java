@@ -32,8 +32,33 @@ public final class CartModels {
             String source,
             String equipTopId,
             String equipBottomId,
-            String cropMode
+            String cropMode,
+            Long addedAt
     ) {
+        /**
+         * 兼容旧 16 参构造（addedAt 为可空加性字段）。
+         */
+        public CartItem(
+                String itemId,
+                String nameZh,
+                String gender,
+                String slot,
+                double priceUsd,
+                double origPriceUsd,
+                String colorHex,
+                String thumbUrl,
+                boolean isEasterEgg,
+                String eggTag,
+                boolean cropped,
+                boolean custom,
+                String source,
+                String equipTopId,
+                String equipBottomId,
+                String cropMode
+        ) {
+            this(itemId, nameZh, gender, slot, priceUsd, origPriceUsd, colorHex, thumbUrl,
+                    isEasterEgg, eggTag, cropped, custom, source, equipTopId, equipBottomId, cropMode, null);
+        }
     }
 
     public record CartItemsResponse(
@@ -59,15 +84,29 @@ public final class CartModels {
     ) {
     }
 
+    public record MallCartMeta(
+            String itemId,
+            long addedAt
+    ) {
+    }
+
     public record CartMetaStore(
             int nextSequence,
-            List<CartImportMeta> items
+            List<CartImportMeta> items,
+            List<MallCartMeta> addedItems,
+            List<String> removedIds
     ) {
         public CartMetaStore {
             if (nextSequence < 201) {
                 nextSequence = 201;
             }
             items = items == null ? List.of() : items.stream().filter(Objects::nonNull).toList();
+            addedItems = addedItems == null ? List.of() : addedItems.stream().filter(Objects::nonNull).toList();
+            removedIds = removedIds == null ? List.of() : removedIds.stream().filter(Objects::nonNull).toList();
+        }
+
+        public CartMetaStore(int nextSequence, List<CartImportMeta> items) {
+            this(nextSequence, items, List.of(), List.of());
         }
     }
 

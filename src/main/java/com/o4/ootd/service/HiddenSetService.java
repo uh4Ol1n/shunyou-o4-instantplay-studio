@@ -103,6 +103,9 @@ public class HiddenSetService {
         String normalizedGender = gender.trim().toLowerCase(Locale.ROOT);
         String normalizedTop = topId.trim();
         String normalizedBottom = bottomId.trim();
+        if ("NONE".equals(normalizedTop) || "NONE".equals(normalizedBottom)) {
+            return Optional.empty();
+        }
         if (isCustomItemId(normalizedTop) || isCustomItemId(normalizedBottom)) {
             return Optional.empty();
         }
