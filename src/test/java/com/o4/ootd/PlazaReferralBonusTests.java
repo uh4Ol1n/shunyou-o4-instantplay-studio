@@ -754,6 +754,34 @@ class PlazaReferralBonusTests {
         return map;
     }
 
+    @Test
+    void firstShareBonusIsIdempotentAndCombinesWithFriendReferral() throws Exception {
+        Map<String, Object> shareBody = Map.of("userId", "u_share_1");
+
+        JsonNode first = postPayload("/api/referral/share-bonus", shareBody);
+        assertTrue(first.path("granted").asBoolean());
+        assertTrue(first.path("reason").isNull());
+        assertEquals(1, first.path("inviterBonusTotal").asInt());
+        assertEquals(4, first.path("inviterRemainingChances").asInt());
+
+        JsonNode chances = getJson("/api/rewards/chances", "userId", "u_share_1");
+        assertEquals(1, chances.path("bonusDraws").asInt());
+        assertEquals(4, chances.path("remainingChances").asInt());
+
+        JsonNode second = postPayload("/api/referral/share-bonus", shareBody);
+        assertFalse(second.path("granted").asBoolean());
+        assertEquals("already_claimed", second.path("reason").asString());
+        assertEquals(1, second.path("inviterBonusTotal").asInt());
+        assertEquals(4, second.path("inviterRemainingChances").asInt());
+
+        JsonNode referral = postPayload("/api/referral/claim", referralBody("u_share_1", "u_friend_1"));
+        assertTrue(referral.path("granted").asBoolean());
+        assertEquals(2, referral.path("inviterBonusTotal").asInt());
+        assertEquals(5, referral.path("inviterRemainingChances").asInt());
+
+        expectPostError("/api/referral/share-bonus", Map.of("userId", "   "), 400, "INVALID_PARAM");
+    }
+
     private static Map<String, Object> referralBody(String inviterId, String visitorId) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("inviterId", inviterId);

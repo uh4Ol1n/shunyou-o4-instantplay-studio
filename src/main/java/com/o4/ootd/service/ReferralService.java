@@ -20,6 +20,7 @@ import java.util.concurrent.locks.ReentrantLock;
 public class ReferralService {
 
     private static final String KIND_REFERRAL = "REFERRAL";
+    private static final String KIND_FIRST_SHARE = "FIRST_SHARE";
     private static final int MAX_REFERRAL_GRANTS = 3;
 
     private final RewardLedgerService rewardLedgerService;
@@ -70,6 +71,37 @@ public class ReferralService {
                 int inviterBonusTotal = rewardLedgerService.bonusFor(activityId, inviterId);
                 int inviterRemainingChances = runtime.remainingChancesFor(inviterId);
                 return new ReferralClaimResponse(granted, reason, inviterBonusTotal, inviterRemainingChances);
+            });
+        } finally {
+            claimLock.unlock();
+        }
+    }
+
+    public ReferralClaimResponse claimFirstShare(Map<String, Object> body) {
+        if (body == null) {
+            throw invalidParam("请求体不能为空");
+        }
+        String userId = requireId(body.get("userId"), "userId");
+
+        ActivityRuntime runtime = activityManagerService.getActiveRuntime();
+        if (runtime == null) {
+            throw new CommunityApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "NO_ACTIVE_ACTIVITY", "当前没有运行中的活动");
+        }
+        String activityId = runtime.getConfig().activity_id();
+        String key = "first_share:" + userId;
+
+        claimLock.lock();
+        try {
+            return rewardLedgerService.inLifecycle(() -> {
+                boolean granted = rewardLedgerService.recordGrant(activityId, userId, KIND_FIRST_SHARE, key, 1);
+                if (granted) {
+                    runtime.grantBonusDraws(userId, 1);
+                }
+                String reason = granted ? null : "already_claimed";
+                int bonusTotal = rewardLedgerService.bonusFor(activityId, userId);
+                int remainingChances = runtime.remainingChancesFor(userId);
+                return new ReferralClaimResponse(granted, reason, bonusTotal, remainingChances);
             });
         } finally {
             claimLock.unlock();

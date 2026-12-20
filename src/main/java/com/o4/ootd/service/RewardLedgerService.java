@@ -47,6 +47,7 @@ public class RewardLedgerService {
     private static final String LEDGER_FILENAME = "bonus-draws.json";
     private static final String KIND_REFERRAL = "REFERRAL";
     private static final String KIND_FIRST_POST = "FIRST_POST";
+    private static final String KIND_FIRST_SHARE = "FIRST_SHARE";
     private static final int MAX_REFERRAL_GRANTS = 3;
 
     private final Path rewardsRoot;
@@ -128,6 +129,14 @@ public class RewardLedgerService {
             } else if (KIND_FIRST_POST.equals(normalizedKind)) {
                 for (BonusGrant existing : grants) {
                     if (KIND_FIRST_POST.equals(existing.kind())
+                            && activityId.equals(existing.activityId())
+                            && userId.equals(existing.userId())) {
+                        return false;
+                    }
+                }
+            } else if (KIND_FIRST_SHARE.equals(normalizedKind)) {
+                for (BonusGrant existing : grants) {
+                    if (KIND_FIRST_SHARE.equals(existing.kind())
                             && activityId.equals(existing.activityId())
                             && userId.equals(existing.userId())) {
                         return false;
