@@ -873,9 +873,9 @@
     topItems = topItems.slice(0, 7);
     bottomItems = bottomItems.slice(0, 7);
 
-    // Build pure womenswear 8x8 realistic try-on catalog (leaves male topItems/bottomItems/itemsById untouched)
-    var FEMALE_TRYON_TOP_IDS = ["C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075"];
-    var FEMALE_TRYON_BOTTOM_IDS = ["C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085"];
+    // Build pure womenswear 11x11 realistic try-on catalog (leaves male topItems/bottomItems/itemsById untouched)
+    var FEMALE_TRYON_TOP_IDS = ["C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075", "C091", "C111", "C112"];
+    var FEMALE_TRYON_BOTTOM_IDS = ["C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085", "C101", "C121", "C122"];
     var TRYON_THUMB_BASE = "assets/tryon/thumbs/";
 
     function resolveFemaleTryonItem(itemId, targetSlot) {

@@ -112,12 +112,12 @@ class OfflineFallbackRegressionTests {
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("WORKER_UNAVAILABLE"));
 
-        // Builtin female (8x8) & male (3x3) wardrobes remain available offline
+        // Builtin female (11x11) & male (3x3) wardrobes remain available offline
         mockMvc.perform(get("/api/tryon/wardrobe").param("gender", "female"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.customCount").value(0))
-                .andExpect(jsonPath("$.tops.length()").value(8))
-                .andExpect(jsonPath("$.bottoms.length()").value(8));
+                .andExpect(jsonPath("$.tops.length()").value(11))
+                .andExpect(jsonPath("$.bottoms.length()").value(11));
 
         mockMvc.perform(get("/api/tryon/wardrobe").param("gender", "male"))
                 .andExpect(status().isOk())
@@ -235,25 +235,31 @@ class OfflineFallbackRegressionTests {
         assertTrue(catalogStart >= 0 && catalogEnd > catalogStart, "ITEM_CATALOG block must exist in plaza-app.js");
         String catalogBlock = plazaAppJs.substring(catalogStart, catalogEnd);
 
-        Map<String, String> expectedFemaleTops = Map.of(
-                "C004", "墨绿缎面衬衫",
-                "C008", "焦糖亮片派对上衣",
-                "C003", "燕麦色针织开衫",
-                "C071", "雾灰蕾丝系带开衫",
-                "C072", "摩卡粗棒针开衫",
-                "C073", "奶白绞花毛衣",
-                "C074", "藏青刺绣卫衣",
-                "C075", "奶白泡泡袖衬衫"
+        Map<String, String> expectedFemaleTops = Map.ofEntries(
+                Map.entry("C004", "墨绿缎面衬衫"),
+                Map.entry("C008", "焦糖亮片派对上衣"),
+                Map.entry("C003", "燕麦色针织开衫"),
+                Map.entry("C071", "雾灰蕾丝系带开衫"),
+                Map.entry("C072", "摩卡粗棒针开衫"),
+                Map.entry("C073", "奶白绞花毛衣"),
+                Map.entry("C074", "藏青刺绣卫衣"),
+                Map.entry("C075", "奶白泡泡袖衬衫"),
+                Map.entry("C091", "雾蓝珍珠蕾丝胸衣"),
+                Map.entry("C111", "月白交领冰蓝披帛上衣"),
+                Map.entry("C112", "冰蓝金边樱粉结马甲衬衫")
         );
-        Map<String, String> expectedFemaleBottoms = Map.of(
-                "C002", "酒红高腰阔腿西装裤",
-                "C006", "墨绿百褶半身长裙",
-                "C062", "黑色高腰A字半身裙",
-                "C081", "灰蓝垂感阔腿裤",
-                "C082", "格纹斜裁拼接裙",
-                "C083", "蓝灰细格蛋糕裙",
-                "C084", "藏青格纹织带牛仔裤",
-                "C085", "千鸟格百褶短裙"
+        Map<String, String> expectedFemaleBottoms = Map.ofEntries(
+                Map.entry("C002", "酒红高腰阔腿西装裤"),
+                Map.entry("C006", "墨绿百褶半身长裙"),
+                Map.entry("C062", "黑色高腰A字半身裙"),
+                Map.entry("C081", "灰蓝垂感阔腿裤"),
+                Map.entry("C082", "格纹斜裁拼接裙"),
+                Map.entry("C083", "蓝灰细格蛋糕裙"),
+                Map.entry("C084", "藏青格纹织带牛仔裤"),
+                Map.entry("C085", "千鸟格百褶短裙"),
+                Map.entry("C101", "雾蓝蕾丝六层蓬蓬裙"),
+                Map.entry("C121", "藏青樱粉流苏百褶长裙"),
+                Map.entry("C122", "冰蓝云纹金边荷叶半裙")
         );
         Map<String, String> expectedMaleItems = Map.of(
                 "C013", "雾霾蓝牛津纺衬衫",

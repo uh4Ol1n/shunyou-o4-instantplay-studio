@@ -26,23 +26,63 @@
   var LOCAL_EGG_DEFS = [
     {
       itemId: "EGG_F_COS_TOP",
-      nameZh: "轻奇幻旅人 Cos 斗篷开衫",
+      nameZh: "雾蓝珍珠蕾丝胸衣",
       gender: "female",
       slot: "top",
-      equipTopId: "C003",
-      equipBottomId: "C062",
-      thumbUrl: "assets/tryon/thumbs/C003.webp",
-      eggTag: "轻奇幻旅人 Cos 套装"
+      equipTopId: "C091",
+      equipBottomId: "C101",
+      thumbUrl: "assets/tryon/thumbs/C091.webp",
+      eggTag: "雾蓝瓷偶 · 珍珠茶会"
     },
     {
       itemId: "EGG_F_COS_BOTTOM",
-      nameZh: "星穹百褶半身裙",
+      nameZh: "雾蓝蕾丝六层蓬蓬裙",
       gender: "female",
       slot: "bottom",
-      equipTopId: "C003",
-      equipBottomId: "C062",
-      thumbUrl: "assets/tryon/thumbs/C062.webp",
-      eggTag: "轻奇幻旅人 Cos 套装"
+      equipTopId: "C091",
+      equipBottomId: "C101",
+      thumbUrl: "assets/tryon/thumbs/C101.webp",
+      eggTag: "雾蓝瓷偶 · 珍珠茶会"
+    },
+    {
+      itemId: "EGG_F_HERON_TOP",
+      nameZh: "月白交领冰蓝披帛上衣",
+      gender: "female",
+      slot: "top",
+      equipTopId: "C111",
+      equipBottomId: "C121",
+      thumbUrl: "assets/tryon/thumbs/C111.webp",
+      eggTag: "霜雪白鹭 · 绯樱雅舞"
+    },
+    {
+      itemId: "EGG_F_HERON_BOTTOM",
+      nameZh: "藏青樱粉流苏百褶长裙",
+      gender: "female",
+      slot: "bottom",
+      equipTopId: "C111",
+      equipBottomId: "C121",
+      thumbUrl: "assets/tryon/thumbs/C121.webp",
+      eggTag: "霜雪白鹭 · 绯樱雅舞"
+    },
+    {
+      itemId: "EGG_F_LETTER_TOP",
+      nameZh: "冰蓝金边樱粉结马甲衬衫",
+      gender: "female",
+      slot: "top",
+      equipTopId: "C112",
+      equipBottomId: "C122",
+      thumbUrl: "assets/tryon/thumbs/C112.webp",
+      eggTag: "花时来信 · 晴樱漫旅"
+    },
+    {
+      itemId: "EGG_F_LETTER_BOTTOM",
+      nameZh: "冰蓝云纹金边荷叶半裙",
+      gender: "female",
+      slot: "bottom",
+      equipTopId: "C112",
+      equipBottomId: "C122",
+      thumbUrl: "assets/tryon/thumbs/C122.webp",
+      eggTag: "花时来信 · 晴樱漫旅"
     },
     {
       itemId: "EGG_M_STAGE_TOP",
@@ -97,6 +137,8 @@
     referralClaimSettled: false,
     hiddenUnlockNotice: null,
     hiddenUnlockTimer: null,
+    hiddenFxTimer: null,
+    hiddenFxRafId: null,
     unsubscribeHiddenUnlock: null,
     stylistSeq: 0,
     stylistAnalysis: null,
@@ -120,7 +162,8 @@
     checkoutSubmitting: false,
     posterOpen: false,
     posterDrawSeq: 0,
-    posterData: null
+    posterData: null,
+    soundMuted: false
   };
 
   var dom = {};
@@ -306,6 +349,14 @@
     dom.btnPosterDownload = qs("btn-poster-download");
     dom.btnPosterInvite = qs("btn-poster-invite");
     dom.posterFeedbackNote = qs("poster-feedback-note");
+
+    dom.hiddenUnlockFx = qs("hidden-unlock-fx");
+    dom.hiddenUnlockCanvas = qs("hidden-unlock-canvas");
+    dom.hiddenUnlockBanner = qs("hidden-unlock-banner");
+    dom.hiddenFxArtSvg = qs("hidden-fx-art-svg");
+    dom.hiddenFxTitleTransform = qs("hidden-fx-title-transform");
+    dom.hiddenFxTitleMaskText = qs("hidden-fx-title-mask-text");
+    dom.hiddenFxSrText = qs("hidden-fx-sr-text");
 
     dom.toastRegion = qs("toast-region");
   }
@@ -1619,9 +1670,1248 @@
     dom.hiddenCollectionBadge.textContent = "🏆 隐藏图鉴 " + unlockedCount + "/" + total;
   }
 
+  var HIDDEN_CELEBRATION_THEMES = {
+    HS_FEMALE_COS: {
+      themeClass: "is-theme-porcelain-blue",
+      particleStyle: "porcelain_blue",
+      eyebrow: "您发现了隐藏套装！",
+      title: "雾蓝瓷偶 · 珍珠茶会",
+      durationMs: 3350,
+      palette: {
+        glowInner: "rgba(218, 238, 255, 0.52)",
+        glowMid: "rgba(130, 172, 214, 0.24)",
+        ringStroke: "#EAF5FF",
+        mistBlues: ["#5D7E9D", "#7898B8", "#9BBAD8", "#BDD5EC"],
+        pearls: ["#FFFFFF", "#F8FBFF", "#EAF3FC", "#FFF7E8"],
+        sparkles: ["#FFFFFF", "#E3F2FF", "#C3E0FA", "#FFF3CD"],
+        bowEdge: "#1C395E"
+      }
+    },
+    HS_FEMALE_HERON: {
+      themeClass: "is-theme-heron-sakura",
+      particleStyle: "heron_sakura",
+      eyebrow: "您发现了隐藏套装！",
+      title: "霜雪白鹭 · 绯樱雅舞",
+      durationMs: 3350,
+      palette: {
+        glowInner: "rgba(222, 242, 255, 0.56)",
+        glowMid: "rgba(255, 198, 222, 0.24)",
+        ringStroke: "#E6F6FF",
+        ringShadow: "#FFC8DF",
+        snowflakes: ["#FFFFFF", "#E5F5FF", "#C6E8FF", "#9AD3F5"],
+        sakura: ["#FFB9D1", "#FFD1E1", "#FFE4EE", "#F59ABB"],
+        sakuraEdge: "#D9759A",
+        sparkles: ["#FFFFFF", "#DCF2FF", "#FFE5F0", "#B5E0FF"]
+      }
+    },
+    HS_FEMALE_LETTER: {
+      themeClass: "is-theme-letter-bloom",
+      particleStyle: "letter_bloom",
+      eyebrow: "您发现了隐藏套装！",
+      title: "花时来信 · 晴樱漫旅",
+      durationMs: 3350,
+      palette: {
+        glowInner: "rgba(255, 244, 214, 0.56)",
+        glowMid: "rgba(132, 198, 246, 0.26)",
+        ringStroke: "#FFF1C4",
+        ringShadow: "#8FD0FF",
+        butterflies: ["#F7CA63", "#FFE18D", "#E8AE42", "#FFF1C0"],
+        butterflyEdge: "#6A4712",
+        sakura: ["#FFB6CF", "#FFD0E0", "#FFE6EE", "#F499BA"],
+        sakuraEdge: "#CC6E92",
+        bows: ["#89C2EA", "#F4AFC6", "#6DAAD8", "#F7C8D8"],
+        bowEdge: "#1E3F7A",
+        pearls: ["#FFFFFF", "#FFFDF4", "#EAF6FF"],
+        sparkles: ["#FFFFFF", "#FFF0B8", "#C8EAFF", "#FFE3EE"]
+      }
+    }
+  };
+
+  function isReducedMotionPreferred() {
+    if (!global || typeof global.matchMedia !== "function") return false;
+    try {
+      return global.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function pickRandom(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  var hiddenAudioCtx = null;
+  var hiddenNoiseBuffer = null;
+  var hiddenNoiseBufferCtx = null;
+  var activeHiddenAudioMaster = null;
+
+  function getHiddenAudioContext() {
+    var AudioCtx = (global && (global.AudioContext || global.webkitAudioContext)) || null;
+    if (!AudioCtx) {
+      return null;
+    }
+    try {
+      if (!hiddenAudioCtx || hiddenAudioCtx.state === "closed") {
+        hiddenAudioCtx = new AudioCtx();
+        hiddenNoiseBuffer = null;
+        hiddenNoiseBufferCtx = null;
+      }
+      if (hiddenAudioCtx && hiddenAudioCtx.state === "suspended" && typeof hiddenAudioCtx.resume === "function") {
+        var resumeRes = hiddenAudioCtx.resume();
+        if (resumeRes && typeof resumeRes.catch === "function") {
+          resumeRes.catch(function () {
+            // Ignore autoplay restriction rejections until next gesture
+          });
+        }
+      }
+      return hiddenAudioCtx;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function unlockHiddenAudioContext() {
+    if (state.soundMuted) {
+      return;
+    }
+    getHiddenAudioContext();
+  }
+
+  function stopHiddenUnlockSound() {
+    if (!activeHiddenAudioMaster) {
+      return;
+    }
+    var master = activeHiddenAudioMaster;
+    activeHiddenAudioMaster = null;
+    try {
+      var ctx = master.context;
+      if (ctx && typeof ctx.currentTime === "number" && master.gain) {
+        var now = ctx.currentTime;
+        if (typeof master.gain.cancelScheduledValues === "function") {
+          master.gain.cancelScheduledValues(now);
+        }
+        master.gain.setValueAtTime(Math.max(0.0001, master.gain.value || 0.0001), now);
+        master.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      }
+    } catch (_err) {
+      // Ignore audio ramp cleanup errors
+    }
+  }
+
+  function getHiddenNoiseBuffer(ctx) {
+    if (!ctx || typeof ctx.createBuffer !== "function") {
+      return null;
+    }
+    if (hiddenNoiseBuffer && hiddenNoiseBufferCtx === ctx) {
+      return hiddenNoiseBuffer;
+    }
+    try {
+      var sampleRate = Number(ctx.sampleRate) || 44100;
+      var length = Math.max(1, Math.floor(sampleRate * 0.6));
+      var buffer = ctx.createBuffer(1, length, sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < length; i += 1) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      hiddenNoiseBuffer = buffer;
+      hiddenNoiseBufferCtx = ctx;
+      return buffer;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function playHiddenUnlockSound(setId) {
+    if (state.soundMuted) {
+      return false;
+    }
+    var ctx = getHiddenAudioContext();
+    if (!ctx || typeof ctx.createGain !== "function" || typeof ctx.createOscillator !== "function") {
+      return false;
+    }
+    stopHiddenUnlockSound();
+    try {
+      var now = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.01;
+      var masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.26, now);
+
+      var finalNode = masterGain;
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-16, now);
+        comp.knee.setValueAtTime(18, now);
+        comp.ratio.setValueAtTime(6, now);
+        comp.attack.setValueAtTime(0.005, now);
+        comp.release.setValueAtTime(0.18, now);
+        masterGain.connect(comp);
+        finalNode = comp;
+      }
+      finalNode.connect(ctx.destination);
+      activeHiddenAudioMaster = masterGain;
+
+      // Soft shimmer echo bus feeding into masterGain
+      var delayInput = null;
+      if (typeof ctx.createDelay === "function" && typeof ctx.createBiquadFilter === "function") {
+        var delay = ctx.createDelay(0.5);
+        delay.delayTime.setValueAtTime(0.145, now);
+        var feedback = ctx.createGain();
+        feedback.gain.setValueAtTime(0.22, now);
+        var wetFilter = ctx.createBiquadFilter();
+        wetFilter.type = "lowpass";
+        wetFilter.frequency.setValueAtTime(3400, now);
+        var wetGain = ctx.createGain();
+        wetGain.gain.setValueAtTime(0.32, now);
+        delay.connect(wetFilter);
+        wetFilter.connect(wetGain);
+        wetGain.connect(masterGain);
+        wetFilter.connect(feedback);
+        feedback.connect(delay);
+        delayInput = delay;
+      }
+
+      var playTone = function (freq, startOffset, duration, opts) {
+        var o = opts || {};
+        var t0 = now + startOffset;
+        var t1 = t0 + duration;
+        var peak = typeof o.gain === "number" ? o.gain : 0.12;
+        var osc = ctx.createOscillator();
+        var env = ctx.createGain();
+        osc.type = o.type || "triangle";
+        osc.frequency.setValueAtTime(freq, t0);
+        if (typeof o.endFreq === "number" && o.endFreq > 0) {
+          osc.frequency.exponentialRampToValueAtTime(o.endFreq, t1);
+        }
+        var attack = typeof o.attack === "number" ? o.attack : 0.01;
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + attack);
+        env.gain.exponentialRampToValueAtTime(0.0008, t1);
+        osc.connect(env);
+        env.connect(masterGain);
+        if (delayInput && o.wet !== false) {
+          env.connect(delayInput);
+        }
+        osc.start(t0);
+        osc.stop(t1 + 0.03);
+
+        if (o.overtoneRatio) {
+          var overOsc = ctx.createOscillator();
+          var overEnv = ctx.createGain();
+          var overPeak = peak * (typeof o.overtoneGain === "number" ? o.overtoneGain : 0.28);
+          overOsc.type = "sine";
+          overOsc.frequency.setValueAtTime(freq * o.overtoneRatio, t0);
+          overEnv.gain.setValueAtTime(0.0001, t0);
+          overEnv.gain.linearRampToValueAtTime(overPeak, t0 + Math.min(0.008, attack));
+          overEnv.gain.exponentialRampToValueAtTime(0.0008, t0 + duration * 0.72);
+          overOsc.connect(overEnv);
+          overEnv.connect(masterGain);
+          if (delayInput && o.wet !== false) {
+            overEnv.connect(delayInput);
+          }
+          overOsc.start(t0);
+          overOsc.stop(t0 + duration * 0.75 + 0.02);
+        }
+      };
+
+      var playSparkleWhoosh = function (startOffset, duration, freqStart, freqEnd, peakGain) {
+        var buffer = getHiddenNoiseBuffer(ctx);
+        if (!buffer || typeof ctx.createBufferSource !== "function" || typeof ctx.createBiquadFilter !== "function") {
+          return;
+        }
+        var t0 = now + startOffset;
+        var t1 = t0 + duration;
+        var src = ctx.createBufferSource();
+        src.buffer = buffer;
+        var filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.setValueAtTime(2.6, t0);
+        filter.frequency.setValueAtTime(freqStart, t0);
+        filter.frequency.exponentialRampToValueAtTime(freqEnd, t1);
+        var env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peakGain, t0 + duration * 0.42);
+        env.gain.exponentialRampToValueAtTime(0.0001, t1);
+        src.connect(filter);
+        filter.connect(env);
+        env.connect(masterGain);
+        src.start(t0);
+        src.stop(t1 + 0.02);
+      };
+
+      var key = String(setId || "HS_FEMALE_COS");
+      var i;
+      if (key === "HS_FEMALE_HERON") {
+        // 霜雪白鹭 · 绯樱雅舞: crisp icy-breeze shimmer + D-pentatonic koto & furin chime cascade
+        playSparkleWhoosh(0, 0.36, 2100, 5800, 0.05);
+        var heronNotes = [587.33, 659.25, 880.0, 987.77, 1174.66, 1318.51, 1760.0];
+        for (i = 0; i < heronNotes.length; i += 1) {
+          playTone(heronNotes[i], 0.02 + 0.062 * i, 0.85, {
+            type: "triangle",
+            gain: 0.135,
+            overtoneRatio: 2.76,
+            overtoneGain: 0.22
+          });
+        }
+        playTone(2349.32, 0.52, 0.65, { type: "sine", gain: 0.085 });
+        playTone(1760.0, 0.66, 0.65, { type: "sine", gain: 0.085 });
+      } else if (key === "HS_FEMALE_LETTER") {
+        // 花时来信 · 晴樱漫旅: spring-breeze shimmer + Fmaj9 harp glissando + sunlit chord + butterfly bells
+        playSparkleWhoosh(0, 0.28, 1200, 4600, 0.05);
+        var letterNotes = [349.23, 440.0, 523.25, 783.99, 880.0, 1046.5, 1318.51, 1396.91];
+        for (i = 0; i < letterNotes.length; i += 1) {
+          playTone(letterNotes[i], 0.015 + 0.048 * i, 0.78, {
+            type: "triangle",
+            gain: 0.13,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.24
+          });
+        }
+        var letterPad = [349.23, 440.0, 523.25, 659.25];
+        for (i = 0; i < letterPad.length; i += 1) {
+          playTone(letterPad[i], 0.12, 1.2, { type: "sine", gain: 0.05, attack: 0.08, wet: false });
+        }
+        playTone(1760.0, 0.46, 0.5, { type: "sine", gain: 0.08 });
+        playTone(2093.0, 0.56, 0.5, { type: "sine", gain: 0.08 });
+        playTone(2637.02, 0.68, 0.5, { type: "sine", gain: 0.08 });
+      } else if (key === "HS_MALE_STAGE") {
+        // 练习生舞台羁绊 · 全能偶像模式: spotlight bass punch + upward sweep + 3-step synth fanfare
+        playTone(110.0, 0, 0.15, { type: "sine", gain: 0.22, endFreq: 55.0, attack: 0.004, wet: false });
+        playSparkleWhoosh(0, 0.24, 600, 3600, 0.06);
+        var gmaj = [392.0, 493.88, 587.33];
+        var amaj = [440.0, 554.37, 659.25];
+        var bmaj = [493.88, 622.25, 739.99, 987.77];
+        for (i = 0; i < gmaj.length; i += 1) {
+          playTone(gmaj[i], 0.04, 0.2, { type: "triangle", gain: 0.11, attack: 0.008 });
+        }
+        for (i = 0; i < amaj.length; i += 1) {
+          playTone(amaj[i], 0.2, 0.2, { type: "triangle", gain: 0.11, attack: 0.008 });
+        }
+        for (i = 0; i < bmaj.length; i += 1) {
+          playTone(bmaj[i], 0.36, 0.95, { type: "triangle", gain: 0.11, attack: 0.01 });
+        }
+        playTone(1975.53, 0.38, 0.72, { type: "sine", gain: 0.085, overtoneRatio: 2.0, overtoneGain: 0.18 });
+      } else {
+        // HS_FEMALE_COS（默认）: 雾蓝瓷偶 · 珍珠茶会 — mist shimmer + Cmaj7 pad + celesta arpeggio + pearl trill
+        playSparkleWhoosh(0, 0.3, 950, 4200, 0.055);
+        var cosPad = [261.63, 329.63, 392.0, 493.88];
+        for (i = 0; i < cosPad.length; i += 1) {
+          playTone(cosPad[i], 0.06, 1.25, { type: "sine", gain: 0.055, attack: 0.08, wet: false });
+        }
+        var cosNotes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+        for (i = 0; i < cosNotes.length; i += 1) {
+          playTone(cosNotes[i], 0.02 + 0.065 * i, 0.72, {
+            type: "triangle",
+            gain: 0.14,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.26
+          });
+        }
+        playTone(1975.53, 0.48, 0.55, { type: "sine", gain: 0.09 });
+        playTone(2093.0, 0.58, 0.55, { type: "sine", gain: 0.09 });
+      }
+      return true;
+    } catch (_err) {
+      activeHiddenAudioMaster = null;
+      return false;
+    }
+  }
+
+  function stopHiddenUnlockFx() {
+    stopHiddenUnlockSound();
+    if (state.hiddenFxRafId !== null) {
+      if (typeof global.cancelAnimationFrame === "function") {
+        global.cancelAnimationFrame(state.hiddenFxRafId);
+      } else {
+        clearTimeout(state.hiddenFxRafId);
+      }
+      state.hiddenFxRafId = null;
+    }
+    if (state.hiddenFxTimer !== null) {
+      clearTimeout(state.hiddenFxTimer);
+      state.hiddenFxTimer = null;
+    }
+    if (dom.hiddenUnlockCanvas && typeof dom.hiddenUnlockCanvas.getContext === "function") {
+      try {
+        var ctx = dom.hiddenUnlockCanvas.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, dom.hiddenUnlockCanvas.width, dom.hiddenUnlockCanvas.height);
+        }
+      } catch (_err) {
+        // Ignore canvas cleanup errors
+      }
+    }
+    if (dom.hiddenUnlockFx) {
+      if (dom.hiddenUnlockFx.classList) {
+        dom.hiddenUnlockFx.classList.remove("is-playing");
+        var themeKeys = Object.keys(HIDDEN_CELEBRATION_THEMES);
+        for (var i = 0; i < themeKeys.length; i += 1) {
+          var cls = HIDDEN_CELEBRATION_THEMES[themeKeys[i]].themeClass;
+          if (cls) {
+            dom.hiddenUnlockFx.classList.remove(cls);
+          }
+        }
+      }
+      dom.hiddenUnlockFx.hidden = true;
+    }
+  }
+
+  function createHiddenFxParticles(width, height, palette, particleStyle) {
+    var cx = width * 0.5;
+    var cy = height * 0.48;
+    var minDim = Math.min(width, height);
+    var spread = Math.max(140, Math.min(260, minDim * 0.46));
+    var vxScale = Math.max(0.55, Math.min(1, width / 680));
+    var particles = [];
+    var i;
+
+    if (particleStyle === "heron_sakura") {
+      // 30 branching hexagonal ice snowflakes
+      for (i = 0; i < 30; i += 1) {
+        var fAngle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.35;
+        var fDist = (0.05 + Math.random() * 0.32) * spread;
+        var fSpeed = 75 + Math.random() * 190;
+        particles.push({
+          kind: "snowflake",
+          x: cx + Math.cos(fAngle) * fDist,
+          y: cy + Math.sin(fAngle) * (fDist * 0.58),
+          vx: Math.cos(fAngle) * fSpeed * vxScale,
+          vy: Math.sin(fAngle) * (fSpeed * 0.7) + (18 + Math.random() * 34),
+          size: 9 + Math.random() * 12,
+          color: pickRandom(palette.snowflakes),
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 1.9,
+          swayAmp: 16 + Math.random() * 22,
+          swayFreq: 1.6 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.84 + Math.random() * 0.16
+        });
+      }
+
+      // 36 notched sakura cherry-blossom petals tumbling with 3D flutter
+      for (i = 0; i < 36; i += 1) {
+        var skAngle = -Math.PI * 0.94 + Math.random() * Math.PI * 0.88;
+        var skSpeed = 100 + Math.random() * 225;
+        particles.push({
+          kind: "sakura",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.64, 680),
+          y: cy + (Math.random() - 0.5) * 120,
+          vx: Math.cos(skAngle) * skSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.9 * vxScale,
+          vy: Math.sin(skAngle) * skSpeed * 0.76 - (36 + Math.random() * 44),
+          gravity: 54 + Math.random() * 34,
+          size: 8.5 + Math.random() * 8.0,
+          color: pickRandom(palette.sakura),
+          edge: palette.sakuraEdge || "#D9759A",
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 3.1,
+          flutterFreq: 3.0 + Math.random() * 2.5,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.86 + Math.random() * 0.14
+        });
+      }
+
+      // 36 glacial 4-point & 8-point starlight sparkles
+      for (i = 0; i < 36; i += 1) {
+        var hsAngle = Math.random() * Math.PI * 2;
+        var hsSpeed = 95 + Math.random() * 265;
+        particles.push({
+          kind: i % 3 === 0 ? "star8" : "sparkle",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.6, minDim * 0.92),
+          y: cy + (Math.random() - 0.5) * (height * 0.34),
+          vx: Math.cos(hsAngle) * hsSpeed * vxScale,
+          vy: Math.sin(hsAngle) * (hsSpeed * 0.72) - 20,
+          radius: 7 + Math.random() * 11,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 2.6,
+          twinkleFreq: 6.2 + Math.random() * 4.8,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.74 + Math.random() * 0.26
+        });
+      }
+
+      // 26 frost-crystal dust & diamond flecks
+      for (i = 0; i < 26; i += 1) {
+        var hdAngle = Math.random() * Math.PI * 2;
+        var hdSpeed = 42 + Math.random() * 140;
+        particles.push({
+          kind: i % 2 === 0 ? "diamond" : "dust",
+          x: cx + (Math.random() - 0.5) * (width * 0.72),
+          y: cy + (Math.random() - 0.5) * (height * 0.52),
+          vx: Math.cos(hdAngle) * hdSpeed * vxScale,
+          vy: Math.sin(hdAngle) * hdSpeed - (18 + Math.random() * 34),
+          radius: 2 + Math.random() * 2.8,
+          color: Math.random() < 0.5 ? pickRandom(palette.snowflakes) : pickRandom(palette.sakura),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 4.0,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.82 + Math.random() * 0.18
+        });
+      }
+      return particles;
+    }
+
+    if (particleStyle === "letter_bloom") {
+      // 20 animated flapping golden/champagne butterflies
+      for (i = 0; i < 20; i += 1) {
+        var bfAngle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.35;
+        var bfSpeed = 88 + Math.random() * 195;
+        particles.push({
+          kind: "butterfly",
+          x: cx + Math.cos(bfAngle) * (0.04 + Math.random() * 0.2) * spread,
+          y: cy + Math.sin(bfAngle) * (0.04 + Math.random() * 0.14) * spread,
+          vx: Math.cos(bfAngle) * bfSpeed * vxScale,
+          vy: Math.sin(bfAngle) * (bfSpeed * 0.68) - (42 + Math.random() * 52),
+          size: 11 + Math.random() * 9.5,
+          color: pickRandom(palette.butterflies),
+          edge: palette.butterflyEdge || "#6A4712",
+          rot: (Math.random() - 0.5) * 0.7,
+          rotSpeed: (Math.random() - 0.5) * 0.9,
+          flapFreq: 12 + Math.random() * 5,
+          swayAmp: 22 + Math.random() * 26,
+          swayFreq: 2.2 + Math.random() * 1.6,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.14,
+          life: 0.88 + Math.random() * 0.12
+        });
+      }
+
+      // 34 drifting sakura petals
+      for (i = 0; i < 34; i += 1) {
+        var lpAngle = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+        var lpSpeed = 105 + Math.random() * 215;
+        particles.push({
+          kind: "sakura",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.64, 680),
+          y: cy + (Math.random() - 0.5) * 120,
+          vx: Math.cos(lpAngle) * lpSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.88 * vxScale,
+          vy: Math.sin(lpAngle) * lpSpeed * 0.78 - (40 + Math.random() * 44),
+          gravity: 56 + Math.random() * 34,
+          size: 8.5 + Math.random() * 7.5,
+          color: pickRandom(palette.sakura),
+          edge: palette.sakuraEdge || "#CC6E92",
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 3.0,
+          flutterFreq: 3.1 + Math.random() * 2.4,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.86 + Math.random() * 0.14
+        });
+      }
+
+      // 18 pastel pink & sky-blue satin bows
+      for (i = 0; i < 18; i += 1) {
+        var lbAngle = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
+        var lbSpeed = 110 + Math.random() * 210;
+        particles.push({
+          kind: "bow",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.56, 620),
+          y: cy + (Math.random() - 0.5) * 90,
+          vx: Math.cos(lbAngle) * lbSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.9 * vxScale,
+          vy: Math.sin(lbAngle) * lbSpeed * 0.8 - (48 + Math.random() * 42),
+          gravity: 78 + Math.random() * 40,
+          size: 11 + Math.random() * 8.5,
+          color: pickRandom(palette.bows),
+          highlight: pickRandom(palette.pearls),
+          edge: palette.bowEdge || "#1E3F7A",
+          rot: (Math.random() - 0.5) * 0.8,
+          rotSpeed: (Math.random() - 0.5) * 2.4,
+          flutterFreq: 3.2 + Math.random() * 2.4,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.86 + Math.random() * 0.14
+        });
+      }
+
+      // 34 sky-gold starlight sparkles
+      for (i = 0; i < 34; i += 1) {
+        var lsAngle = Math.random() * Math.PI * 2;
+        var lsSpeed = 95 + Math.random() * 265;
+        particles.push({
+          kind: i % 3 === 0 ? "star8" : "sparkle",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.6, minDim * 0.92),
+          y: cy + (Math.random() - 0.5) * (height * 0.34),
+          vx: Math.cos(lsAngle) * lsSpeed * vxScale,
+          vy: Math.sin(lsAngle) * (lsSpeed * 0.72) - 22,
+          radius: 7 + Math.random() * 11,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 2.8,
+          twinkleFreq: 6.4 + Math.random() * 4.6,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.74 + Math.random() * 0.26
+        });
+      }
+
+      // 22 sunlit diamond confetti & stardust flecks
+      for (i = 0; i < 22; i += 1) {
+        var ldAngle = Math.random() * Math.PI * 2;
+        var ldSpeed = 44 + Math.random() * 140;
+        particles.push({
+          kind: i % 2 === 0 ? "diamond" : "dust",
+          x: cx + (Math.random() - 0.5) * (width * 0.72),
+          y: cy + (Math.random() - 0.5) * (height * 0.52),
+          vx: Math.cos(ldAngle) * ldSpeed * vxScale,
+          vy: Math.sin(ldAngle) * ldSpeed - (20 + Math.random() * 34),
+          radius: 2 + Math.random() * 2.8,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 4.2,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.82 + Math.random() * 0.18
+        });
+      }
+      return particles;
+    }
+
+    // Default porcelain-blue theme (HS_FEMALE_COS)
+    // 36 luminous glossy pearls bursting outward & floating upward with sine sway
+    for (i = 0; i < 36; i += 1) {
+      var pAngle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.32;
+      var pDist = (0.04 + Math.random() * 0.28) * spread;
+      var pSpeed = 85 + Math.random() * 215;
+      particles.push({
+        kind: "pearl",
+        x: cx + Math.cos(pAngle) * pDist,
+        y: cy + Math.sin(pAngle) * (pDist * 0.56),
+        vx: Math.cos(pAngle) * pSpeed * vxScale,
+        vy: Math.sin(pAngle) * (pSpeed * 0.72) - (38 + Math.random() * 64),
+        radius: 4.5 + Math.random() * 7.0,
+        color: pickRandom(palette.pearls),
+        swayAmp: 12 + Math.random() * 20,
+        swayFreq: 1.9 + Math.random() * 1.9,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.14,
+        life: 0.8 + Math.random() * 0.2
+      });
+    }
+
+    // 36 dramatic 4-point & 8-point starlight sparkles spanning game stage
+    for (i = 0; i < 36; i += 1) {
+      var sAngle = Math.random() * Math.PI * 2;
+      var sSpeed = 100 + Math.random() * 280;
+      particles.push({
+        kind: i % 3 === 0 ? "star8" : "sparkle",
+        x: cx + (Math.random() - 0.5) * Math.min(width * 0.58, minDim * 0.9),
+        y: cy + (Math.random() - 0.5) * (height * 0.32),
+        vx: Math.cos(sAngle) * sSpeed * vxScale,
+        vy: Math.sin(sAngle) * (sSpeed * 0.72) - 24,
+        radius: 7 + Math.random() * 11,
+        color: pickRandom(palette.sparkles),
+        rot: Math.random() * Math.PI,
+        rotSpeed: (Math.random() - 0.5) * 2.8,
+        twinkleFreq: 6.5 + Math.random() * 5.0,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.18,
+        life: 0.74 + Math.random() * 0.26
+      });
+    }
+
+    // 28 prominent mist-blue satin bows & fluttering silk ribbon petals
+    for (i = 0; i < 28; i += 1) {
+      var bAngle = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+      var bSpeed = 115 + Math.random() * 235;
+      var isBow = i % 2 === 0;
+      particles.push({
+        kind: isBow ? "bow" : "petal",
+        x: cx + (Math.random() - 0.5) * Math.min(width * 0.56, 620),
+        y: cy + (Math.random() - 0.5) * 90,
+        vx: Math.cos(bAngle) * bSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.92 * vxScale,
+        vy: Math.sin(bAngle) * bSpeed * 0.84 - (52 + Math.random() * 48),
+        gravity: isBow ? 86 + Math.random() * 48 : 66 + Math.random() * 38,
+        size: isBow ? (11 + Math.random() * 9) : (8.5 + Math.random() * 7.5),
+        color: pickRandom(palette.mistBlues),
+        highlight: pickRandom(palette.pearls),
+        edge: palette.bowEdge || "#1C395E",
+        rot: (Math.random() - 0.5) * 0.8,
+        rotSpeed: (Math.random() - 0.5) * 2.6,
+        flutterFreq: 3.4 + Math.random() * 2.6,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.16,
+        life: 0.86 + Math.random() * 0.14
+      });
+    }
+
+    // 28 glowing fairy-dust bokeh & diamond confetti flecks
+    for (i = 0; i < 28; i += 1) {
+      var dAngle = Math.random() * Math.PI * 2;
+      var dSpeed = 48 + Math.random() * 145;
+      particles.push({
+        kind: i % 2 === 0 ? "diamond" : "dust",
+        x: cx + (Math.random() - 0.5) * (width * 0.72),
+        y: cy + (Math.random() - 0.5) * (height * 0.52),
+        vx: Math.cos(dAngle) * dSpeed * vxScale,
+        vy: Math.sin(dAngle) * dSpeed - (22 + Math.random() * 36),
+        radius: 2 + Math.random() * 2.5,
+        color: Math.random() < 0.5 ? pickRandom(palette.mistBlues) : pickRandom(palette.sparkles),
+        rot: Math.random() * Math.PI,
+        rotSpeed: (Math.random() - 0.5) * 4.2,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.18,
+        life: 0.82 + Math.random() * 0.18
+      });
+    }
+
+    return particles;
+  }
+
+  function drawFourPointSparkle(ctx, r, color) {
+    var inner = r * 0.24;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(inner * 0.58, -inner * 0.58, r, 0);
+    ctx.quadraticCurveTo(inner * 0.58, inner * 0.58, 0, r);
+    ctx.quadraticCurveTo(-inner * 0.58, inner * 0.58, -r, 0);
+    ctx.quadraticCurveTo(-inner * 0.58, -inner * 0.58, 0, -r);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawEightPointStar(ctx, r, color) {
+    drawFourPointSparkle(ctx, r, color);
+    ctx.save();
+    ctx.rotate(Math.PI * 0.25);
+    drawFourPointSparkle(ctx, r * 0.64, "#FFFFFF");
+    ctx.restore();
+  }
+
+  function drawIceSnowflake(ctx, size, color) {
+    ctx.strokeStyle = color;
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(1.2, size * 0.12);
+    for (var arm = 0; arm < 6; arm += 1) {
+      ctx.save();
+      ctx.rotate((Math.PI / 3) * arm);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -size);
+      // Outer chevron branch
+      ctx.moveTo(0, -size * 0.62);
+      ctx.lineTo(-size * 0.28, -size * 0.84);
+      ctx.moveTo(0, -size * 0.62);
+      ctx.lineTo(size * 0.28, -size * 0.84);
+      // Inner chevron branch
+      ctx.moveTo(0, -size * 0.34);
+      ctx.lineTo(-size * 0.18, -size * 0.48);
+      ctx.moveTo(0, -size * 0.34);
+      ctx.lineTo(size * 0.18, -size * 0.48);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.4, size * 0.16), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSakuraPetal(ctx, size, color, edgeColor) {
+    var w = size * 0.56;
+    var h = size;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = edgeColor || "#D9759A";
+    ctx.lineWidth = Math.max(0.7, size * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.55);
+    ctx.bezierCurveTo(-w * 1.15, h * 0.15, -w * 1.12, -h * 0.68, -w * 0.24, -h * 0.62);
+    // Classic cherry-blossom notch at petal tip
+    ctx.lineTo(0, -h * 0.38);
+    ctx.lineTo(w * 0.24, -h * 0.62);
+    ctx.bezierCurveTo(w * 1.12, -h * 0.68, w * 1.15, h * 0.15, 0, h * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(-w * 0.18, -h * 0.05, w * 0.24, h * 0.22, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawGoldenButterfly(ctx, size, color, edgeColor, wingScale) {
+    var edge = edgeColor || "#6A4712";
+    var ws = Math.max(0.18, wingScale);
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = Math.max(0.85, size * 0.065);
+    ctx.lineJoin = "round";
+
+    for (var side = -1; side <= 1; side += 2) {
+      ctx.save();
+      ctx.scale(side * ws, 1);
+      // Upper forewing
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.05);
+      ctx.bezierCurveTo(size * 0.45, -size * 0.95, size * 1.25, -size * 0.72, size * 1.05, -size * 0.02);
+      ctx.bezierCurveTo(size * 0.92, size * 0.22, size * 0.35, size * 0.18, 0, size * 0.04);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Lower hindwing
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.04);
+      ctx.bezierCurveTo(size * 0.48, size * 0.12, size * 0.95, size * 0.38, size * 0.62, size * 0.78);
+      ctx.bezierCurveTo(size * 0.32, size * 0.92, size * 0.08, size * 0.56, 0, size * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Luminous inner wing glint
+      ctx.fillStyle = "rgba(255, 255, 240, 0.52)";
+      ctx.beginPath();
+      ctx.ellipse(size * 0.52, -size * 0.3, size * 0.28, size * 0.14, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.restore();
+    }
+
+    // Slender butterfly body
+    ctx.fillStyle = edge;
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.06, Math.max(1.2, size * 0.09), size * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMiniSatinBow(ctx, size, color, highlight, edgeColor) {
+    var w = size;
+    var h = size * 0.58;
+    var edge = edgeColor || "#1C395E";
+    var lineW = Math.max(1.0, size * 0.08);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    // Trailing satin tails with crisp contrast border
+    ctx.fillStyle = color;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = lineW;
+
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.08, h * 0.12);
+    ctx.quadraticCurveTo(-w * 0.36, h * 0.96, -w * 0.62, h * 1.24);
+    ctx.lineTo(-w * 0.32, h * 1.28);
+    ctx.quadraticCurveTo(-w * 0.12, h * 0.82, 0, h * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(w * 0.08, h * 0.12);
+    ctx.quadraticCurveTo(w * 0.36, h * 0.96, w * 0.62, h * 1.24);
+    ctx.lineTo(w * 0.32, h * 1.28);
+    ctx.quadraticCurveTo(w * 0.12, h * 0.82, 0, h * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Left loop (dark edge + inner pearl highlight)
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-w * 0.45, -h * 1.12, -w * 1.18, -h * 0.45, -w * 1.0, h * 0.38);
+    ctx.bezierCurveTo(-w * 0.82, h * 0.88, -w * 0.28, h * 0.48, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Right loop
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(w * 0.45, -h * 1.12, w * 1.18, -h * 0.45, w * 1.0, h * 0.38);
+    ctx.bezierCurveTo(w * 0.82, h * 0.88, w * 0.28, h * 0.48, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Satin highlight arcs inside loops
+    ctx.strokeStyle = highlight;
+    ctx.lineWidth = Math.max(0.75, size * 0.055);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.24, -h * 0.22);
+    ctx.quadraticCurveTo(-w * 0.62, -h * 0.56, -w * 0.78, -h * 0.12);
+    ctx.moveTo(w * 0.24, -h * 0.22);
+    ctx.quadraticCurveTo(w * 0.62, -h * 0.56, w * 0.78, -h * 0.12);
+    ctx.stroke();
+
+    // Center pearl knot
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = highlight;
+    ctx.fill();
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = Math.max(0.9, size * 0.07);
+    ctx.stroke();
+  }
+
+  function updateHiddenFxSvgText(svgEl, selector, value) {
+    if (!svgEl || typeof svgEl.querySelectorAll !== "function") return;
+    var nodes = svgEl.querySelectorAll(selector);
+    for (var i = 0; i < nodes.length; i += 1) {
+      nodes[i].textContent = value;
+    }
+  }
+
+  function fitHiddenFxTitleToViewBox() {
+    var baseTransform = "translate(540 218) skewX(-5)";
+    var titleGroup = dom.hiddenFxTitleTransform;
+    var maskText = dom.hiddenFxTitleMaskText;
+    if (titleGroup && typeof titleGroup.setAttribute === "function") {
+      titleGroup.setAttribute("transform", baseTransform);
+    }
+    if (maskText && typeof maskText.setAttribute === "function") {
+      maskText.setAttribute("transform", baseTransform);
+    }
+    if (!dom.hiddenFxArtSvg || typeof dom.hiddenFxArtSvg.querySelector !== "function") {
+      return;
+    }
+    var fillNode = dom.hiddenFxArtSvg.querySelector(".hidden-fx-title-fill");
+    if (!fillNode || typeof fillNode.getComputedTextLength !== "function") {
+      return;
+    }
+    var measuredWidth = 0;
+    try {
+      measuredWidth = Number(fillNode.getComputedTextLength()) || 0;
+    } catch (_err) {
+      measuredWidth = 0;
+    }
+    var maxSafeWidth = 930;
+    if (measuredWidth > maxSafeWidth) {
+      var scale = Math.max(0.55, maxSafeWidth / measuredWidth);
+      var clampedTransform = "translate(540 218) scale(" + scale.toFixed(4) + ") skewX(-5)";
+      if (titleGroup && typeof titleGroup.setAttribute === "function") {
+        titleGroup.setAttribute("transform", clampedTransform);
+      }
+      if (maskText && typeof maskText.setAttribute === "function") {
+        maskText.setAttribute("transform", clampedTransform);
+      }
+    }
+  }
+
+  function playHiddenUnlockFx(setId, rule) {
+    var theme = setId ? HIDDEN_CELEBRATION_THEMES[setId] : null;
+    if (!theme || !dom.hiddenUnlockFx) {
+      return false;
+    }
+
+    stopHiddenUnlockFx();
+
+    var eyebrowText = theme.eyebrow || "您发现了隐藏套装！";
+    var titleText = theme.title || (rule && rule.setTitle ? String(rule.setTitle) : "隐藏限定套装");
+    var fullLabel = eyebrowText + " " + titleText;
+
+    if (dom.hiddenFxArtSvg) {
+      updateHiddenFxSvgText(dom.hiddenFxArtSvg, ".hidden-fx-eyebrow-text", eyebrowText);
+      updateHiddenFxSvgText(dom.hiddenFxArtSvg, ".hidden-fx-title-text", titleText);
+      if (typeof dom.hiddenFxArtSvg.setAttribute === "function") {
+        dom.hiddenFxArtSvg.setAttribute("aria-label", fullLabel);
+      }
+    }
+    if (dom.hiddenFxSrText) {
+      dom.hiddenFxSrText.textContent = fullLabel;
+    }
+
+    if (dom.hiddenUnlockFx.classList && theme.themeClass) {
+      dom.hiddenUnlockFx.classList.add(theme.themeClass);
+    }
+    dom.hiddenUnlockFx.hidden = false;
+    // Force layout reflow so container bounds & SVG metrics are live before clamping and replaying keyframes
+    void dom.hiddenUnlockFx.offsetWidth;
+    fitHiddenFxTitleToViewBox();
+    if (dom.hiddenUnlockFx.classList) {
+      dom.hiddenUnlockFx.classList.add("is-playing");
+    }
+    playHiddenUnlockSound(setId);
+
+    var reducedMotion = isReducedMotionPreferred();
+    var durationMs = reducedMotion ? 2250 : (theme.durationMs || 3350);
+
+    var canvas = dom.hiddenUnlockCanvas;
+    if (!reducedMotion && canvas && typeof canvas.getContext === "function") {
+      var fxRect = typeof dom.hiddenUnlockFx.getBoundingClientRect === "function"
+        ? dom.hiddenUnlockFx.getBoundingClientRect()
+        : null;
+      var fallbackW = Math.min(480, Math.max(320, Number(global.innerWidth) || 480));
+      var fallbackH = Math.max(480, Number(global.innerHeight) || 800);
+      var viewW = (fxRect && fxRect.width > 0) ? Math.round(fxRect.width) : fallbackW;
+      var viewH = (fxRect && fxRect.height > 0) ? Math.round(fxRect.height) : fallbackH;
+      var dpr = Math.min(Number(global.devicePixelRatio) || 1, 2);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      canvas.style.width = viewW + "px";
+      canvas.style.height = viewH + "px";
+
+      var ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var particles = createHiddenFxParticles(viewW, viewH, theme.palette, theme.particleStyle);
+        var startTs = (global.performance && typeof global.performance.now === "function")
+          ? global.performance.now()
+          : Date.now();
+        var prevTs = startTs;
+        var totalSec = durationMs / 1000;
+        var requestFrame = typeof global.requestAnimationFrame === "function"
+          ? global.requestAnimationFrame.bind(global)
+          : function (cb) {
+            return setTimeout(function () {
+              cb(Date.now());
+            }, 16);
+          };
+
+        var renderFrame = function (nowTs) {
+          var now = typeof nowTs === "number" ? nowTs : Date.now();
+          var elapsed = (now - startTs) / 1000;
+          var dt = Math.min(0.04, Math.max(0.001, (now - prevTs) / 1000));
+          prevTs = now;
+
+          if (elapsed >= totalSec) {
+            ctx.clearRect(0, 0, viewW, viewH);
+            state.hiddenFxRafId = null;
+            return;
+          }
+
+          ctx.clearRect(0, 0, viewW, viewH);
+
+          var centerX = viewW * 0.5;
+          var centerY = viewH * 0.48;
+
+          // Center luminous SSR aura
+          var haloT = Math.min(1, elapsed / totalSec);
+          var haloAlpha = haloT < 0.12 ? (haloT / 0.12) : Math.max(0, 1 - (haloT - 0.12) / 0.88);
+          var haloRadius = Math.max(viewW, viewH) * (0.28 + haloT * 0.34);
+          var haloGrad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, haloRadius);
+          haloGrad.addColorStop(0, theme.palette.glowInner);
+          haloGrad.addColorStop(0.42, theme.palette.glowMid);
+          haloGrad.addColorStop(1, "rgba(115, 140, 163, 0)");
+          ctx.save();
+          ctx.globalAlpha = haloAlpha * 0.92;
+          ctx.fillStyle = haloGrad;
+          ctx.fillRect(0, 0, viewW, viewH);
+          ctx.restore();
+
+          // Opening pearl-mist shockwave ring + center cross starburst flash (0 -> 0.75s)
+          if (elapsed < 0.75) {
+            var burstT = elapsed / 0.75;
+            var easeOut = 1 - Math.pow(1 - burstT, 3);
+            var maxRingR = Math.min(viewW, viewH) * 0.48;
+            ctx.save();
+            ctx.strokeStyle = theme.palette.ringStroke || "#EAF5FF";
+            ctx.globalAlpha = (1 - burstT) * 0.82;
+            ctx.lineWidth = Math.max(1.5, 10 * (1 - burstT));
+            ctx.shadowColor = theme.palette.ringShadow || "#C3E0FA";
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 24 + easeOut * maxRingR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.globalAlpha = Math.pow(1 - burstT, 1.8) * 0.72;
+            ctx.shadowColor = "#FFFFFF";
+            ctx.shadowBlur = 22;
+            drawFourPointSparkle(ctx, 64 + easeOut * 125, "#FFFFFF");
+            ctx.restore();
+          }
+
+          for (var i = 0; i < particles.length; i += 1) {
+            var p = particles[i];
+            var age = elapsed - p.delay;
+            if (age < 0) continue;
+            var lifeSec = totalSec * p.life;
+            var progress = age / lifeSec;
+            if (progress >= 1) continue;
+
+            var alpha;
+            if (progress < 0.08) {
+              alpha = progress / 0.08;
+            } else if (progress > 0.68) {
+              alpha = 1 - (progress - 0.68) / 0.32;
+            } else {
+              alpha = 1;
+            }
+
+            if (p.kind === "pearl") {
+              p.vx *= 0.976;
+              p.vy *= 0.98;
+              p.x += (p.vx + Math.sin(elapsed * p.swayFreq + p.phase) * p.swayAmp) * dt;
+              p.y += p.vy * dt;
+              var pr = p.radius * (0.86 + 0.14 * Math.sin(elapsed * 3.0 + p.phase));
+              ctx.save();
+              ctx.globalAlpha = alpha * 0.96;
+              ctx.shadowColor = "rgba(182, 218, 250, 0.75)";
+              ctx.shadowBlur = 10;
+              var pGrad = ctx.createRadialGradient(p.x - pr * 0.32, p.y - pr * 0.32, pr * 0.08, p.x, p.y, pr);
+              pGrad.addColorStop(0, "#FFFFFF");
+              pGrad.addColorStop(0.55, p.color);
+              pGrad.addColorStop(1, "rgba(122, 158, 194, 0.45)");
+              ctx.fillStyle = pGrad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, pr, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+              ctx.beginPath();
+              ctx.arc(p.x - pr * 0.32, p.y - pr * 0.32, Math.max(1.1, pr * 0.28), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            } else if (p.kind === "sparkle" || p.kind === "star8") {
+              p.vx *= 0.972;
+              p.vy *= 0.974;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              var twinkle = 0.54 + 0.46 * Math.sin(elapsed * p.twinkleFreq + p.phase);
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * twinkle;
+              ctx.shadowColor = p.color;
+              ctx.shadowBlur = 14;
+              var starR = p.radius * (0.76 + 0.34 * twinkle);
+              if (p.kind === "star8") {
+                drawEightPointStar(ctx, starR, p.color);
+              } else {
+                drawFourPointSparkle(ctx, starR, p.color);
+              }
+              ctx.restore();
+            } else if (p.kind === "bow" || p.kind === "petal") {
+              p.vy += p.gravity * dt;
+              p.vx *= 0.982;
+              p.x += (p.vx + Math.sin(elapsed * p.flutterFreq + p.phase) * 24) * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              var flip = 0.45 + 0.55 * Math.abs(Math.cos(elapsed * p.flutterFreq * 0.65 + p.phase));
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.scale(1, p.kind === "petal" ? flip : (0.82 + 0.18 * flip));
+              ctx.globalAlpha = alpha * 0.96;
+              if (p.kind === "bow") {
+                ctx.shadowColor = "rgba(182, 218, 250, 0.55)";
+                ctx.shadowBlur = 8;
+                drawMiniSatinBow(ctx, p.size, p.color, p.highlight, p.edge);
+              } else {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, p.size * 0.88, p.size * 0.38, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+                ctx.beginPath();
+                ctx.ellipse(-p.size * 0.2, -p.size * 0.08, p.size * 0.42, p.size * 0.15, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            } else if (p.kind === "snowflake") {
+              p.vx *= 0.98;
+              p.vy *= 0.986;
+              p.x += (p.vx + Math.sin(elapsed * p.swayFreq + p.phase) * p.swayAmp) * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * 0.94;
+              ctx.shadowColor = "rgba(186, 232, 255, 0.85)";
+              ctx.shadowBlur = 10;
+              drawIceSnowflake(ctx, p.size, p.color);
+              ctx.restore();
+            } else if (p.kind === "sakura") {
+              p.vy += p.gravity * dt;
+              p.vx *= 0.984;
+              p.x += (p.vx + Math.sin(elapsed * p.flutterFreq + p.phase) * 28) * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              var sFlip = 0.42 + 0.58 * Math.abs(Math.cos(elapsed * p.flutterFreq * 0.72 + p.phase));
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.scale(1, sFlip);
+              ctx.globalAlpha = alpha * 0.95;
+              ctx.shadowColor = "rgba(255, 198, 222, 0.65)";
+              ctx.shadowBlur = 6;
+              drawSakuraPetal(ctx, p.size, p.color, p.edge);
+              ctx.restore();
+            } else if (p.kind === "butterfly") {
+              p.vx *= 0.985;
+              p.vy *= 0.986;
+              p.x += (p.vx + Math.sin(elapsed * p.swayFreq + p.phase) * p.swayAmp) * dt;
+              p.y += (p.vy + Math.cos(elapsed * p.swayFreq * 0.8 + p.phase) * 14) * dt;
+              p.rot += p.rotSpeed * dt;
+              var wingBeat = 0.25 + 0.75 * Math.abs(Math.cos(elapsed * p.flapFreq + p.phase));
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * 0.98;
+              ctx.shadowColor = "rgba(255, 228, 138, 0.82)";
+              ctx.shadowBlur = 12;
+              drawGoldenButterfly(ctx, p.size, p.color, p.edge, wingBeat);
+              ctx.restore();
+            } else if (p.kind === "diamond") {
+              p.vx *= 0.98;
+              p.vy *= 0.98;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * (0.65 + 0.35 * Math.sin(elapsed * 5.0 + p.phase));
+              ctx.fillStyle = p.color;
+              var dr = p.radius * 1.45;
+              ctx.beginPath();
+              ctx.moveTo(0, -dr);
+              ctx.lineTo(dr * 0.65, 0);
+              ctx.lineTo(0, dr);
+              ctx.lineTo(-dr * 0.65, 0);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            } else {
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              ctx.save();
+              ctx.globalAlpha = alpha * (0.5 + 0.45 * Math.sin(elapsed * 4.5 + p.phase));
+              ctx.fillStyle = p.color;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          state.hiddenFxRafId = requestFrame(renderFrame);
+        };
+
+        state.hiddenFxRafId = requestFrame(renderFrame);
+      }
+    }
+
+    state.hiddenFxTimer = setTimeout(function () {
+      state.hiddenFxTimer = null;
+      stopHiddenUnlockFx();
+    }, durationMs);
+
+    return true;
+  }
+
   function handleHiddenSetUnlock(payload) {
     var rule = payload && payload.rule ? payload.rule : null;
+    var setId = payload && payload.setId ? String(payload.setId) : "";
     var title = rule && rule.setTitle ? String(rule.setTitle) : "隐藏限定套装";
+    renderHiddenCollectionBadge();
+
+    if (playHiddenUnlockFx(setId, rule)) {
+      if (state.hiddenUnlockTimer) {
+        clearTimeout(state.hiddenUnlockTimer);
+        state.hiddenUnlockTimer = null;
+      }
+      state.hiddenUnlockNotice = null;
+      renderStatusBanners();
+      return;
+    }
+
     if (state.hiddenUnlockTimer) {
       clearTimeout(state.hiddenUnlockTimer);
       state.hiddenUnlockTimer = null;
@@ -1629,7 +2919,7 @@
     state.hiddenUnlockNotice = {
       message: "🎉 恭喜解锁隐藏羁绊套装：" + title
     };
-    renderHiddenCollectionBadge();
+    playHiddenUnlockSound(setId);
     renderStatusBanners();
     state.hiddenUnlockTimer = setTimeout(function () {
       state.hiddenUnlockTimer = null;
@@ -1662,6 +2952,8 @@
     if (!analysis) return "✨";
     if (analysis.hiddenSet) {
       var sid = String(analysis.hiddenSet.setId || "");
+      if (sid.indexOf("HERON") !== -1) return "❄️";
+      if (sid.indexOf("LETTER") !== -1) return "🌸";
       if (sid.indexOf("FEMALE") !== -1 || sid.indexOf("COS") !== -1) return "🌌";
       if (sid.indexOf("MALE") !== -1 || sid.indexOf("STAGE") !== -1) return "🎤";
       return "✨";
@@ -5149,6 +6441,9 @@
 
     bindExtendedEvents();
 
+    document.addEventListener("pointerdown", unlockHiddenAudioContext, { passive: true });
+    document.addEventListener("keydown", unlockHiddenAudioContext, { passive: true });
+
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         if (gesture) {
@@ -5238,6 +6533,7 @@
       global.addEventListener("beforeunload", function () {
         stopWardrobePoll();
         stopCartTryonPolling();
+        stopHiddenUnlockFx();
         if (state.hiddenUnlockTimer) {
           clearTimeout(state.hiddenUnlockTimer);
           state.hiddenUnlockTimer = null;
@@ -5268,7 +6564,15 @@
     closeCheckoutDrawer: closeCheckoutDrawer,
     openPosterModal: openPosterModal,
     closePosterModal: closePosterModal,
-    refreshStylistAnalysis: refreshStylistAnalysisForCurrentOutfit
+    refreshStylistAnalysis: refreshStylistAnalysisForCurrentOutfit,
+    previewHiddenUnlockFx: playHiddenUnlockFx,
+    playHiddenUnlockSound: playHiddenUnlockSound,
+    setSoundMuted: function (muted) {
+      state.soundMuted = Boolean(muted);
+      if (state.soundMuted) {
+        stopHiddenUnlockSound();
+      }
+    }
   };
 
   if (typeof module !== "undefined" && module.exports) {
