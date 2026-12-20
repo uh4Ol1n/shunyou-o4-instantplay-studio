@@ -1250,16 +1250,19 @@
 
   function getGuessRange(origTotalUsd) {
     var raw = Number(origTotalUsd);
-    var safeOrig = (Number.isFinite(raw) && raw > 0) ? raw : 10;
-    var minGuess = Math.max(0.5, Math.floor(safeOrig * 0.45));
-    var maxGuess = Math.max(minGuess + 0.5, Math.ceil(safeOrig));
+    var safeOrig = (Number.isFinite(raw) && raw > 0) ? roundUsd(raw) : 10;
     var step = 0.5;
-    var mid = (minGuess + maxGuess) / 2;
-    var snapped = Math.round(mid / step) * step;
-    var initialGuess = roundUsd(Math.min(maxGuess, Math.max(minGuess, snapped)));
+    var targetMin = Math.max(0.5, safeOrig * 0.45);
+    var stepCount = Math.max(1, Math.round((safeOrig - targetMin) / step));
+    var maxGuess = roundUsd(Math.max(step * 2, safeOrig));
+    var minGuess = roundUsd(Math.max(0.5, maxGuess - stepCount * step));
+    if (safeOrig < 1) {
+      maxGuess = roundUsd(Math.max(minGuess + step, safeOrig));
+    }
+    var initialGuess = maxGuess;
     return {
-      minGuess: roundUsd(minGuess),
-      maxGuess: roundUsd(maxGuess),
+      minGuess: minGuess,
+      maxGuess: maxGuess,
       step: step,
       initialGuess: initialGuess
     };

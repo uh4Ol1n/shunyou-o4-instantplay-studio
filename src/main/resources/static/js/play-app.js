@@ -1743,6 +1743,8 @@
   var hiddenAudioCtx = null;
   var hiddenNoiseBuffer = null;
   var hiddenNoiseBufferCtx = null;
+  var hiddenPinkNoiseBuffer = null;
+  var hiddenPinkNoiseBufferCtx = null;
   var activeHiddenAudioMaster = null;
 
   function getHiddenAudioContext() {
@@ -1755,6 +1757,8 @@
         hiddenAudioCtx = new AudioCtx();
         hiddenNoiseBuffer = null;
         hiddenNoiseBufferCtx = null;
+        hiddenPinkNoiseBuffer = null;
+        hiddenPinkNoiseBufferCtx = null;
       }
       if (hiddenAudioCtx && hiddenAudioCtx.state === "suspended" && typeof hiddenAudioCtx.resume === "function") {
         var resumeRes = hiddenAudioCtx.resume();
@@ -1807,7 +1811,7 @@
     }
     try {
       var sampleRate = Number(ctx.sampleRate) || 44100;
-      var length = Math.max(1, Math.floor(sampleRate * 0.6));
+      var length = Math.max(1, Math.floor(sampleRate * 3.0));
       var buffer = ctx.createBuffer(1, length, sampleRate);
       var data = buffer.getChannelData(0);
       for (var i = 0; i < length; i += 1) {
@@ -1815,6 +1819,47 @@
       }
       hiddenNoiseBuffer = buffer;
       hiddenNoiseBufferCtx = ctx;
+      return buffer;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function getHiddenPinkNoiseBuffer(ctx) {
+    if (!ctx || typeof ctx.createBuffer !== "function") {
+      return null;
+    }
+    if (hiddenPinkNoiseBuffer && hiddenPinkNoiseBufferCtx === ctx) {
+      return hiddenPinkNoiseBuffer;
+    }
+    try {
+      var sampleRate = Number(ctx.sampleRate) || 44100;
+      var length = Math.max(1, Math.floor(sampleRate * 3.0));
+      var buffer = ctx.createBuffer(1, length, sampleRate);
+      var data = buffer.getChannelData(0);
+      var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      var maxAbs = 0.0001;
+      var i;
+      for (i = 0; i < length; i += 1) {
+        var white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        var sample = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+        b6 = white * 0.115926;
+        data[i] = sample;
+        var a = Math.abs(sample);
+        if (a > maxAbs) maxAbs = a;
+      }
+      var norm = 0.95 / maxAbs;
+      for (i = 0; i < length; i += 1) {
+        data[i] *= norm;
+      }
+      hiddenPinkNoiseBuffer = buffer;
+      hiddenPinkNoiseBufferCtx = ctx;
       return buffer;
     } catch (_err) {
       return null;
@@ -1831,6 +1876,8 @@
     }
     stopHiddenUnlockSound();
     try {
+      var key = String(setId || "HS_FEMALE_COS");
+      var isHeronSfx = key === "HS_FEMALE_HERON";
       var now = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.01;
       var masterGain = ctx.createGain();
       masterGain.gain.setValueAtTime(0.26, now);
@@ -1853,12 +1900,12 @@
       var delayInput = null;
       if (typeof ctx.createDelay === "function" && typeof ctx.createBiquadFilter === "function") {
         var delay = ctx.createDelay(0.5);
-        delay.delayTime.setValueAtTime(0.145, now);
+        delay.delayTime.setValueAtTime(isHeronSfx ? 0.165 : 0.145, now);
         var feedback = ctx.createGain();
-        feedback.gain.setValueAtTime(0.22, now);
+        feedback.gain.setValueAtTime(isHeronSfx ? 0.25 : 0.22, now);
         var wetFilter = ctx.createBiquadFilter();
         wetFilter.type = "lowpass";
-        wetFilter.frequency.setValueAtTime(3400, now);
+        wetFilter.frequency.setValueAtTime(isHeronSfx ? 3800 : 3400, now);
         var wetGain = ctx.createGain();
         wetGain.gain.setValueAtTime(0.32, now);
         delay.connect(wetFilter);
@@ -1937,22 +1984,202 @@
         src.stop(t1 + 0.02);
       };
 
-      var key = String(setId || "HS_FEMALE_COS");
-      var i;
-      if (key === "HS_FEMALE_HERON") {
-        // 霜雪白鹭 · 绯樱雅舞: crisp icy-breeze shimmer + D-pentatonic koto & furin chime cascade
-        playSparkleWhoosh(0, 0.36, 2100, 5800, 0.05);
-        var heronNotes = [587.33, 659.25, 880.0, 987.77, 1174.66, 1318.51, 1760.0];
-        for (i = 0; i < heronNotes.length; i += 1) {
-          playTone(heronNotes[i], 0.02 + 0.062 * i, 0.85, {
-            type: "triangle",
-            gain: 0.135,
-            overtoneRatio: 2.76,
-            overtoneGain: 0.22
+      var playWindSweep = function (startOffset, duration, f0, f1, f2, qVal, peakGain) {
+        var buffer = getHiddenNoiseBuffer(ctx);
+        if (!buffer || typeof ctx.createBufferSource !== "function" || typeof ctx.createBiquadFilter !== "function") {
+          return;
+        }
+        var t0 = now + startOffset;
+        var tMid = t0 + duration * 0.42;
+        var t1 = t0 + duration;
+        var src = ctx.createBufferSource();
+        src.buffer = buffer;
+        var filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.setValueAtTime(Math.max(0.5, qVal), t0);
+        filter.frequency.setValueAtTime(Math.max(20, f0), t0);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(20, f1), tMid);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t1);
+        var env = ctx.createGain();
+        var peak = Math.max(0.0005, peakGain);
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + duration * 0.18);
+        env.gain.linearRampToValueAtTime(peak * 0.72, t0 + duration * 0.62);
+        env.gain.exponentialRampToValueAtTime(0.0001, t1);
+        src.connect(filter);
+        filter.connect(env);
+        env.connect(masterGain);
+        if (delayInput) {
+          env.connect(delayInput);
+        }
+        src.start(t0);
+        src.stop(t1 + 0.03);
+      };
+
+      var playNoiseLayer = function (buffer, startOffset, duration, filterSpec, envPoints, sendWet) {
+        if (!buffer || typeof ctx.createBufferSource !== "function" || typeof ctx.createBiquadFilter !== "function") {
+          return;
+        }
+        var t0 = now + startOffset;
+        var t1 = t0 + duration;
+        var src = ctx.createBufferSource();
+        src.buffer = buffer;
+        var node = src;
+        var specs = Array.isArray(filterSpec) ? filterSpec : [filterSpec];
+        for (var s = 0; s < specs.length; s += 1) {
+          var spec = specs[s];
+          if (!spec) continue;
+          var flt = ctx.createBiquadFilter();
+          flt.type = spec.type || "bandpass";
+          if (typeof spec.Q === "number") {
+            flt.Q.setValueAtTime(Math.max(0.4, spec.Q), t0);
+          }
+          if (Array.isArray(spec.freqPoints) && spec.freqPoints.length > 0) {
+            flt.frequency.setValueAtTime(Math.max(20, spec.freqPoints[0][1]), t0 + Math.max(0, spec.freqPoints[0][0] * duration));
+            for (var fp = 1; fp < spec.freqPoints.length; fp += 1) {
+              var fTime = t0 + Math.max(0.001, spec.freqPoints[fp][0] * duration);
+              flt.frequency.exponentialRampToValueAtTime(Math.max(20, spec.freqPoints[fp][1]), fTime);
+            }
+          } else {
+            flt.frequency.setValueAtTime(Math.max(20, spec.freq || 1000), t0);
+          }
+          node.connect(flt);
+          node = flt;
+        }
+        var env = ctx.createGain();
+        var pts = Array.isArray(envPoints) && envPoints.length > 0
+          ? envPoints
+          : [[0, 0.0001], [0.2, 0.25], [1, 0.0001]];
+        env.gain.setValueAtTime(Math.max(0.0001, pts[0][1]), t0 + Math.max(0, pts[0][0] * duration));
+        for (var ep = 1; ep < pts.length; ep += 1) {
+          var eTime = t0 + Math.max(0.001, pts[ep][0] * duration);
+          var eVal = pts[ep][1];
+          if (eVal <= 0.001) {
+            env.gain.exponentialRampToValueAtTime(0.0001, eTime);
+          } else {
+            env.gain.linearRampToValueAtTime(eVal, eTime);
+          }
+        }
+        node.connect(env);
+        env.connect(masterGain);
+        if (delayInput && sendWet) {
+          env.connect(delayInput);
+        }
+        src.start(t0);
+        src.stop(t1 + 0.04);
+      };
+
+      var playFrostCrackle = function (startOffset, centerFreq, peakGain, pingFreq) {
+        var whiteBuf = getHiddenNoiseBuffer(ctx);
+        if (whiteBuf && typeof ctx.createBufferSource === "function" && typeof ctx.createBiquadFilter === "function") {
+          var t0 = now + startOffset;
+          var snapDur = 0.028 + ((Math.round(centerFreq) % 11) * 0.001);
+          var t1 = t0 + snapDur;
+          var src = ctx.createBufferSource();
+          src.buffer = whiteBuf;
+          var bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.Q.setValueAtTime(4.2, t0);
+          bp.frequency.setValueAtTime(Math.max(200, centerFreq), t0);
+          var env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, t0);
+          env.gain.linearRampToValueAtTime(Math.max(0.001, peakGain), t0 + 0.0015);
+          env.gain.exponentialRampToValueAtTime(0.0001, t1);
+          src.connect(bp);
+          bp.connect(env);
+          env.connect(masterGain);
+          if (delayInput) {
+            env.connect(delayInput);
+          }
+          src.start(t0, Math.min(2.6, (startOffset * 1.37) % 2.4));
+          src.stop(t1 + 0.015);
+        }
+        if (pingFreq && pingFreq > 0) {
+          playTone(pingFreq, startOffset, 0.065 + ((Math.round(pingFreq) % 5) * 0.012), {
+            type: "sine",
+            gain: peakGain * 0.14,
+            attack: 0.003,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.16
           });
         }
-        playTone(2349.32, 0.52, 0.65, { type: "sine", gain: 0.085 });
-        playTone(1760.0, 0.66, 0.65, { type: "sine", gain: 0.085 });
+      };
+
+      var i;
+      if (key === "HS_FEMALE_HERON") {
+        // 霜雪白鹭 · 绯樱雅舞: gentle balanced 4-layer frost & winter snow soundscape
+        var pinkBuf = getHiddenPinkNoiseBuffer(ctx) || getHiddenNoiseBuffer(ctx);
+        var whiteBuf = getHiddenNoiseBuffer(ctx);
+
+        // Layer 1: Gentle winter breeze + soft powdery snow rush + subtle alpine whistle
+        playNoiseLayer(
+          pinkBuf,
+          0.0,
+          2.35,
+          { type: "bandpass", Q: 2.4, freqPoints: [[0, 300], [0.30, 780], [0.68, 460], [1, 320]] },
+          [[0, 0.0001], [0.16, 0.28], [0.50, 0.21], [0.78, 0.14], [1, 0.0001]],
+          true
+        );
+        playNoiseLayer(
+          whiteBuf,
+          0.02,
+          2.25,
+          [{ type: "highpass", freq: 2400 }, { type: "lowpass", freq: 5000 }],
+          [[0, 0.0001], [0.14, 0.09], [0.56, 0.075], [1, 0.0001]],
+          false
+        );
+        playNoiseLayer(
+          pinkBuf,
+          0.10,
+          1.95,
+          { type: "bandpass", Q: 6.0, freqPoints: [[0, 580], [0.42, 880], [1, 520]] },
+          [[0, 0.0001], [0.28, 0.06], [0.68, 0.045], [1, 0.0001]],
+          true
+        );
+
+        // Layer 2: Silky frost draw + gentle ice-snap + 10 delicate frost crackles
+        playNoiseLayer(
+          whiteBuf,
+          0.0,
+          0.14,
+          { type: "bandpass", Q: 2.0, freqPoints: [[0, 1000], [1, 3800]] },
+          [[0, 0.0001], [0.78, 0.14], [1, 0.0001]],
+          false
+        );
+        playTone(84.0, 0.135, 0.20, { type: "sine", gain: 0.12, endFreq: 38.0, attack: 0.006, wet: false });
+        playNoiseLayer(
+          whiteBuf,
+          0.14,
+          0.038,
+          { type: "bandpass", Q: 2.2, freq: 2400 },
+          [[0, 0.0001], [0.08, 0.16], [1, 0.0001]],
+          true
+        );
+
+        var crackleTimes = [0.09, 0.14, 0.18, 0.23, 0.29, 0.36, 0.44, 0.53, 0.64, 0.76];
+        var crackleFreqs = [2800, 3600, 4400, 3100, 4100, 4700, 2900, 3900, 4500, 3400];
+        var crackleGains = [0.08, 0.11, 0.11, 0.10, 0.10, 0.09, 0.09, 0.08, 0.08, 0.07];
+        var cracklePings = [1975.53, 2349.32, 2637.02, 2093.0, 2959.96, 3520.0, 1975.53, 2637.02, 3135.96, 2349.32];
+        for (i = 0; i < crackleTimes.length; i += 1) {
+          playFrostCrackle(crackleTimes[i], crackleFreqs[i], crackleGains[i], cracklePings[i]);
+        }
+
+        // Layer 3: Warm crystalline icicle chimes (no harsh high partials)
+        var icicleNotes = [1174.66, 1318.51, 1760.0, 2093.0, 2349.32];
+        var icicleOffsets = [0.22, 0.36, 0.52, 0.72, 0.94];
+        for (i = 0; i < icicleNotes.length; i += 1) {
+          playTone(icicleNotes[i], icicleOffsets[i], 1.0, {
+            type: "sine",
+            gain: 0.065,
+            attack: 0.005,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.18
+          });
+        }
+
+        // Layer 4: Whisper-soft glass-harmonica fifth pad
+        playTone(587.33, 0.18, 1.9, { type: "sine", gain: 0.028, attack: 0.30, wet: true });
+        playTone(880.0, 0.22, 1.9, { type: "sine", gain: 0.022, attack: 0.30, wet: true });
       } else if (key === "HS_FEMALE_LETTER") {
         // 花时来信 · 晴樱漫旅: spring-breeze shimmer + Fmaj9 harp glissando + sunlit chord + butterfly bells
         playSparkleWhoosh(0, 0.28, 1200, 4600, 0.05);
@@ -5911,7 +6138,7 @@
     lastFocusedBeforeGiftModal = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
 
     var pricing = computeOutfitPricing(pair);
-    var guessVal = dom.guessSlider ? Number(dom.guessSlider.value) : pricing.origTotalUsd * 0.7;
+    var guessVal = dom.guessSlider ? Number(dom.guessSlider.value) : pricing.origTotalUsd;
     var evalRes = root.H5ConfigAdapter.evaluateGuess(guessVal, pricing.origTotalUsd, pricing.promoTotalUsd);
 
     state.guessRevealed = true;
