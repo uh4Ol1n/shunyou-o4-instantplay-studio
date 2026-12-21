@@ -5,7 +5,7 @@
   var TOAST_DURATION_MS = 3200;
   var SVG_NS = "http" + "://www.w3.org/2000/svg";
   var CART_BADGE_SELECTOR = "#top-cart-badge, #detail-cart-badge";
-  var CART_LINK_SELECTOR = "#top-cart-link, #detail-cart-link";
+  var CART_LINK_SELECTOR = "#top-cart-link, #detail-cart-link, #mall-cart-tab";
 
   var state = {
     filter: "all",
@@ -763,7 +763,55 @@
     body.appendChild(tags);
 
     card.appendChild(body);
+
+    /* H15 卡面右下角加购按钮：卡片是 <a>，点击须阻止默认跳转与冒泡 */
+    var addBtn = createEl("button", "product-add-cart", "加入购物车");
+    addBtn.type = "button";
+    addBtn.setAttribute("aria-label", "加入购物车：" + item.nameZh);
+    on(addBtn, "click", function (event) {
+      if (event && typeof event.preventDefault === "function") event.preventDefault();
+      if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+      handleCardAddCart(item, addBtn);
+    });
+    card.appendChild(addBtn);
     return card;
+  }
+
+  /* H15 列表卡加购：api 模式 POST /api/cart/items（幂等沿用后端），成功 toast + 角标刷新；
+     mock 模式引导态不写车；失败 toast 后端 message。 */
+  function handleCardAddCart(item, btn) {
+    if (!item || !item.itemId) return;
+    if (!isApiMode()) {
+      showToast("请用 mode=api 连接后端演示");
+      return;
+    }
+    if (btn && btn.disabled) return;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "加入中…";
+    }
+    var restore = function () {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "加入购物车";
+      }
+    };
+    fetchJson("/api/cart/items", {
+      method: "POST",
+      body: JSON.stringify({ itemId: item.itemId })
+    }).then(function (data) {
+      if (!data || typeof data !== "object" || !data.itemId) {
+        throw makeRequestError("加购失败，请稍后重试", "BAD_RESPONSE");
+      }
+      // 幂等重加也刷新角标（自愈漂移），已知项 toast 与详情页对齐
+      var known = Boolean(state.cartIds[item.itemId]);
+      state.cartIds[item.itemId] = true;
+      if (!known) state.cartCount += 1;
+      updateCartBadges(state.cartCount);
+      showToast(known ? "已在购物车" : "已加入购物车");
+    }).catch(function (err) {
+      showToast(friendlyErrorMessage(err, "加购失败，请稍后重试"));
+    }).then(restore);
   }
 
   function renderMallGrid() {
@@ -826,9 +874,207 @@
     }
   }
 
+  /* H16/D4 OOTD 自绘滑轨：thumb 宽 = 可见/总长比例（最小 24px）。
+     拖拽 thumb（pointer 事件换算 scrollLeft）、点击轨跳段、卡片原生触摸/滚轮滚动
+     三通道同步；原生滚动条保持隐藏。无可滑行程时整轨隐藏。 */
+  function wireOotdSlider() {
+    var scroll = document.querySelector(".ootd-scroll");
+    var track = $("ootd-slider");
+    var thumb = $("ootd-slider-thumb");
+    if (!scroll || !track || !thumb) return;
+
+    var dragging = false;
+    var dragPointerId = null;
+    var dragStartX = 0;
+    var dragStartScroll = 0;
+    var dragTravel = 0;
+    var dragMaxScroll = 0;
+
+    function metrics() {
+      var trackW = track.clientWidth;
+      var maxScroll = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
+      var thumbW = maxScroll > 0
+        ? Math.max(24, Math.round(trackW * scroll.clientWidth / scroll.scrollWidth))
+        : trackW;
+      if (thumbW > trackW) thumbW = trackW;
+      return { trackW: trackW, maxScroll: maxScroll, thumbW: thumbW };
+    }
+
+    function syncThumb() {
+      var m = metrics();
+      thumb.style.width = m.thumbW + "px";
+      var travel = Math.max(0, m.trackW - m.thumbW);
+      var left = m.maxScroll > 0 ? travel * scroll.scrollLeft / m.maxScroll : 0;
+      thumb.style.transform = "translateX(" + Math.round(left) + "px)";
+      track.style.visibility = m.maxScroll > 0 ? "visible" : "hidden";
+    }
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      dragPointerId = null;
+      thumb.classList.remove("is-dragging");
+    }
+
+    on(scroll, "scroll", syncThumb);
+    on(global, "resize", syncThumb);
+
+    on(thumb, "pointerdown", function (event) {
+      var m = metrics();
+      if (m.maxScroll <= 0) return;
+      dragging = true;
+      dragPointerId = event.pointerId;
+      dragStartX = event.clientX;
+      dragStartScroll = scroll.scrollLeft;
+      dragTravel = Math.max(1, m.trackW - m.thumbW);
+      dragMaxScroll = m.maxScroll;
+      thumb.classList.add("is-dragging");
+      if (typeof thumb.setPointerCapture === "function") {
+        try {
+          thumb.setPointerCapture(event.pointerId);
+        } catch (_err) {
+          // 捕获失败不影响拖拽换算
+        }
+      }
+      if (typeof event.preventDefault === "function") event.preventDefault();
+    });
+
+    on(thumb, "pointermove", function (event) {
+      if (!dragging || event.pointerId !== dragPointerId) return;
+      var delta = (event.clientX - dragStartX) / dragTravel * dragMaxScroll;
+      var next = Math.min(dragMaxScroll, Math.max(0, dragStartScroll + delta));
+      scroll.scrollLeft = Math.round(next);
+      syncThumb();
+      if (typeof event.preventDefault === "function") event.preventDefault();
+    });
+
+    on(thumb, "pointerup", endDrag);
+    on(thumb, "pointercancel", endDrag);
+
+    /* 点击轨跳段：按点击位置占轨宽比例换算目标 scrollLeft（thumb 自身按下已走拖拽通道） */
+    on(track, "pointerdown", function (event) {
+      if (event.target === thumb) return;
+      var m = metrics();
+      if (m.maxScroll <= 0) return;
+      var rect = track.getBoundingClientRect();
+      if (!rect.width) return;
+      var ratio = (event.clientX - rect.left) / rect.width;
+      ratio = Math.min(1, Math.max(0, ratio));
+      scroll.scrollLeft = Math.round(ratio * m.maxScroll);
+      syncThumb();
+      if (typeof event.preventDefault === "function") event.preventDefault();
+    });
+
+    syncThumb();
+    /* 图片加载可能改变 scrollWidth，load 后再同步一次 */
+    on(global, "load", syncThumb);
+  }
+
+  /* ------------------------------------------------------------------------
+     H23 OOTD 横幅：api 模式拉取穿搭广场今日人气榜，重建真实推荐卡
+     ------------------------------------------------------------------------ */
+
+  /* 预览图白名单与后端 requirePreviewImageUrl 对齐：assets/、/assets/、/runtime-assets/；
+     内部空白/控制字符/反斜杠拒绝（与 plaza sanitizeImageUrl 同语义），其余来源一律跳过该卡 */
+  function isPlazaPreviewUrlSafe(rawUrl) {
+    var url = safeString(rawUrl).trim();
+    if (/[\u0000-\u001F\u007F\s\\]/.test(url)) return false;
+    return url.indexOf("assets/") === 0 || url.indexOf("/assets/") === 0 || url.indexOf("/runtime-assets/") === 0;
+  }
+
+  /* 单帖 -> 横幅卡：topId/bottomId 缺失或 NONE 的帖跳过（recommend 无意义）。
+     徽标：隐藏限定优先 purple；其余 rank1 gold、rank n pink。 */
+  function buildOotdPostCard(post, index) {
+    if (!post || typeof post !== "object") return null;
+    var topId = safeString(post.topId).trim();
+    var bottomId = safeString(post.bottomId).trim();
+    if (!topId || !bottomId || topId === "NONE" || bottomId === "NONE") return null;
+    /* ID 白名单：防异常帖把 &/#/空白 注入 href 与 data-recommend（R3 P2） */
+    if (!/^[A-Za-z0-9_-]{1,32}$/.test(topId) || !/^[A-Za-z0-9_-]{1,32}$/.test(bottomId)) return null;
+    var previewUrl = safeString(post.previewImageUrl).trim();
+    if (!isPlazaPreviewUrlSafe(previewUrl)) return null;
+
+    var rawRank = toFiniteNumber(post.rank);
+    var rank = (rawRank !== null && rawRank >= 1) ? Math.floor(rawRank) : (index + 1);
+    var isHidden = Boolean(post.isHiddenSet) || Boolean(safeString(post.hiddenSetId).trim());
+    var styleTitle = safeString(post.styleTitle).trim() || "穿搭广场搭配";
+    var recommend = topId + "," + bottomId;
+
+    var card = document.createElement("a");
+    card.className = "ootd-card";
+    card.setAttribute("data-recommend", recommend);
+    card.setAttribute("href", "play.html?stay=1&recommend=" + recommend);
+    card.setAttribute("aria-label", "第 " + rank + " 名穿搭：" + styleTitle);
+
+    var badge;
+    if (isHidden) {
+      badge = createEl("span", "ootd-card-badge ootd-card-badge--purple", "✨ 隐藏限定");
+    } else if (rank === 1) {
+      badge = createEl("span", "ootd-card-badge ootd-card-badge--gold", "👑 NO.1 人气");
+    } else {
+      badge = createEl("span", "ootd-card-badge ootd-card-badge--pink", "🔥 NO." + rank + " 人气");
+    }
+    card.appendChild(badge);
+
+    var media = createEl("span", "ootd-card-media");
+    var img = document.createElement("img");
+    img.className = "ootd-card-img";
+    img.alt = styleTitle + " 穿搭预览";
+    img.decoding = "async";
+    /* 加载失败隐藏图片，保留卡面渐变底兜底 */
+    img.onerror = function () {
+      img.onerror = null;
+      img.style.display = "none";
+    };
+    img.src = previewUrl;
+    media.appendChild(img);
+    card.appendChild(media);
+
+    var btnRow = createEl("span", "ootd-card-btn-row");
+    btnRow.appendChild(createEl("span", "ootd-card-btn", "试穿同款"));
+    card.appendChild(btnRow);
+    return card;
+  }
+
+  /* 按返回序重建 .ootd-scroll 内最多 4 张卡；有效卡为 0 时保留静态兜底不动。
+     重建后重跑接线与滑轨：wireOotdSlider 度量实时读 DOM，re-init 自洽。 */
+  function renderOotdPlazaCards(posts) {
+    var scroll = document.querySelector(".ootd-scroll");
+    if (!scroll) return;
+    var cards = [];
+    for (var i = 0; i < posts.length && cards.length < 4; i += 1) {
+      var card = buildOotdPostCard(posts[i], i);
+      if (card) cards.push(card);
+    }
+    if (!cards.length) return;
+    clearChildren(scroll);
+    var frag = document.createDocumentFragment();
+    for (var j = 0; j < cards.length; j += 1) {
+      frag.appendChild(cards[j]);
+    }
+    scroll.appendChild(frag);
+    wireOotdCards();
+    wireOotdSlider();
+  }
+
+  /* api 模式 init 目录加载后拉取今日人气榜（sort=hot 即人气序，响应顶层 {posts:[...]}）；
+     mock/请求失败/posts 空/有效卡 0 → 保留 mall.html 静态 4 卡兜底 */
+  function loadOotdPlazaPosts() {
+    /* embed 背景层横幅被 CSS 整块隐藏，不发无谓请求（R3 P3） */
+    if (!isApiMode() || isEmbedMode()) return;
+    var url = "/api/plaza/posts?sort=hot&gender=all";
+    if (state.userId) url += "&userId=" + encodeURIComponent(state.userId);
+    fetchJson(url, { method: "GET" }).then(function (body) {
+      var posts = (body && Array.isArray(body.posts)) ? body.posts : [];
+      if (!posts.length) return;
+      renderOotdPlazaCards(posts);
+    }).catch(function () {
+      // 失败静默保留静态兜底卡，不打扰目录主流程
+    });
+  }
+
   function cacheMallDom() {
     dom.topBackBtn = $("top-back-btn");
-    dom.topCartLink = $("top-cart-link");
     dom.mallGrid = $("mall-grid");
     dom.mallLoading = $("mall-loading");
     dom.skeletonGrid = $("skeleton-grid");
@@ -845,13 +1091,14 @@
     markEntryMallSeen();
     cacheMallDom();
     state.userId = getUserId(getUrlParams());
-    setLinkHref("top-cart-link", appendMode("cart.html"));
+    // H14：购物车入口下移底栏（角标 id 沿用 top-cart-badge）；H16：小游戏入口在横幅头行右上
+    setLinkHref("mall-cart-tab", appendMode("cart.html"));
     setLinkHref("mall-error-back", appendCurrentQuery("play.html"));
-    // 顶栏 / 底栏「穿搭广场」与底栏「AI试衣猜价」：透传 mode/query；play 链接带 stay=1，避免首访被重定向回商城
-    setLinkHref("mall-plaza-link", appendCurrentQuery("plaza.html"));
+    // 底栏「穿搭广场」与横幅「猜价小游戏」：透传 mode/query；play 链接带 stay=1，避免首访被重定向回商城
     setLinkHref("mall-plaza-tab", appendCurrentQuery("plaza.html"));
-    setLinkHref("mall-game-link", appendCurrentQuery("play.html"));
+    setLinkHref("ootd-game-link", appendCurrentQuery("play.html?stay=1"));
     wireOotdCards();
+    wireOotdSlider();
     bindBackButton(dom.topBackBtn);
 
     for (var i = 0; i < dom.categoryTabs.length; i += 1) {
@@ -875,6 +1122,8 @@
     updateMallTabs();
     state.badgePromise = refreshCartBadge();
     loadMallCatalog();
+    // H23：目录加载发起后拉取广场人气榜重建横幅卡（仅 api 模式，失败保留静态卡）
+    loadOotdPlazaPosts();
   }
 
   /* ------------------------------------------------------------------------

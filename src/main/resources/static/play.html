@@ -24,7 +24,7 @@
       <span id="hidden-collection-badge" class="hidden-collection-badge" hidden>🏆 隐藏图鉴 0/0</span>
       <span class="top-quick-spacer" aria-hidden="true"></span>
       <span class="top-quick-stack">
-        <button type="button" id="btn-open-cart" class="corner-capsule-btn top-quick-btn" aria-haspopup="dialog" aria-controls="cart-drawer">🛍️ 我的购物车</button>
+        <button type="button" id="btn-open-cart" class="corner-capsule-btn top-quick-btn">🛍️ 我的购物车</button>
         <button type="button" id="btn-open-plaza" class="corner-capsule-btn top-quick-btn">🏆 穿搭广场</button>
         <button type="button" id="btn-open-mall" class="corner-capsule-btn top-quick-btn">🛍️ 回商城</button>
       </span>
@@ -265,58 +265,6 @@
     </div>
   </div>
 
-  <!-- Cart Drawer -->
-  <div id="cart-backdrop" class="drawer-backdrop" hidden>
-    <aside id="cart-drawer" class="side-drawer cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
-      <div class="drawer-header">
-        <h2 id="cart-drawer-title" class="drawer-title">🛍️ 我的购物车</h2>
-        <button type="button" id="btn-close-cart" class="modal-close-x drawer-close-x" aria-label="关闭购物车抽屉">×</button>
-      </div>
-      <div id="cart-offline-note" class="drawer-offline-note" hidden>离线演示模式：以下展示内置精选单品与彩蛋，导入图片与生成试穿图需连接服务。</div>
-      <div id="cart-list" class="cart-list" aria-live="polite"></div>
-      <section class="cart-import-section" aria-label="导入我的单品图">
-        <h3 class="cart-import-title">📤 导入我的单品图</h3>
-        <p class="cart-import-hint">支持 JPG / PNG / WebP，不超过 5MB；系统会自动去白边裁剪并加入购物车。</p>
-        <label class="cart-field-label" for="cart-import-file">选择商品图片</label>
-        <input type="file" id="cart-import-file" class="cart-input cart-file-input" accept="image/jpeg,image/png,image/webp">
-        <label class="cart-field-label" for="cart-import-name">商品名称</label>
-        <input type="text" id="cart-import-name" class="cart-input" maxlength="60" placeholder="例如：燕麦色法式针织开衫（1-60字）" autocomplete="off">
-        <div class="cart-import-grid">
-          <div>
-            <label class="cart-field-label" for="cart-import-gender">适用性别</label>
-            <select id="cart-import-gender" class="cart-input">
-              <option value="female">女装</option>
-              <option value="male">男装</option>
-            </select>
-          </div>
-          <div>
-            <label class="cart-field-label" for="cart-import-slot">单品部位</label>
-            <select id="cart-import-slot" class="cart-input">
-              <option value="top">上衣</option>
-              <option value="bottom">下装</option>
-            </select>
-          </div>
-        </div>
-        <div class="cart-import-grid">
-          <div>
-            <label class="cart-field-label" for="cart-import-orig-price">原价 USD（可选）</label>
-            <input type="number" id="cart-import-orig-price" class="cart-input" min="0" step="0.01" inputmode="decimal" placeholder="39.99">
-          </div>
-          <div>
-            <label class="cart-field-label" for="cart-import-price">现价 USD（可选）</label>
-            <input type="number" id="cart-import-price" class="cart-input" min="0" step="0.01" inputmode="decimal" placeholder="27.99">
-          </div>
-        </div>
-        <div id="cart-import-error" class="cart-import-error" role="alert" hidden></div>
-        <button type="button" id="btn-cart-import" class="btn-primary cart-import-submit">🧺 智能裁剪并导入购物车</button>
-      </section>
-      <div class="drawer-footer">
-        <button type="button" id="btn-open-cart-page" class="btn-secondary drawer-footer-btn">🛒 打开购物车页</button>
-        <button type="button" id="btn-cart-checkout" class="btn-primary drawer-footer-btn">💳 去结算当前穿搭</button>
-      </div>
-    </aside>
-  </div>
-
   <!-- Checkout Drawer -->
   <div id="checkout-backdrop" class="drawer-backdrop" hidden>
     <aside id="checkout-drawer" class="side-drawer checkout-drawer" role="dialog" aria-modal="true" aria-labelledby="checkout-drawer-title">
@@ -349,6 +297,14 @@
         <button type="button" id="btn-poster-invite" class="btn-secondary">🔗 复制邀请链</button>
       </div>
       <div id="poster-feedback-note" class="share-feedback-note" aria-live="polite" hidden></div>
+    </div>
+  </div>
+
+  <!-- 低车确认小卡片：仅「确认」可关，遮罩阻断底层交互 -->
+  <div id="low-cart-overlay" class="low-cart-overlay" role="dialog" aria-modal="true" aria-labelledby="low-cart-text" hidden>
+    <div id="low-cart-card" class="low-cart-card">
+      <p id="low-cart-text" class="low-cart-text">购物车服装较少，已根据你的喜好为您推荐</p>
+      <button type="button" id="btn-low-cart-confirm" class="btn-primary low-cart-confirm">确认</button>
     </div>
   </div>
 

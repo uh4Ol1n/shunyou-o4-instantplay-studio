@@ -17,10 +17,8 @@
   var TOUCH_SWIPE_THRESHOLD_PX = 8;
   var LONG_PRESS_MS = 220;
   var CLICK_SUPPRESS_MS = 350;
-  var CART_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
-  var CART_TRYON_POLL_MS = 1200;
-  var CART_TRYON_MAX_POLLS = 100;
   var RECOMMEND_MIN = 5;
+  var RACK_DISPLAY_MAX = 5;
   var ENTRY_MALL_SEEN_KEY = "ootd_entry_mall_seen";
   var entryMallSeenMemory = false;
   var OUTFIT_SESSION_KEY = "ootd_session_outfit_v1";
@@ -151,18 +149,14 @@
     stylistBottomId: "",
     stylistLoadingKey: "",
     stylistCardOpen: false,
-    cartOpen: false,
     cartItems: [],
     cartLoading: false,
     cartOffline: false,
     cartSeq: 0,
     cartMaxItems: null,
     cartCountAll: null,
+    cartUserCountBySlot: null,
     enterRecommendToastShown: false,
-    cartImporting: false,
-    cartTryon: null,
-    cartTryonTimer: null,
-    cartTryonSeq: 0,
     checkoutOpen: false,
     checkoutContext: null,
     checkoutSubmitting: false,
@@ -199,9 +193,9 @@
   var lastFocusedBeforeGiftModal = null;
   var lastFocusedBeforePoolModal = null;
   var lastFocusedBeforeHistoryModal = null;
-  var lastFocusedBeforeCartDrawer = null;
   var lastFocusedBeforeCheckoutDrawer = null;
   var lastFocusedBeforePosterModal = null;
+  var lastFocusedBeforeLowCart = null;
   var rackShuffleCache = {};
 
   function qs(id) {
@@ -354,22 +348,6 @@
 
     dom.giftEvalComment = qs("gift-eval-comment");
 
-    dom.cartBackdrop = qs("cart-backdrop");
-    dom.cartDrawer = qs("cart-drawer");
-    dom.btnCloseCart = qs("btn-close-cart");
-    dom.cartOfflineNote = qs("cart-offline-note");
-    dom.cartList = qs("cart-list");
-    dom.cartImportFile = qs("cart-import-file");
-    dom.cartImportName = qs("cart-import-name");
-    dom.cartImportGender = qs("cart-import-gender");
-    dom.cartImportSlot = qs("cart-import-slot");
-    dom.cartImportOrigPrice = qs("cart-import-orig-price");
-    dom.cartImportPrice = qs("cart-import-price");
-    dom.cartImportError = qs("cart-import-error");
-    dom.btnCartImport = qs("btn-cart-import");
-    dom.btnOpenCartPage = qs("btn-open-cart-page");
-    dom.btnCartCheckout = qs("btn-cart-checkout");
-
     dom.checkoutBackdrop = qs("checkout-backdrop");
     dom.checkoutDrawer = qs("checkout-drawer");
     dom.btnCloseCheckout = qs("btn-close-checkout");
@@ -386,6 +364,11 @@
     dom.btnPosterDownload = qs("btn-poster-download");
     dom.btnPosterInvite = qs("btn-poster-invite");
     dom.posterFeedbackNote = qs("poster-feedback-note");
+
+    dom.lowCartOverlay = qs("low-cart-overlay");
+    dom.lowCartCard = qs("low-cart-card");
+    dom.lowCartText = qs("low-cart-text");
+    dom.btnLowCartConfirm = qs("btn-low-cart-confirm");
 
     dom.hiddenUnlockFx = qs("hidden-unlock-fx");
     dom.hiddenUnlockCanvas = qs("hidden-unlock-canvas");
@@ -1027,15 +1010,14 @@
   function updateRackHintsForList(listEl, prevBtn, nextBtn) {
     if (!listEl) return;
     var canScrollUp = listEl.scrollTop > 4;
-    var canScrollDown = listEl.scrollTop + listEl.clientHeight < listEl.scrollHeight - 4;
     if (prevBtn) {
       prevBtn.classList.toggle("is-hidden-hint", !canScrollUp);
       prevBtn.setAttribute("aria-hidden", canScrollUp ? "false" : "true");
       prevBtn.tabIndex = canScrollUp ? 0 : -1;
     }
     if (nextBtn) {
+      // 每侧恒 5 件（>3 可见），▼ 恒可用；滑到第 5 件由列表自身行程封顶
       nextBtn.classList.remove("is-hidden-hint");
-      nextBtn.disabled = !canScrollDown;
       nextBtn.setAttribute("aria-hidden", "false");
       nextBtn.tabIndex = 0;
     }
@@ -1203,71 +1185,6 @@
     return ids;
   }
 
-  function readSessionRecommendIds(genderKey) {
-    var raw = safeSessionGet("ootd_recommend_fill_" + genderKey);
-    if (!raw) return [];
-    var ids = [];
-    var parts = String(raw).split(",");
-    for (var i = 0; i < parts.length; i += 1) {
-      var id = parts[i].trim();
-      if (id && ids.indexOf(id) === -1) {
-        ids.push(id);
-      }
-    }
-    return ids;
-  }
-
-  function pickRandomRecommendFill(genderKey, catalog, pinnedIds, needCount) {
-    if (needCount <= 0) return [];
-    var pool = [];
-    var byId = {};
-    var appendPool = function (list) {
-      if (!Array.isArray(list)) return;
-      for (var i = 0; i < list.length; i += 1) {
-        var it = list[i];
-        if (!it || !it.itemId) continue;
-        if (Object.prototype.hasOwnProperty.call(byId, it.itemId)) continue;
-        if (pinnedIds[it.itemId]) continue;
-        if (it.slot !== "top" && it.slot !== "bottom") continue;
-        byId[it.itemId] = it;
-        pool.push(it);
-      }
-    };
-    appendPool(catalog.topItems);
-    appendPool(catalog.bottomItems);
-
-    var chosen = [];
-    var chosenMap = {};
-    var cachedIds = readSessionRecommendIds(genderKey);
-    for (var c = 0; c < cachedIds.length && chosen.length < needCount; c += 1) {
-      var cid = cachedIds[c];
-      if (byId[cid] && !chosenMap[cid] && !pinnedIds[cid]) {
-        chosenMap[cid] = true;
-        chosen.push(byId[cid]);
-      }
-    }
-    var remaining = [];
-    for (var p = 0; p < pool.length; p += 1) {
-      if (!chosenMap[pool[p].itemId]) remaining.push(pool[p]);
-    }
-    for (var r = remaining.length - 1; r > 0; r -= 1) {
-      var j = Math.floor(Math.random() * (r + 1));
-      var tmp = remaining[r];
-      remaining[r] = remaining[j];
-      remaining[j] = tmp;
-    }
-    for (var k = 0; k < remaining.length && chosen.length < needCount; k += 1) {
-      chosenMap[remaining[k].itemId] = true;
-      chosen.push(remaining[k]);
-    }
-    var chosenIds = [];
-    for (var o = 0; o < chosen.length; o += 1) {
-      chosenIds.push(chosen[o].itemId);
-    }
-    safeSessionSet("ootd_recommend_fill_" + genderKey, chosenIds.join(","));
-    return chosen;
-  }
-
   function buildRackRecommendationPlan(catalog, topPinMap, bottomPinMap) {
     var plan = { top: [], bottom: [] };
     var byId = {};
@@ -1308,19 +1225,7 @@
       }
       if (validUrlCount > 0) return plan;
     }
-    if (state.cartOffline) return plan;
-    if (typeof state.cartCountAll !== "number" || state.cartCountAll >= RECOMMEND_MIN) {
-      return plan;
-    }
-    var need = Math.max(0, RECOMMEND_MIN - state.cartCountAll);
-    var genderKey = state.mannequinGender === "male" ? "male" : "female";
-    var chosen = pickRandomRecommendFill(genderKey, catalog, pinnedIds, need);
-    for (var ch = 0; ch < chosen.length; ch += 1) {
-      var rec = chosen[ch];
-      if (!rec || pinnedIds[rec.itemId] || used[rec.itemId]) continue;
-      used[rec.itemId] = true;
-      plan[rec.slot].push(rec);
-    }
+    // 随机补满统一在显示构建处收口（sortPinnedRackItems），此处仅供 ?recommend= 指定款补席
     return plan;
   }
 
@@ -1376,14 +1281,16 @@
     });
     var genderKey = state.mannequinGender === "male" ? "male" : "female";
     var shuffledRest = shuffleRackRest(genderKey, slotName, rest);
+    // 每侧恒 RACK_DISPLAY_MAX 件：置顶（addedAt 倒序）截断 → recommend 去重补剩余席 → 随机仅补位
     var ordered = [];
-    for (var p = 0; p < pinned.length; p += 1) {
-      ordered.push(pinned[p].item);
+    var pinnedDisplay = pinned.slice(0, RACK_DISPLAY_MAX);
+    for (var p = 0; p < pinnedDisplay.length; p += 1) {
+      ordered.push(pinnedDisplay[p].item);
     }
-    for (var q = 0; q < recommendIds.length; q += 1) {
+    for (var q = 0; q < recommendIds.length && ordered.length < RACK_DISPLAY_MAX; q += 1) {
       ordered.push(recommendById[recommendIds[q]]);
     }
-    for (var s = 0; s < shuffledRest.length; s += 1) {
+    for (var s = 0; s < shuffledRest.length && ordered.length < RACK_DISPLAY_MAX; s += 1) {
       ordered.push(shuffledRest[s]);
     }
     return { items: ordered, pinMap: pinMap };
@@ -4768,146 +4675,12 @@
     return items;
   }
 
-  function renderCartLoading() {
-    if (!dom.cartList) return;
-    clearChildren(dom.cartList);
-    if (dom.cartOfflineNote) dom.cartOfflineNote.hidden = true;
-    dom.cartList.appendChild(el("div", "cart-empty", "正在加载购物车单品..."));
-  }
-
-  function buildCartThumbFallback(item) {
-    if (root.MannequinEngine && typeof root.MannequinEngine.buildGarmentThumbnailSvg === "function") {
-      try {
-        var svg = root.MannequinEngine.buildGarmentThumbnailSvg(item);
-        if (svg) return svg;
-      } catch (_err) {
-        // Fall through to emoji placeholder
-      }
-    }
-    return el("span", "cart-item-thumb-fallback", "👗");
-  }
-
   function findCartItemById(itemId) {
     var list = Array.isArray(state.cartItems) ? state.cartItems : [];
     for (var i = 0; i < list.length; i += 1) {
       if (list[i] && list[i].itemId === itemId) return list[i];
     }
     return null;
-  }
-
-  function createCartItemElement(item) {
-    var source = item.source || (item.isEasterEgg ? "egg" : (item.custom ? "import" : "builtin"));
-    var isEgg = Boolean(item.isEasterEgg || source === "egg");
-    var isImport = source === "import" || Boolean(item.custom);
-    var card = el("div", "cart-item" + (isEgg ? " is-egg" : ""));
-
-    var thumb = el("div", "cart-item-thumb");
-    var thumbRaw = item.thumbUrl ? String(item.thumbUrl) : "";
-    var resolvedThumb = thumbRaw && root.DataService && typeof root.DataService.resolveAssetUrl === "function"
-      ? root.DataService.resolveAssetUrl(thumbRaw)
-      : thumbRaw;
-    if (resolvedThumb) {
-      var img = document.createElement("img");
-      img.alt = (item.nameZh || "购物车单品") + " 缩略图";
-      img.decoding = "async";
-      img.src = resolvedThumb;
-      img.onerror = function () {
-        img.onerror = null;
-        if (!thumb) return;
-        clearChildren(thumb);
-        thumb.appendChild(buildCartThumbFallback(item));
-      };
-      thumb.appendChild(img);
-    } else {
-      thumb.appendChild(buildCartThumbFallback(item));
-    }
-    card.appendChild(thumb);
-
-    var main = el("div", "cart-item-main");
-    main.appendChild(el("div", "cart-item-name", item.nameZh || item.itemId || "未命名单品"));
-
-    var badges = el("div", "cart-item-badges");
-    if (isEgg) {
-      badges.appendChild(el("span", "cart-egg-badge", "✨ 彩蛋限定"));
-      if (item.eggTag) {
-        badges.appendChild(el("span", "cart-egg-tag", item.eggTag));
-      }
-    }
-    var sourceLabel = source === "egg" ? "彩蛋" : (isImport ? "我的导入" : "内置精选");
-    var sourceBadge = el("span", "cart-source-badge" + (isImport ? " is-import" : ""), "来源：" + sourceLabel);
-    badges.appendChild(sourceBadge);
-    main.appendChild(badges);
-
-    var priceRow = el("div", "cart-price-row");
-    priceRow.appendChild(el("span", "cart-price-now", formatUsd(item.priceUsd)));
-    if (Number(item.origPriceUsd) > Number(item.priceUsd)) {
-      priceRow.appendChild(el("span", "cart-price-orig", formatUsd(item.origPriceUsd)));
-    }
-    main.appendChild(priceRow);
-
-    if (isImport && item.cropMode === "java-fallback") {
-      main.appendChild(el("div", "cart-crop-note", "轻量裁剪 · 引擎离线降级生成"));
-    }
-
-    card.appendChild(main);
-
-    var actionBtn = el("button", "cart-item-action");
-    actionBtn.type = "button";
-    actionBtn.setAttribute("data-cart-item-id", item.itemId || "");
-    if (isImport) {
-      actionBtn.setAttribute("data-cart-action", "tryon");
-      var busy = Boolean(state.cartTryon && state.cartTryon.itemId === item.itemId);
-      actionBtn.textContent = busy ? (state.cartTryon.label || "生成中...") : "生成试穿图";
-      actionBtn.disabled = Boolean(state.cartTryon);
-      actionBtn.addEventListener("click", function () {
-        startCartImportTryon(item);
-      });
-    } else {
-      actionBtn.setAttribute("data-cart-action", "wear");
-      actionBtn.textContent = "一键试穿";
-      actionBtn.disabled = Boolean(state.cartTryon);
-      actionBtn.addEventListener("click", function () {
-        tryWearCartItem(item);
-      });
-    }
-    card.appendChild(actionBtn);
-    return card;
-  }
-
-  function renderCartList() {
-    if (!dom.cartList) return;
-    clearChildren(dom.cartList);
-    if (dom.cartOfflineNote) {
-      dom.cartOfflineNote.hidden = !state.cartOffline;
-    }
-    var items = Array.isArray(state.cartItems) ? state.cartItems : [];
-    if (items.length === 0) {
-      dom.cartList.appendChild(el("div", "cart-empty", "购物车暂时为空，试试下方导入一件你的单品图吧。"));
-      return;
-    }
-    for (var i = 0; i < items.length; i += 1) {
-      if (!items[i]) continue;
-      dom.cartList.appendChild(createCartItemElement(items[i]));
-    }
-    updateCartActionButtons();
-  }
-
-  function updateCartActionButtons() {
-    if (!dom.cartList) return;
-    var buttons = dom.cartList.querySelectorAll("button[data-cart-action]");
-    for (var i = 0; i < buttons.length; i += 1) {
-      var btn = buttons[i];
-      var action = btn.getAttribute("data-cart-action");
-      var itemId = btn.getAttribute("data-cart-item-id") || "";
-      if (action === "tryon") {
-        var busy = Boolean(state.cartTryon && state.cartTryon.itemId === itemId);
-        btn.disabled = Boolean(state.cartTryon);
-        btn.classList.toggle("is-busy", busy);
-        btn.textContent = busy ? (state.cartTryon.label || "生成中...") : "生成试穿图";
-      } else {
-        btn.disabled = Boolean(state.cartTryon);
-      }
-    }
   }
 
   function computeCartPinSignature(gender) {
@@ -4926,14 +4699,57 @@
     return parts.join("|");
   }
 
-  function maybeShowEnterRecommendToast() {
+  /* 按侧统计用户自加件（source=mall/import），取代旧全车总数口径（裁决 D7） */
+  function countUserCartItemsBySlot() {
+    var counts = { top: 0, bottom: 0 };
+    var list = Array.isArray(state.cartItems) ? state.cartItems : [];
+    var catalog = getActiveGenderCatalog();
+    var itemsById = (catalog && catalog.itemsById) || {};
+    for (var i = 0; i < list.length; i += 1) {
+      var it = list[i];
+      if (!it) continue;
+      if (it.source !== "mall" && it.source !== "import") continue;
+      var slot = (it.slot === "top" || it.slot === "bottom") ? it.slot : "";
+      if (!slot && it.itemId && itemsById[it.itemId]) {
+        var ref = itemsById[it.itemId];
+        slot = (ref.slot === "top" || ref.slot === "bottom") ? ref.slot : "";
+      }
+      if (slot === "top") {
+        counts.top += 1;
+      } else if (slot === "bottom") {
+        counts.bottom += 1;
+      }
+    }
+    return counts;
+  }
+
+  function openLowCartCard() {
+    if (!dom.lowCartOverlay) return;
+    lastFocusedBeforeLowCart = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
+    dom.lowCartOverlay.hidden = false;
+    if (dom.btnLowCartConfirm && typeof dom.btnLowCartConfirm.focus === "function") {
+      dom.btnLowCartConfirm.focus();
+    }
+  }
+
+  function closeLowCartCard() {
+    if (!dom.lowCartOverlay || dom.lowCartOverlay.hidden) return;
+    dom.lowCartOverlay.hidden = true;
+    var returnTo = lastFocusedBeforeLowCart;
+    lastFocusedBeforeLowCart = null;
+    restoreModalFocus(returnTo);
+  }
+
+  function maybeShowLowCartCard() {
     if (state.enterRecommendToastShown) return;
     state.enterRecommendToastShown = true;
     var ds = root.DataService;
     if (!ds || ds.mode !== "api") return;
     if (state.cartOffline) return;
-    if (typeof state.cartCountAll !== "number" || state.cartCountAll >= RECOMMEND_MIN) return;
-    showToast("检测到您的购物车中的服装较少，已根据您的喜好自动为您推荐", null, 3000, "top");
+    var counts = state.cartUserCountBySlot;
+    if (!counts) return;
+    if (counts.top >= RECOMMEND_MIN && counts.bottom >= RECOMMEND_MIN) return;
+    openLowCartCard();
   }
 
   function loadCartListForCurrentGender() {
@@ -4971,6 +4787,7 @@
         state.cartMaxItems = null;
         state.cartOffline = true;
       }
+      state.cartUserCountBySlot = countUserCartItemsBySlot();
       if (allRes && Array.isArray(allRes.items)) {
         state.cartCountAll = allRes.items.filter(function (i) {
           return i && (i.source === "mall" || i.source === "import");
@@ -4984,434 +4801,10 @@
       if (cartPinChanged) {
         clearRackShuffleCache(gender);
       }
-      if (state.cartOpen && dom.cartBackdrop && !dom.cartBackdrop.hidden) {
-        renderCartList();
-      }
       if ((cartPinChanged || recommendChanged) && state.h5Config && gender === (state.mannequinGender === "male" ? "male" : "female")) {
         renderRacks();
       }
-      maybeShowEnterRecommendToast();
-    });
-  }
-
-  function showCartImportError(message) {
-    if (!dom.cartImportError) return;
-    dom.cartImportError.textContent = message || "";
-    dom.cartImportError.hidden = !message;
-  }
-
-  function updateCartImportButton(isBusy) {
-    if (!dom.btnCartImport) return;
-    dom.btnCartImport.disabled = Boolean(isBusy);
-    dom.btnCartImport.textContent = isBusy ? "正在裁剪并导入..." : "🧺 智能裁剪并导入购物车";
-  }
-
-  function openCartDrawer() {
-    cleanupDragState();
-    if (!dom.cartBackdrop) return;
-    if (dom.checkoutBackdrop && !dom.checkoutBackdrop.hidden) return;
-    if (state.stylistCardOpen) closeStylistCard(false);
-    lastFocusedBeforeCartDrawer = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
-    state.cartOpen = true;
-    dom.cartBackdrop.hidden = false;
-    if (dom.cartOfflineNote) dom.cartOfflineNote.hidden = true;
-    if (dom.cartImportGender) {
-      dom.cartImportGender.value = state.mannequinGender === "male" ? "male" : "female";
-    }
-    showCartImportError("");
-    renderCartLoading();
-    if (dom.btnCloseCart && typeof dom.btnCloseCart.focus === "function") {
-      dom.btnCloseCart.focus();
-    }
-    loadCartListForCurrentGender();
-  }
-
-  function closeCartDrawer() {
-    if (!dom.cartBackdrop) return;
-    stopCartTryonPolling();
-    state.cartOpen = false;
-    state.cartSeq = (state.cartSeq || 0) + 1;
-    dom.cartBackdrop.hidden = true;
-    showCartImportError("");
-    var returnTo = lastFocusedBeforeCartDrawer;
-    lastFocusedBeforeCartDrawer = null;
-    restoreModalFocus(returnTo);
-  }
-
-  function resolveWardrobeItemForCart(item) {
-    var catalog = getActiveGenderCatalog();
-    var map = catalog.itemsById || {};
-    var found = item && item.itemId ? map[item.itemId] : null;
-    if (found) return found;
-    if (item && root.H5ConfigAdapter && typeof root.H5ConfigAdapter.normalizeItem === "function") {
-      var norm = root.H5ConfigAdapter.normalizeItem(item);
-      norm.wearable = norm.slot === "top" || norm.slot === "bottom";
-      norm.gender = item.gender || state.mannequinGender;
-      if (norm.wearable) return norm;
-    }
-    return null;
-  }
-
-  function tryWearCartItem(item) {
-    if (!item || !root.MannequinEngine) return;
-    cleanupDragState();
-    var catalog = getActiveGenderCatalog();
-    var itemsById = catalog.itemsById || {};
-    var isEgg = Boolean(item.isEasterEgg || item.source === "egg" || item.equipTopId || item.equipBottomId);
-    if (isEgg) {
-      var topId = item.equipTopId;
-      var bottomId = item.equipBottomId;
-      var topObj = topId ? itemsById[topId] : null;
-      var bottomObj = bottomId ? itemsById[bottomId] : null;
-      if (!topObj || !bottomObj) {
-        showToast("该彩蛋套装单品暂时不在当前衣橱中，请稍后再试", "warn", 3400);
-        return;
-      }
-      root.MannequinEngine.equipSet({ slots: { top: topObj, bottom: bottomObj } }, itemsById);
-      onOutfitMutated();
-      closeCartDrawer();
-      showToast("已为你换上「" + (item.eggTag || item.nameZh || "彩蛋限定") + "」套装！", "ok", 3200);
-      return;
-    }
-    var wardrobeItem = resolveWardrobeItemForCart(item);
-    if (!wardrobeItem || wardrobeItem.wearable !== true) {
-      showToast("暂未找到这件单品的可试穿数据", "warn");
-      return;
-    }
-    var res = root.MannequinEngine.equipItem(wardrobeItem);
-    if (res && res.changed) {
-      onOutfitMutated();
-      closeCartDrawer();
-      showToast("已为你试穿「" + (item.nameZh || wardrobeItem.nameZh || "单品") + "」", "ok", 2600);
-    }
-  }
-
-  function stopCartTryonPolling() {
-    state.cartTryonSeq = (state.cartTryonSeq || 0) + 1;
-    if (state.cartTryonTimer !== null && state.cartTryonTimer !== undefined) {
-      global.clearTimeout(state.cartTryonTimer);
-      state.cartTryonTimer = null;
-    }
-    state.cartTryon = null;
-    updateCartActionButtons();
-  }
-
-  function finishCartTryonError(seq, message, kind) {
-    if (seq !== state.cartTryonSeq) return;
-    if (state.cartTryonTimer !== null && state.cartTryonTimer !== undefined) {
-      global.clearTimeout(state.cartTryonTimer);
-      state.cartTryonTimer = null;
-    }
-    state.cartTryonSeq += 1;
-    state.cartTryon = null;
-    updateCartActionButtons();
-    showToast(message || "操作未成功，请稍后再试", kind || "err", 3800);
-  }
-
-  function setCartTryonLabel(seq, label) {
-    if (seq !== state.cartTryonSeq || !state.cartTryon) return;
-    state.cartTryon.label = label;
-    updateCartActionButtons();
-  }
-
-  function scheduleCartTryonPoll(seq, cartItem, taskId, uploadedItemId, attempt) {
-    if (seq !== state.cartTryonSeq) return;
-    if (attempt >= CART_TRYON_MAX_POLLS) {
-      finishCartTryonError(seq, "生成时间较长，已停止等待，请稍后在衣橱查看", "warn");
-      return;
-    }
-    state.cartTryonTimer = global.setTimeout(function () {
-      state.cartTryonTimer = null;
-      if (seq !== state.cartTryonSeq) return;
-      apiFetchJson("/api/tryon/tasks/" + encodeURIComponent(taskId), { method: "GET" }, 5000).then(function (res) {
-        if (seq !== state.cartTryonSeq) return;
-        if (!res || !res.ok) {
-          if (!res || res.status === 404) {
-            finishCartTryonError(seq, "试穿任务不存在，请重新尝试", "warn");
-            return;
-          }
-          var prior = (state.cartTryon && state.cartTryon.failures) ? state.cartTryon.failures : 0;
-          var failures = prior + 1;
-          if (state.cartTryon) state.cartTryon.failures = failures;
-          if (failures >= 5) {
-            finishCartTryonError(seq, "查询试穿进度失败，请稍后重试", "warn");
-            return;
-          }
-          scheduleCartTryonPoll(seq, cartItem, taskId, uploadedItemId, attempt + 1);
-          return;
-        }
-        var data = res.data && typeof res.data === "object" ? res.data : {};
-        var status = String(data.status || "");
-        var done = Number(data.progressDone || 0);
-        var total = Number(data.progressTotal || 0);
-        if (status === "BASE_READY" || status === "COMPLETED") {
-          completeCartTryon(seq, cartItem, taskId, uploadedItemId);
-          return;
-        }
-        if (status === "FAILED" || status === "CANCELLED") {
-          var errText = data.error ? ("试穿图生成未成功：" + String(data.error)) : "试穿图生成失败，请稍后重试";
-          finishCartTryonError(seq, errText, "err");
-          return;
-        }
-        var progressText = "生成中";
-        if (total > 0 && done > 0) {
-          progressText += " " + done + "/" + total;
-        }
-        if (state.cartTryon) {
-          state.cartTryon.failures = 0;
-          state.cartTryon.label = progressText + "...";
-        }
-        updateCartActionButtons();
-        scheduleCartTryonPoll(seq, cartItem, taskId, uploadedItemId, attempt + 1);
-      });
-    }, CART_TRYON_POLL_MS);
-  }
-
-  function completeCartTryon(seq, cartItem, taskId, uploadedItemId) {
-    if (seq !== state.cartTryonSeq) return;
-    if (state.cartTryonTimer !== null && state.cartTryonTimer !== undefined) {
-      global.clearTimeout(state.cartTryonTimer);
-      state.cartTryonTimer = null;
-    }
-    var gender = cartItem && (cartItem.gender === "male" || cartItem.gender === "female")
-      ? cartItem.gender
-      : (state.mannequinGender === "male" ? "male" : "female");
-    setCartTryonLabel(seq, "同步衣橱中...");
-    loadAndApplyWardrobe(gender).then(function () {
-      if (seq !== state.cartTryonSeq) return;
-      var cfg = state.h5Config || {};
-      var map = {};
-      if (gender === "male") {
-        map = cfg.maleItemsById || cfg.itemsById || {};
-      } else {
-        map = cfg.femaleItemsById || cfg.itemsById || {};
-      }
-      var target = map[uploadedItemId] || (getActiveGenderCatalog().itemsById || {})[uploadedItemId] || null;
-      if (!target) {
-        finishCartTryonError(seq, "试穿图已生成，但衣橱同步未完成，请稍后重试", "warn");
-        return;
-      }
-      if (gender !== state.mannequinGender) {
-        setMannequinGender(gender);
-      }
-      var equipRes = root.MannequinEngine ? root.MannequinEngine.equipItem(target) : null;
-      state.cartTryonSeq += 1;
-      state.cartTryon = null;
-      if (equipRes && equipRes.changed) {
-        onOutfitMutated();
-      }
-      closeCartDrawer();
-      showToast("试穿图生成成功，已为你自动试穿！", "ok", 3600);
-    }).catch(function () {
-      if (seq !== state.cartTryonSeq) return;
-      finishCartTryonError(seq, "衣橱同步失败，请稍后重试", "warn");
-    });
-  }
-
-  function startCartImportTryon(item) {
-    if (state.cartTryon) return;
-    if (!item || !item.itemId) return;
-    if (!root.DataService || root.DataService.mode !== "api") {
-      showToast("离线演示模式暂不支持生成试穿图，请连接服务后重试", "warn", 3600);
-      return;
-    }
-    var thumbUrl = item.thumbUrl
-      ? (root.DataService && typeof root.DataService.resolveAssetUrl === "function"
-        ? root.DataService.resolveAssetUrl(item.thumbUrl)
-        : item.thumbUrl)
-      : "";
-    if (!thumbUrl) {
-      showToast("缺少商品图片，无法生成试穿图", "warn");
-      return;
-    }
-    if (typeof global.FormData !== "function" || typeof global.fetch !== "function") {
-      showToast("当前环境不支持上传试穿图", "warn");
-      return;
-    }
-    state.cartTryonSeq = (state.cartTryonSeq || 0) + 1;
-    var seq = state.cartTryonSeq;
-    state.cartTryon = {
-      itemId: item.itemId,
-      taskId: null,
-      uploadedItemId: null,
-      failures: 0,
-      label: "读取图片中...",
-      seq: seq
-    };
-    updateCartActionButtons();
-
-    fetchImageBlob(thumbUrl).then(function (blob) {
-      if (seq !== state.cartTryonSeq) return null;
-      if (!blob) {
-        finishCartTryonError(seq, "读取商品图片失败，请稍后重试", "warn");
-        return null;
-      }
-      var mime = blob.type ? String(blob.type) : "image/png";
-      var ext = mime.indexOf("jpeg") !== -1 || mime.indexOf("jpg") !== -1
-        ? ".jpg"
-        : (mime.indexOf("webp") !== -1 ? ".webp" : ".png");
-      var filename = String(item.itemId || "cart-item") + ext;
-      var fileObj = blob;
-      if (typeof global.File === "function") {
-        try {
-          fileObj = new global.File([blob], filename, { type: mime });
-        } catch (_err) {
-          fileObj = blob;
-        }
-      }
-      var formData = new global.FormData();
-      formData.append("file", fileObj, filename);
-      formData.append("name", item.nameZh || item.itemId || "我的单品");
-      formData.append("gender", item.gender || state.mannequinGender || "female");
-      formData.append("slot", item.slot || "top");
-      if (item.colorHex && /^#[0-9A-Fa-f]{6}$/.test(String(item.colorHex))) {
-        formData.append("colorHex", String(item.colorHex));
-      }
-      if (Number(item.origPriceUsd) > 0) {
-        formData.append("origPriceUsd", Number(item.origPriceUsd).toFixed(2));
-      }
-      if (Number(item.priceUsd) > 0) {
-        formData.append("priceUsd", Number(item.priceUsd).toFixed(2));
-      }
-      setCartTryonLabel(seq, "上传中...");
-      return apiFetchJson("/api/tryon/items", { method: "POST", body: formData }, 15000);
-    }).then(function (res) {
-      if (!res || seq !== state.cartTryonSeq) return;
-      if (!res.ok || !res.data || !res.data.taskId) {
-        var status = Number(res.status);
-        var msg;
-        if (res.aborted) {
-          msg = "上传请求超时，请稍后重试";
-        } else if (status === 409) {
-          msg = extractErrorMessage(res, "试穿生成名额已满，请先清理衣橱后再试");
-        } else if (status === 503) {
-          msg = "试穿引擎暂时离线，请稍后重试";
-        } else if (status === 400) {
-          msg = extractErrorMessage(res, "图片或参数不符合试穿要求，请检查后重试");
-        } else {
-          msg = extractErrorMessage(res, "上传试穿图失败，请稍后重试");
-        }
-        finishCartTryonError(seq, msg, status === 409 || status === 503 ? "warn" : "err");
-        return;
-      }
-      var taskId = String(res.data.taskId);
-      var uploadItemId = res.data.itemId ? String(res.data.itemId) : item.itemId;
-      var taskStatus = String(res.data.status || "");
-      if (state.cartTryon) {
-        state.cartTryon.taskId = taskId;
-        state.cartTryon.uploadedItemId = uploadItemId;
-        state.cartTryon.label = "排队生成中...";
-      }
-      updateCartActionButtons();
-      if (taskStatus === "BASE_READY" || taskStatus === "COMPLETED") {
-        completeCartTryon(seq, item, taskId, uploadItemId);
-        return;
-      }
-      if (taskStatus === "FAILED" || taskStatus === "CANCELLED") {
-        finishCartTryonError(seq, "试穿图生成失败，请稍后重试", "err");
-        return;
-      }
-      scheduleCartTryonPoll(seq, item, taskId, uploadItemId, 0);
-    }).catch(function () {
-      if (seq !== state.cartTryonSeq) return;
-      finishCartTryonError(seq, "生成试穿图失败，请稍后重试", "err");
-    });
-  }
-
-  function handleCartImport() {
-    if (state.cartImporting) return;
-    showCartImportError("");
-    var ds = root.DataService;
-    if (!ds || ds.mode !== "api") {
-      showCartImportError("离线演示模式暂不支持导入，请连接服务后重试。");
-      return;
-    }
-    var file = dom.cartImportFile && dom.cartImportFile.files && dom.cartImportFile.files.length > 0
-      ? dom.cartImportFile.files[0]
-      : null;
-    var name = dom.cartImportName ? String(dom.cartImportName.value || "").trim() : "";
-    if (!file) {
-      showCartImportError("请选择要导入的商品图片（JPG / PNG / WebP）。");
-      return;
-    }
-    var mime = String(file.type || "").toLowerCase();
-    var fileName = String(file.name || "");
-    var allowedMime = mime === "image/jpeg" || mime === "image/png" || mime === "image/webp";
-    var allowedExt = /\.(jpe?g|png|webp)$/i.test(fileName);
-    if (!allowedMime && !allowedExt) {
-      showCartImportError("仅支持 JPG、PNG、WebP 格式图片。");
-      return;
-    }
-    if (!(file.size > 0 && file.size <= CART_IMPORT_MAX_BYTES)) {
-      showCartImportError("图片大小须大于 0 且不超过 5MB。");
-      return;
-    }
-    if (name.length < 1 || name.length > 60) {
-      showCartImportError("商品名称需为 1-60 个字符。");
-      return;
-    }
-    var gender = dom.cartImportGender && dom.cartImportGender.value === "male" ? "male" : "female";
-    var slot = dom.cartImportSlot && dom.cartImportSlot.value === "bottom" ? "bottom" : "top";
-    var origRaw = dom.cartImportOrigPrice ? String(dom.cartImportOrigPrice.value || "").trim() : "";
-    var priceRaw = dom.cartImportPrice ? String(dom.cartImportPrice.value || "").trim() : "";
-    var origNum = origRaw === "" ? null : Number(origRaw);
-    var priceNum = priceRaw === "" ? null : Number(priceRaw);
-    if (origRaw !== "" && (!Number.isFinite(origNum) || origNum <= 0)) {
-      showCartImportError("原价需为大于 0 的数字，或留空使用默认价。");
-      return;
-    }
-    if (priceRaw !== "" && (!Number.isFinite(priceNum) || priceNum <= 0)) {
-      showCartImportError("现价需为大于 0 的数字，或留空使用默认价。");
-      return;
-    }
-    if (origNum !== null && priceNum !== null && origNum < priceNum) {
-      showCartImportError("原价不能低于现价，请检查价格。");
-      return;
-    }
-    if (typeof ds.importCartItem !== "function") {
-      showCartImportError("当前环境暂不支持导入，请稍后重试。");
-      return;
-    }
-    state.cartImporting = true;
-    updateCartImportButton(true);
-    Promise.resolve(ds.importCartItem({
-      file: file,
-      nameZh: name,
-      gender: gender,
-      slot: slot,
-      priceUsd: priceNum !== null ? priceNum : undefined,
-      origPriceUsd: origNum !== null ? origNum : undefined
-    })).catch(function () {
-      return null;
-    }).then(function (res) {
-      state.cartImporting = false;
-      updateCartImportButton(false);
-      if (!res) {
-        showCartImportError("离线演示模式或网络异常，导入未完成，请稍后重试。");
-        return;
-      }
-      if (!res.ok) {
-        var status = Number(res.status);
-        var msg = res.message || "导入失败，请稍后重试";
-        if (status === 409) {
-          msg = res.message || "购物车导入商品已达上限";
-        }
-        showCartImportError(msg);
-        return;
-      }
-      var imported = res.item || {};
-      if (dom.cartImportFile) dom.cartImportFile.value = "";
-      if (dom.cartImportName) dom.cartImportName.value = "";
-      if (dom.cartImportOrigPrice) dom.cartImportOrigPrice.value = "";
-      if (dom.cartImportPrice) dom.cartImportPrice.value = "";
-      showToast(
-        imported.cropMode === "java-fallback"
-          ? "导入成功（引擎离线，已用轻量裁剪）"
-          : "导入成功，已加入购物车！",
-        "ok",
-        3600
-      );
-      loadCartListForCurrentGender();
+      maybeShowLowCartCard();
     });
   }
 
@@ -5682,9 +5075,6 @@
   function openCheckoutDrawer(options) {
     cleanupDragState();
     if (!dom.checkoutBackdrop) return;
-    if (dom.cartBackdrop && !dom.cartBackdrop.hidden) {
-      closeCartDrawer();
-    }
     if (state.stylistCardOpen) {
       closeStylistCard(false);
     }
@@ -6445,7 +5835,9 @@
 
   function bindExtendedEvents() {
     if (dom.btnOpenCart) {
-      dom.btnOpenCart.addEventListener("click", openCartDrawer);
+      dom.btnOpenCart.addEventListener("click", function () {
+        navigateToAppPage("cart.html");
+      });
     }
     if (dom.btnOpenPlaza) {
       dom.btnOpenPlaza.addEventListener("click", function () {
@@ -6455,11 +5847,6 @@
     if (dom.btnOpenMall) {
       dom.btnOpenMall.addEventListener("click", function () {
         navigateToAppPage("mall.html");
-      });
-    }
-    if (dom.btnOpenCartPage) {
-      dom.btnOpenCartPage.addEventListener("click", function () {
-        navigateToAppPage("cart.html");
       });
     }
     if (typeof global.addEventListener === "function") {
@@ -6474,35 +5861,6 @@
     if (dom.btnCloseStylistCard) {
       dom.btnCloseStylistCard.addEventListener("click", function () {
         closeStylistCard(true);
-      });
-    }
-
-    if (dom.btnCloseCart) {
-      dom.btnCloseCart.addEventListener("click", closeCartDrawer);
-    }
-    if (dom.cartBackdrop) {
-      dom.cartBackdrop.addEventListener("click", function (e) {
-        if (e.target === dom.cartBackdrop) {
-          closeCartDrawer();
-        }
-      });
-    }
-    if (dom.btnCartImport) {
-      dom.btnCartImport.addEventListener("click", handleCartImport);
-    }
-    if (dom.cartImportFile) {
-      dom.cartImportFile.addEventListener("change", function () {
-        showCartImportError("");
-      });
-    }
-    if (dom.cartImportName) {
-      dom.cartImportName.addEventListener("input", function () {
-        showCartImportError("");
-      });
-    }
-    if (dom.btnCartCheckout) {
-      dom.btnCartCheckout.addEventListener("click", function () {
-        openCheckoutDrawer({ source: "cart" });
       });
     }
 
@@ -8597,6 +7955,13 @@
       });
     }
 
+    // 低车确认卡片：仅「确认」可关；点遮罩不关（裁决 D8），遮罩自身阻断底层交互
+    if (dom.btnLowCartConfirm) {
+      dom.btnLowCartConfirm.addEventListener("click", function () {
+        closeLowCartCard();
+      });
+    }
+
     if (Array.isArray(dom.giftShellBoxes)) {
       dom.giftShellBoxes.forEach(function (boxEl, idx) {
         if (!boxEl) return;
@@ -8667,6 +8032,10 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        // 低车确认卡片必须点「确认」关闭，Esc 不响应（裁决 D8）
+        if (dom.lowCartOverlay && !dom.lowCartOverlay.hidden) {
+          return;
+        }
         if (gesture) {
           cleanupDragState();
         }
@@ -8676,8 +8045,6 @@
           if (!state.checkoutSubmitting) {
             closeCheckoutDrawer();
           }
-        } else if (dom.cartBackdrop && !dom.cartBackdrop.hidden) {
-          closeCartDrawer();
         } else if (state.stylistCardOpen) {
           closeStylistCard(true);
         } else if (dom.historyModal && !dom.historyModal.hidden) {
@@ -8760,7 +8127,6 @@
     if (typeof global.addEventListener === "function") {
       global.addEventListener("beforeunload", function () {
         stopWardrobePoll();
-        stopCartTryonPolling();
         stopHiddenUnlockFx();
         stopGiftBoxAnimations();
         if (state.hiddenUnlockTimer) {
@@ -8787,8 +8153,6 @@
     openPoolModal: openPoolModal,
     closePoolModal: closePoolModal,
     closeGiftModal: closeGiftModal,
-    openCartDrawer: openCartDrawer,
-    closeCartDrawer: closeCartDrawer,
     openCheckoutDrawer: openCheckoutDrawer,
     closeCheckoutDrawer: closeCheckoutDrawer,
     openPosterModal: openPosterModal,

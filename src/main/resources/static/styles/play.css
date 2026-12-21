@@ -467,10 +467,6 @@ input {
   opacity: 0;
 }
 
-.rack-scroll-hint:disabled {
-  opacity: 0.55;
-}
-
 .rack-scroll-list {
   width: 100%;
   max-height: calc(3 * clamp(88px, 15.5dvh, 122px) + 20px);
@@ -4042,6 +4038,50 @@ input {
   100% {
     opacity: 0;
   }
+}
+
+/* ==========================================================================
+   低车确认小卡片：遮罩层级高于衣架与猜价面板，仅「确认」可关
+   ========================================================================== */
+
+.low-cart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(24, 27, 34, 0.62);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.low-cart-card {
+  width: 280px;
+  max-width: 100%;
+  border-radius: var(--radius-lg);
+  background: #FFFFFF;
+  border: 1px solid rgba(30, 33, 40, 0.1);
+  padding: 20px 16px 16px;
+  color: #1E2128;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.low-cart-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+  word-break: break-word;
+}
+
+.low-cart-confirm {
+  width: 100%;
 }
 
 /* ==========================================================================

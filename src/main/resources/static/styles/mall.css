@@ -134,7 +134,7 @@ button {
   color: var(--mall-text);
 }
 
-/* mall.html（H11）：标题左对齐 + 右侧紫色渐变「穿搭广场」胶囊。
+/* mall.html：标题左对齐（H14 后顶栏仅返回+标题，广场/购物车已下移底栏）。
    mall.css 为 mall / item / cart / pay 共用，页面级差异一律用 body[data-page="mall"] 限定。 */
 body[data-page="mall"] {
   --mall-pink: #FF2D6F;
@@ -404,7 +404,8 @@ body[data-page="mall"] .top-title {
 
 /* --------------------------------------------------------------------------
    OOTD 穿搭猜价横幅（mall.html）：深紫渐变卡 + 横向滚动模特卡
-   头行右侧刻意留空、不放跳转链接；活动小游戏主入口在底部 .mall-tabbar 中间胶囊
+   H16：头行右侧为「🎮 猜价小游戏 ›」入口（取代 H11 头行留空裁决）；
+   卡片区下缘自绘滑轨 #ootd-slider（原生滚动条保持隐藏）
    -------------------------------------------------------------------------- */
 
 .ootd-banner {
@@ -417,20 +418,48 @@ body[data-page="mall"] .top-title {
   box-shadow: 0 6px 18px rgba(42, 27, 61, 0.28);
 }
 
+/* H16 头行：标题+HOT 居左、小游戏入口居右；375 宽不溢出不换行（标题可省略） */
 .ootd-banner-head {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 6px;
   margin-bottom: 10px;
 }
 
 .ootd-banner-title {
+  flex: 0 1 auto;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
   color: #FFFFFF;
-  font-size: 14px;
+  /* 11px 实测满配不省略（375 视口头行 312px），保全文案「边试边省」 */
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* H16 小游戏入口：白字 12px 半透明白底胶囊，靠右 */
+.ootd-game-link {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ootd-game-link:active {
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .ootd-banner-hot {
@@ -457,9 +486,11 @@ body[data-page="mall"] .top-title {
   display: none;
 }
 
+/* H14/D2：卡宽固定 120px（原 46% 弹性宽），配合 310px 媒体高展示到小腿 */
 .ootd-card {
   position: relative;
-  flex: 0 0 46%;
+  flex: 0 0 120px;
+  width: 120px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -509,29 +540,29 @@ body[data-page="mall"] .top-title {
   align-self: stretch;
   display: flex;
   justify-content: center;
-  height: 150px;
+  height: 310px;
   background: linear-gradient(180deg, #FFFFFF 0%, #FFF1E4 100%);
 }
 
 /* 模特图为 344x1080 透明底全身图：铺满卡片宽度 + cover + 顶部对齐，
-   150px 高显示头顶至腰部（H11 裁决 F：贴近目标样张） */
+   H14/D2：310px 高可见比例约 82%，展示头顶至小腿中段 */
 .ootd-card-img {
   display: block;
   width: 100%;
-  height: 150px;
+  height: 310px;
   object-fit: cover;
   object-position: top center;
 }
 
-/* 底部渐隐，弱化腿部被裁切的硬边 */
+/* 底部渐隐保留但弱化（H14：小腿已可见，仅柔化裁切边） */
 .ootd-card-media::after {
   content: "";
   position: absolute;
   right: 0;
   bottom: 0;
   left: 0;
-  height: 12px;
-  background: linear-gradient(180deg, rgba(255, 248, 241, 0) 0%, #FFF8F1 100%);
+  height: 8px;
+  background: linear-gradient(180deg, rgba(255, 248, 241, 0) 0%, rgba(255, 248, 241, 0.7) 100%);
   pointer-events: none;
 }
 
@@ -557,6 +588,35 @@ body[data-page="mall"] .top-title {
   font-weight: 700;
   line-height: 1;
   box-shadow: 0 2px 6px rgba(255, 45, 111, 0.35);
+}
+
+/* H16/D4 自绘滑轨：卡片区下缘 4px 半透明白轨 + 粉色 thumb。
+   thumb 宽 = 可见/总长比例（JS 计算，最小 24px）；拖拽/点击轨/原生滚动三通道同步 scrollLeft。
+   原生滚动条仍隐藏（.ootd-scroll scrollbar-width:none），滑轨仅作可见 affordance。 */
+.ootd-slider {
+  position: relative;
+  height: 4px;
+  margin: 10px 2px 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.ootd-slider-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 4px;
+  min-width: 24px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, var(--mall-pink, #FF2D6F) 0%, var(--mall-pink-light, #FF5588) 100%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.ootd-slider-thumb.is-dragging {
+  cursor: grabbing;
 }
 
 .search-row {
@@ -666,6 +726,7 @@ body[data-page="mall"] .top-title {
 }
 
 .product-card {
+  position: relative;
   display: block;
   overflow: hidden;
   border-radius: 8px;
@@ -748,34 +809,63 @@ body[data-page="mall"] .tag-chip {
   color: var(--mall-pink, #FF2D6F);
 }
 
-/* 底部悬浮栏高 56 + 下边距 12 = 68px。页脚在 main 之后，留白加在 page-shell 上
-   才能让网格与页脚小字都停在悬浮栏上方（同 item/cart/pay 的 *-shell padding-bottom 模式） */
+/* H15 卡面右下角「加入购物车」：粉色实心小胶囊，absolute right8/bottom8，
+   落在 tags 行右侧空位；tag-row 预留右侧空位防止 chips 换行后与按钮重叠 */
+.product-add-cart {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--mall-pink, #FF2D6F) 0%, var(--mall-pink-light, #FF5588) 100%);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(255, 45, 111, 0.35);
+}
+
+.product-add-cart:active {
+  opacity: 0.85;
+}
+
+.product-add-cart:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+body[data-page="mall"] .tag-row {
+  padding-right: 76px;
+}
+
+/* H14 白色固定底栏高 54px + 8px 呼吸位。页脚在 main 之后，留白加在 page-shell 上
+   才能让网格与页脚小字都停在底栏上方（同 item/cart/pay 的 *-shell padding-bottom 模式） */
 body[data-page="mall"] .page-shell {
-  padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  padding-bottom: calc(62px + env(safe-area-inset-bottom));
 }
 
 /* --------------------------------------------------------------------------
-   底部悬浮三入口（mall.html）：左「商城」当前态 / 中粉色渐变「AI试衣猜价」
-   活动主入口（右上金标「领券」）/ 右「穿搭广场」
+   H14 白色传统底栏（mall.html）：五等分格 商城（当前粉）/ 分类（装饰禁用）/
+   穿搭广场 / 购物车（带角标）/ 我的（装饰禁用）；线性 SVG 图标、固定底部 + 安全区。
+   沿用 .mall-tabbar 类名，使下方 embed 隐藏规则继续生效。
    -------------------------------------------------------------------------- */
 
 .mall-tabbar {
   position: fixed;
   left: 50%;
-  bottom: calc(12px + env(safe-area-inset-bottom));
+  bottom: 0;
   z-index: 60;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  width: calc(100% - 24px);
-  max-width: 456px;
-  height: 56px;
-  padding: 0 10px;
-  border-radius: 24px;
-  background: rgba(58, 58, 60, 0.8);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  align-items: stretch;
+  width: 100%;
+  max-width: 480px;
+  height: calc(54px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #FFFFFF;
+  border-top: 1px solid var(--mall-border);
   transform: translateX(-50%);
 }
 
@@ -788,73 +878,49 @@ body[data-page="mall"] .page-shell {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  height: 100%;
-  color: #FFFFFF;
+  color: #888888;
   font-size: 10px;
   line-height: 1.2;
   text-align: center;
   white-space: nowrap;
 }
 
+/* 当前页「商城」：图标与文字激活粉 */
+.mall-tabbar-item.is-current {
+  color: var(--mall-pink, #FF2D6F);
+  font-weight: 700;
+}
+
+/* 分类 / 我的 = 装饰禁用（D3）：灰态不可点 */
+.mall-tabbar-item.is-disabled {
+  color: #CCCCCC;
+  cursor: default;
+}
+
 .mall-tabbar-icon {
-  font-size: 18px;
-  line-height: 1;
-}
-
-/* 当前页粉点：贴在图标右上角 */
-.mall-tabbar-item.is-current::after {
-  content: "";
-  position: absolute;
-  top: 9px;
-  right: calc(50% - 17px);
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mall-pink, #FF2D6F);
-  box-shadow: 0 0 0 1px rgba(58, 58, 60, 0.8);
-}
-
-.mall-tabbar-game {
   position: relative;
-  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
-  margin: 0 4px;
-  padding: 0 18px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, var(--mall-pink, #FF2D6F) 0%, var(--mall-pink-light, #FF5588) 100%);
-  color: #FFFFFF;
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(255, 45, 111, 0.4);
+  width: 22px;
+  height: 22px;
+  line-height: 1;
 }
 
-.mall-tabbar-game:active {
-  opacity: 0.88;
+.mall-tabbar-icon svg {
+  display: block;
 }
 
-/* 「领券」小金标 */
-.mall-tabbar-coupon {
-  position: absolute;
-  top: -9px;
-  right: -8px;
-  padding: 0 6px;
-  border-radius: 8px 8px 8px 2px;
-  background: linear-gradient(135deg, #FFE08A 0%, #F5C451 100%);
-  color: #5A3A00;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 16px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+/* 购物车格角标：沿用共用 .cart-badge，定位改挂图标右上角 */
+.mall-tabbar .cart-badge {
+  top: -5px;
+  right: -11px;
 }
 
 /* --------------------------------------------------------------------------
    embed 模式（play.html 背景层 iframe：mall.html?embed=1，由 mall-app.js init 置 body.is-embed）
-   只保留分类 tabs + 商品网格：隐藏顶栏 / 搜索 / OOTD 横幅 / 底部悬浮栏 / 页脚；
-   tabs 吸顶偏移归零；page-shell 不再为悬浮栏留白（须排在上方 body[data-page="mall"] 规则之后）
+   只保留分类 tabs + 商品网格：隐藏顶栏 / 搜索 / OOTD 横幅 / 底部导航栏 / 页脚；
+   tabs 吸顶偏移归零；page-shell 不再为底栏留白（须排在上方 body[data-page="mall"] 规则之后）
    -------------------------------------------------------------------------- */
 
 body.is-embed .top-bar,
@@ -1319,6 +1385,92 @@ body.is-embed .category-tabs {
 }
 
 /* --------------------------------------------------------------------------
+   导入我的单品图表单（自 play 抽屉迁入购物车页，列于车列表下方）
+   购物车页为整页滚动：不带抽屉的 max-height/overflow 约束；
+   底部留白沿用 .cart-shell 的 padding-bottom，表单不会遮固定结算栏
+   -------------------------------------------------------------------------- */
+
+.cart-import-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid #EEF0F4;
+  background: #FAFBFD;
+}
+
+.cart-import-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #1E2128;
+}
+
+.cart-import-hint {
+  margin: 0;
+  font-size: 10px;
+  color: #6B7280;
+  line-height: 1.4;
+}
+
+.cart-field-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #4B5563;
+}
+
+.cart-input {
+  width: 100%;
+  min-height: 34px;
+  height: 34px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #D5D9E2;
+  background: #FFFFFF;
+  color: #1E2128;
+  font-size: 11.5px;
+  font-family: inherit;
+}
+
+.cart-file-input {
+  height: auto;
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 10.5px;
+}
+
+.cart-import-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cart-import-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cart-import-error {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #FFF1F2;
+  border: 1px solid #FDA4AF;
+  color: #881337;
+  font-size: 11px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.cart-import-submit {
+  width: 100%;
+  min-height: 36px;
+  font-size: 12px;
+  padding: 7px 12px;
+}
+
+/* --------------------------------------------------------------------------
    pay.html 演示付款页
    -------------------------------------------------------------------------- */
 
@@ -1757,5 +1909,9 @@ body.is-embed .category-tabs {
     flex-direction: column;
     align-items: flex-start;
     gap: 0;
+  }
+
+  .cart-import-section {
+    padding: 8px 10px;
   }
 }

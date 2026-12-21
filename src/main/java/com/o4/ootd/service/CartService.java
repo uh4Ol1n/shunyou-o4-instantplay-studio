@@ -400,8 +400,9 @@ public class CartService {
         if (lines == null || lines.isEmpty()) {
             throw new CommunityApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAM", "items 不能为空");
         }
-        if (lines.size() > 20) {
-            throw new CommunityApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAM", "items 最多支持 20 项");
+        // 防滥用护栏：单次结算最多 50 行（与前端护栏一致）
+        if (lines.size() > 50) {
+            throw new CommunityApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAM", "items 最多支持 50 项");
         }
 
         BigDecimal origTotal = BigDecimal.ZERO;
