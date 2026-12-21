@@ -146,6 +146,7 @@ public class DataCatalogService {
             Map.entry("黑橙", "#C5601F"),
             Map.entry("炭黑", "#2A2B2F"),
             Map.entry("浅蓝", "#8EAED0"),
+            Map.entry("烟灰", "#6E7075"),
             Map.entry("棕色", "#8A5A33")
     );
 

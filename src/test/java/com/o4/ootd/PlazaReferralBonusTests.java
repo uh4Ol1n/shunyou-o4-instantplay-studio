@@ -127,19 +127,19 @@ class PlazaReferralBonusTests {
         JsonNode second = hotPosts.get(1);
         assertEquals("HS_MALE_STAGE", second.path("hiddenSetId").asString());
         assertTrue(second.path("isHiddenSet").asBoolean());
-        assertEquals(13.0, second.path("savedUsd").asDouble(), 0.0001);
-        assertEquals("assets/tryon-male/C018_M002.webp", second.path("previewImageUrl").asString());
+        assertEquals(15.0, second.path("savedUsd").asDouble(), 0.0001);
+        assertEquals("assets/tryon-male/HIDDEN_STAGE.webp", second.path("previewImageUrl").asString());
 
         JsonNode fifth = hotPosts.get(4);
         assertEquals("HS_FEMALE_COS", fifth.path("hiddenSetId").asString());
         assertTrue(fifth.path("isHiddenSet").asBoolean());
 
         // 2. Savings sorting: savedUsd + (S?5:A?2:0) desc -> likes desc -> createdAt asc
-        // P5 saved=27+2(A)=29 tops the savings ranking after switching to C091+C101
+        // P5 saved=27+2(A)=29, P2 saved=15+2(A)=17 (likes=9) > P3 saved=12+5(S)=17 (likes=7) > P1 saved=11+5(S)=16
         JsonNode savings = getJson("/api/plaza/posts", "sort", "savings");
         assertEquals("savings", savings.path("sort").asString());
         assertEquals(7, savings.path("total").asInt());
-        String[] expectedSavingsOrder = {"P5", "P3", "P1", "P2", "P4", "P6", "P7"};
+        String[] expectedSavingsOrder = {"P5", "P2", "P3", "P1", "P4", "P6", "P7"};
         for (int i = 0; i < expectedSavingsOrder.length; i++) {
             JsonNode post = savings.path("posts").get(i);
             assertEquals(expectedSavingsOrder[i], post.path("postId").asString());
@@ -304,9 +304,9 @@ class PlazaReferralBonusTests {
 
         // Hidden set anti-forgery: server recomputes from HiddenSetService.matchRule
         Map<String, Object> hiddenPayload = buildPostBody(
-                "creator_2", "舞台测试员", "male", "C018", "M002",
+                "creator_2", "舞台测试员", "male", "T007", "K008",
                 "隐藏舞台之星", "服务端校验隐藏羁绊，伪造 ID 将被忽略。",
-                "assets/tryon-male/C018_M002.webp", 59.98, 45.98, "A", "HS_FAKE_FORGED");
+                "assets/tryon-male/HIDDEN_STAGE.webp", 64.98, 49.98, "A", "HS_FAKE_FORGED");
         JsonNode hiddenCreated = postPayload("/api/plaza/posts", hiddenPayload);
         assertEquals("HS_MALE_STAGE", hiddenCreated.path("post").path("hiddenSetId").asString());
         assertTrue(hiddenCreated.path("post").path("isHiddenSet").asBoolean());

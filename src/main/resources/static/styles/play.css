@@ -3937,6 +3937,149 @@ input {
   stroke: rgba(255, 252, 238, 0.55);
 }
 
+/* Theme override: HS_MALE_SUIT (午夜流金 · 摩登绅士) */
+.hidden-unlock-fx.is-theme-midnight-gold .hidden-fx-scrim {
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    rgba(28, 22, 14, 0.28) 0%,
+    rgba(12, 12, 18, 0.44) 100%
+  );
+}
+
+.hidden-unlock-fx.is-theme-midnight-gold .hidden-fx-art-svg {
+  filter:
+    drop-shadow(0 8px 28px rgba(8, 8, 12, 0.68))
+    drop-shadow(0 0 28px rgba(235, 190, 96, 0.56))
+    drop-shadow(0 0 18px rgba(255, 236, 178, 0.42));
+}
+
+.hidden-unlock-fx.is-theme-midnight-gold .hidden-fx-eyebrow-shadow {
+  fill: #1A140A;
+  stroke: #1A140A;
+}
+
+.hidden-unlock-fx.is-theme-midnight-gold .hidden-fx-eyebrow-main {
+  fill: url(#hiddenFxSuitEyebrowGrad);
+  stroke: #2C200E;
+}
+
+.hidden-unlock-fx.is-theme-midnight-gold .hidden-fx-title-extrude {
+  fill: #181208;
+  stroke: #181208;
+}
+
+.hidden-unlock-fx.is-theme-midnight-gold .hidden-fx-title-rim {
+  fill: #FFF7DF;
+  stroke: #FFF7DF;
+}
+
+.hidden-unlock-fx.is-theme-midnight-gold .hidden-fx-title-outline {
+  fill: #2B200D;
+  stroke: #2B200D;
+}
+
+.hidden-unlock-fx.is-theme-midnight-gold .hidden-fx-title-fill {
+  fill: url(#hiddenFxSuitTitleGrad);
+  stroke: rgba(255, 245, 212, 0.58);
+}
+
+/* Theme override: HS_MALE_CAMPUS (盛夏晴空 · 青春返场) */
+.hidden-unlock-fx.is-theme-campus-sky .hidden-fx-scrim {
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    rgba(24, 68, 138, 0.20) 0%,
+    rgba(16, 40, 88, 0.36) 100%
+  );
+}
+
+.hidden-unlock-fx.is-theme-campus-sky .hidden-fx-art-svg {
+  filter:
+    drop-shadow(0 8px 26px rgba(12, 34, 78, 0.56))
+    drop-shadow(0 0 28px rgba(96, 178, 255, 0.58))
+    drop-shadow(0 0 18px rgba(214, 240, 255, 0.48));
+}
+
+.hidden-unlock-fx.is-theme-campus-sky .hidden-fx-eyebrow-shadow {
+  fill: #0E2B66;
+  stroke: #0E2B66;
+}
+
+.hidden-unlock-fx.is-theme-campus-sky .hidden-fx-eyebrow-main {
+  fill: url(#hiddenFxCampusEyebrowGrad);
+  stroke: #17449B;
+}
+
+.hidden-unlock-fx.is-theme-campus-sky .hidden-fx-title-extrude {
+  fill: #0E2B66;
+  stroke: #0E2B66;
+}
+
+.hidden-unlock-fx.is-theme-campus-sky .hidden-fx-title-rim {
+  fill: #F5FBFF;
+  stroke: #F5FBFF;
+}
+
+.hidden-unlock-fx.is-theme-campus-sky .hidden-fx-title-outline {
+  fill: #154092;
+  stroke: #154092;
+}
+
+.hidden-unlock-fx.is-theme-campus-sky .hidden-fx-title-fill {
+  fill: url(#hiddenFxCampusTitleGrad);
+  stroke: rgba(242, 250, 255, 0.6);
+}
+
+/* Theme override: HS_MALE_STAGE (练习生舞台羁绊 · 全能偶像模式) — 银灰聚光灯 + 炫金橙篮球 */
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-scrim {
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    rgba(255, 146, 56, 0.22) 0%,
+    rgba(30, 34, 46, 0.42) 100%
+  );
+}
+
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-art-svg {
+  filter:
+    drop-shadow(0 8px 26px rgba(24, 12, 4, 0.62))
+    drop-shadow(0 0 28px rgba(255, 146, 54, 0.56))
+    drop-shadow(0 0 18px rgba(226, 236, 255, 0.52));
+}
+
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-eyebrow-shadow {
+  fill: #261206;
+  stroke: #261206;
+}
+
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-eyebrow-main {
+  fill: url(#hiddenFxStageEyebrowGrad);
+  stroke: #6E320C;
+}
+
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-title-extrude {
+  fill: #2B1508;
+  stroke: #2B1508;
+}
+
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-title-rim {
+  fill: #F5F8FF;
+  stroke: #F5F8FF;
+}
+
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-title-outline {
+  fill: #7B340A;
+  stroke: #7B340A;
+}
+
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-title-fill {
+  fill: url(#hiddenFxStageTitleGrad);
+  stroke: rgba(255, 245, 224, 0.62);
+}
+
+.hidden-unlock-fx.is-theme-stage-hoop .hidden-fx-title-text {
+  font-size: 76px;
+  letter-spacing: 3px;
+}
+
 .hidden-fx-sheen-bar {
   transform: translateX(0px) skewX(-22deg);
   opacity: 0;

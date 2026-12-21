@@ -10,6 +10,9 @@ import com.o4.ootd.model.TryonModels.TryonTaskView;
 import com.o4.ootd.model.TryonModels.TryonWardrobeResponse;
 import com.o4.ootd.service.TryonWardrobeService;
 import com.o4.ootd.service.TryonWorkerClient;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,6 +25,12 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
  * 试衣微引擎接口控制器（提供健康探活、新品上传、任务进度查询、动态衣橱与删除清理端点，统一返回扁平 JSON）。
  */
@@ -29,17 +38,74 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/tryon")
 public class TryonController {
 
+    private static final Map<String, String> HIDDEN_AUDIO_BASE_NAMES = Map.of(
+            "HS_MALE_STAGE", "hidden_stage",
+            "HS_MALE_SUIT", "hidden_suit",
+            "HS_MALE_CAMPUS", "hidden_campus",
+            "HS_FEMALE_COS", "hidden_cos",
+            "HS_FEMALE_HERON", "hidden_heron",
+            "HS_FEMALE_LETTER", "hidden_letter"
+    );
+    private static final List<String> HIDDEN_AUDIO_EXTENSIONS = List.of("mp3", "wav", "ogg", "m4a");
+
     private final TryonWorkerClient tryonWorkerClient;
     private final TryonWardrobeService tryonWardrobeService;
+    private final Path storageRoot;
 
-    public TryonController(TryonWorkerClient tryonWorkerClient, TryonWardrobeService tryonWardrobeService) {
+    @Autowired
+    public TryonController(
+            TryonWorkerClient tryonWorkerClient,
+            TryonWardrobeService tryonWardrobeService,
+            @Value("${tryon.storage.root:runtime-data/tryon}") String storageRootConfig) {
         this.tryonWorkerClient = tryonWorkerClient;
         this.tryonWardrobeService = tryonWardrobeService;
+        String rootText = (storageRootConfig == null || storageRootConfig.isBlank())
+                ? "runtime-data/tryon"
+                : storageRootConfig.trim();
+        this.storageRoot = Path.of(rootText).toAbsolutePath().normalize();
+    }
+
+    public TryonController(TryonWorkerClient tryonWorkerClient, TryonWardrobeService tryonWardrobeService) {
+        this(tryonWorkerClient, tryonWardrobeService, "runtime-data/tryon");
     }
 
     @GetMapping("/health")
     public ResponseEntity<TryonHealthResponse> health() {
         return ResponseEntity.ok(tryonWorkerClient.checkHealth());
+    }
+
+    @GetMapping("/hidden-audio-url")
+    public ResponseEntity<Map<String, Object>> getHiddenAudioUrl(
+            @RequestParam(value = "setId", required = false) String setId) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        String baseName = setId == null ? null : HIDDEN_AUDIO_BASE_NAMES.get(setId.trim());
+        if (baseName != null) {
+            for (String ext : HIDDEN_AUDIO_EXTENSIONS) {
+                String filename = baseName + "." + ext;
+                Path runtimeFile = storageRoot.resolve("audio").resolve(filename).normalize();
+                if (runtimeFile.startsWith(storageRoot) && Files.isRegularFile(runtimeFile)) {
+                    try {
+                        if (Files.size(runtimeFile) > 0L) {
+                            long mtime = Files.getLastModifiedTime(runtimeFile).toMillis();
+                            result.put("available", true);
+                            result.put("url", "/runtime-assets/tryon/audio/" + filename + "?v=" + mtime);
+                            return ResponseEntity.ok(result);
+                        }
+                    } catch (Exception ignored) {
+                        // Fall through to classpath check and silent synth fallback
+                    }
+                }
+                ClassPathResource classpathFile = new ClassPathResource("static/assets/audio/" + filename);
+                if (classpathFile.exists()) {
+                    result.put("available", true);
+                    result.put("url", "assets/audio/" + filename);
+                    return ResponseEntity.ok(result);
+                }
+            }
+        }
+        result.put("available", false);
+        result.put("url", null);
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping(value = "/items", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

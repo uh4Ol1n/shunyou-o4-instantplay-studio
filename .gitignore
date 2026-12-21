@@ -54,3 +54,9 @@ runtime-data/
 tryon-worker/.venv/
 tryon-worker/.pytest_cache/
 tryon-worker/**/__pycache__/
+
+### Optional local demo audio (never committed) ###
+src/main/resources/static/assets/audio/*.mp3
+src/main/resources/static/assets/audio/*.wav
+src/main/resources/static/assets/audio/*.ogg
+src/main/resources/static/assets/audio/*.m4a

@@ -908,6 +908,7 @@
 
       return self.fetchWithTimeout(url, {
         method: "GET",
+        cache: "no-store",
         headers: {
           Accept: "application/json"
         }

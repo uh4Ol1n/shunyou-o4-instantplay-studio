@@ -55,8 +55,158 @@
   var TRYON_BOTTOM_IDS = ["C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085", "C101", "C121", "C122"];
 
   var MALE_TRYON_ASSET_BASE = "assets/tryon-male/";
-  var MALE_TRYON_TOP_IDS = ["C013", "C014", "C018"];
-  var MALE_TRYON_BOTTOM_IDS = ["M002", "C012", "C016"];
+  var MALE_TRYON_TOP_IDS = ["C013", "C014", "C018", "T001", "T002", "T003", "T004", "T005", "T006", "T007", "T008"];
+  var MALE_TRYON_BOTTOM_IDS = ["M002", "C012", "C016", "K001", "K002", "K003", "K004", "K005", "K006", "K007", "K008"];
+
+  var DEFAULT_HIDDEN_SETS_BY_GENDER = {
+    male: [
+      {
+        setId: "HS_MALE_STAGE",
+        gender: "male",
+        requiredTopId: "T007",
+        requiredBottomId: "K008",
+        requiredTraits: ["黑卫衣", "灰背带裤"],
+        transformImageUrl: "assets/tryon-male/HIDDEN_STAGE.webp",
+        setTitle: "练习生舞台羁绊 · 全能偶像模式",
+        hairDesc: "雾感烟灰蓬松中分微卷发配极简银耳骨夹",
+        shoesDesc: "黑色质感亮面皮质乐福鞋配黑袜",
+        poseDesc: "黑高领银吊牌配烟灰纯白背带西裤聚光定格",
+        analysisOverride: {
+          styleTag: "🌟 隐藏限定 · 舞台王牌",
+          highlights: ["黑色圆领卫衣与烟灰白背带西裤触发隐藏羁绊，造型师已为您换上烟灰蓬松中分、高领银吊牌、亮面黑皮乐福鞋与舞台聚光特效，瞬间开启全能偶像主场！"]
+        },
+        plazaBadgeText: "✨ 隐藏限定",
+        placeholder: false
+      },
+      {
+        setId: "HS_MALE_SUIT",
+        gender: "male",
+        requiredTopId: "T005",
+        requiredBottomId: "K005",
+        requiredTraits: ["黑西装", "阔腿西裤"],
+        transformImageUrl: "assets/tryon-male/HIDDEN_SUIT.webp",
+        setTitle: "午夜流金 · 摩登绅士",
+        hairDesc: "微湿露额逗号背头配细金丝链条眼镜与黑金耳饰",
+        shoesDesc: "镜面黑漆皮金扣德比皮鞋",
+        poseDesc: "流金星芒胸针襟链与香槟金口袋巾绅士定格",
+        analysisOverride: {
+          styleTag: "🌟 隐藏限定 · 午夜流金",
+          highlights: ["黑色单排扣西装与深灰阔腿西裤触发隐藏羁绊，造型师已为您换上露额背头、金丝链条眼镜、流金星芒胸针与黑漆皮德比鞋，气场全开化身暗夜摩登绅士！"]
+        },
+        plazaBadgeText: "✨ 隐藏限定",
+        placeholder: false
+      },
+      {
+        setId: "HS_MALE_CAMPUS",
+        gender: "male",
+        requiredTopId: "T002",
+        requiredBottomId: "K007",
+        requiredTraits: ["蓝白运动夹克", "宝蓝运动裤"],
+        transformImageUrl: "assets/tryon-male/HIDDEN_CAMPUS.webp",
+        setTitle: "盛夏晴空 · 青春返场",
+        hairDesc: "浅栗棕蓬松微卷碎盖发配蓝白双杠运动发带",
+        shoesDesc: "蓝白双杠中筒袜配蓝白银复古厚底潮鞋",
+        poseDesc: "颈挂复古耳机、晴空校园卡与纸飞机徽章书包青春定格",
+        analysisOverride: {
+          styleTag: "🌟 隐藏限定 · 盛夏晴空",
+          highlights: ["蓝白拼色运动校服外套与宝蓝校服裤触发隐藏羁绊，造型师已为您换上栗棕微卷发、运动发带、头戴式耳机、纸飞机徽章书包与复古潮鞋，一秒重返盛夏校园主场！"]
+        },
+        plazaBadgeText: "✨ 隐藏限定",
+        placeholder: false
+      }
+    ],
+    female: [
+      {
+        setId: "HS_FEMALE_COS",
+        gender: "female",
+        requiredTopId: "C091",
+        requiredBottomId: "C101",
+        requiredTraits: ["雾蓝胸衣", "六层蓬蓬裙"],
+        transformImageUrl: "assets/tryon/HIDDEN_COS.webp",
+        setTitle: "雾蓝珍珠羁绊 · 瓷偶茶会模式",
+        hairDesc: "雾蓝蕾丝蝴蝶结珍珠发箍黑长直",
+        shoesDesc: "白蕾丝短袜配雾蓝交叉绑带玛丽珍鞋",
+        poseDesc: "双手轻提六层蓬蓬裙摆茶会 Pose",
+        analysisOverride: {
+          styleTag: "🌟 隐藏限定 · 雾蓝瓷偶",
+          highlights: ["雾蓝珍珠蕾丝胸衣与六层蕾丝蓬蓬裙触发隐藏羁绊，造型师为您换上瓷偶茶会发型、玛丽珍鞋与轻旋 Pose！"]
+        },
+        plazaBadgeText: "✨ 隐藏限定",
+        placeholder: false
+      },
+      {
+        setId: "HS_FEMALE_HERON",
+        gender: "female",
+        requiredTopId: "C111",
+        requiredBottomId: "C121",
+        requiredTraits: ["交领披帛", "藏青流苏裙"],
+        transformImageUrl: "assets/tryon/HIDDEN_HERON.webp",
+        setTitle: "霜雪白鹭 · 绯樱雅舞",
+        hairDesc: "银白高马尾配樱粉绳结发饰",
+        shoesDesc: "纯白足袋配冰蓝系带浅木底履",
+        poseDesc: "素袖垂立清雅雅舞定格 Pose",
+        analysisOverride: {
+          styleTag: "🌟 隐藏限定 · 霜雪白鹭",
+          highlights: ["月白交领冰蓝披帛与藏青樱粉流苏长裙触发隐藏羁绊，造型师为您换上银白高马尾、浅木底履与清雅雅舞 Pose！"]
+        },
+        plazaBadgeText: "✨ 隐藏限定",
+        placeholder: false
+      },
+      {
+        setId: "HS_FEMALE_LETTER",
+        gender: "female",
+        requiredTopId: "C112",
+        requiredBottomId: "C122",
+        requiredTraits: ["冰蓝金边马甲", "云纹荷叶裙"],
+        transformImageUrl: "assets/tryon/HIDDEN_LETTER.webp",
+        setTitle: "花时来信 · 晴樱漫旅",
+        hairDesc: "银白双麻花辫配樱粉丝带草帽",
+        shoesDesc: "纯白连裤袜配复古深棕系带短靴",
+        poseDesc: "轻扶云纹荷叶裙摆晴旅定格 Pose",
+        analysisOverride: {
+          styleTag: "🌟 隐藏限定 · 花时来信",
+          highlights: ["冰蓝金边樱粉结马甲与云纹荷叶半裙触发隐藏羁绊，造型师为您换上樱粉草帽银发双辫、复古系带短靴与晴旅 Pose！"]
+        },
+        plazaBadgeText: "✨ 隐藏限定",
+        placeholder: false
+      }
+    ]
+  };
+
+  function cloneHiddenSetRule(rule) {
+    if (!rule || typeof rule !== "object") return null;
+    var copy = {};
+    var keys = Object.keys(rule);
+    for (var i = 0; i < keys.length; i += 1) {
+      var k = keys[i];
+      var v = rule[k];
+      if (Array.isArray(v)) {
+        copy[k] = v.slice();
+      } else if (v && typeof v === "object") {
+        var nested = {};
+        var nKeys = Object.keys(v);
+        for (var j = 0; j < nKeys.length; j += 1) {
+          var nk = nKeys[j];
+          nested[nk] = Array.isArray(v[nk]) ? v[nk].slice() : v[nk];
+        }
+        copy[k] = nested;
+      } else {
+        copy[k] = v;
+      }
+    }
+    return copy;
+  }
+
+  function cloneDefaultHiddenSets(gender) {
+    var key = gender === "male" ? "male" : "female";
+    var list = DEFAULT_HIDDEN_SETS_BY_GENDER[key] || [];
+    var out = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var cloned = cloneHiddenSetRule(list[i]);
+      if (cloned) out.push(cloned);
+    }
+    return out;
+  }
 
   var HIDDEN_UNLOCK_STORAGE_KEY = "ootd_hidden_unlocked";
   var HIDDEN_TRANSFORM_DURATION_MS = 1200;
@@ -92,7 +242,7 @@
       topSet: topSet,
       bottomSet: bottomSet,
       matrixMap: matrixMap,
-      hiddenSets: []
+      hiddenSets: cloneDefaultHiddenSets(gender)
     };
   }
 
@@ -1308,12 +1458,12 @@
     }
   }
 
-  function renderAllClothingLayers() {
+  function renderAllClothingLayers(options) {
     renderSlotLayer("bottom");
     renderSlotLayer("top");
     renderSlotLayer("dress");
     renderSlotLayer("outerwear");
-    syncFemaleTryonPhoto(false);
+    syncFemaleTryonPhoto(false, options);
   }
 
   function resolveTryonAssetUrl(rawUrl) {
@@ -1347,6 +1497,12 @@
         preloadImageUrl(TRYON_ASSET_BASE + tops[i] + "_" + bottoms[j] + ".webp");
       }
     }
+    var femaleHidden = DEFAULT_HIDDEN_SETS_BY_GENDER.female || [];
+    for (var fi = 0; fi < femaleHidden.length; fi += 1) {
+      if (femaleHidden[fi] && femaleHidden[fi].transformImageUrl) {
+        preloadImageUrl(femaleHidden[fi].transformImageUrl);
+      }
+    }
   }
 
   function preloadMaleTryonAssets() {
@@ -1357,6 +1513,12 @@
     for (var i = 0; i < tops.length; i += 1) {
       for (var j = 0; j < bottoms.length; j += 1) {
         preloadImageUrl(MALE_TRYON_ASSET_BASE + tops[i] + "_" + bottoms[j] + ".webp");
+      }
+    }
+    var maleHidden = DEFAULT_HIDDEN_SETS_BY_GENDER.male || [];
+    for (var mi = 0; mi < maleHidden.length; mi += 1) {
+      if (maleHidden[mi] && maleHidden[mi].transformImageUrl) {
+        preloadImageUrl(maleHidden[mi].transformImageUrl);
       }
     }
   }
@@ -1545,12 +1707,24 @@
     return copy;
   }
 
-  function setTryonWardrobe(gender, wardrobeData) {
+  function resolveStaticHiddenImageUrl(gender, rule) {
+    if (!rule || typeof rule.transformImageUrl !== "string") return "";
+    var raw = rule.transformImageUrl.trim().split("?")[0];
+    var slashIdx = raw.lastIndexOf("/");
+    var filename = slashIdx >= 0 ? raw.slice(slashIdx + 1) : raw;
+    if (!filename || !/^HIDDEN_[A-Za-z0-9_-]+\.webp$/i.test(filename)) {
+      return "";
+    }
+    var base = gender === "male" ? MALE_TRYON_ASSET_BASE : TRYON_ASSET_BASE;
+    return base + filename;
+  }
+
+  function setTryonWardrobe(gender, wardrobeData, options) {
     var g = (typeof gender === "string" && gender.trim().toLowerCase() === "male") ? "male" : "female";
     if (!wardrobeData || typeof wardrobeData !== "object") {
       wardrobeStore[g] = createDefaultGenderWardrobe(g);
       if (state.gender === g && state.stageEl && state.tryonStageEl) {
-        syncFemaleTryonPhoto(false);
+        syncFemaleTryonPhoto(false, options);
       }
       return wardrobeStore[g];
     }
@@ -1592,18 +1766,32 @@
         }
       }
     }
+    var normalizedHidden = [];
     if (Array.isArray(wardrobeData.hiddenSets)) {
       for (var hi = 0; hi < wardrobeData.hiddenSets.length; hi += 1) {
         var hiddenRule = normalizeHiddenSetRule(wardrobeData.hiddenSets[hi]);
         if (hiddenRule) {
-          nextStore.hiddenSets.push(hiddenRule);
+          normalizedHidden.push(hiddenRule);
+        }
+      }
+    }
+    if (normalizedHidden.length > 0) {
+      nextStore.hiddenSets = normalizedHidden;
+      for (var pi = 0; pi < normalizedHidden.length; pi += 1) {
+        var ruleImgUrl = resolveTryonAssetUrl(normalizedHidden[pi].transformImageUrl);
+        if (ruleImgUrl) {
+          preloadImageUrl(ruleImgUrl);
+        }
+        var staticHiddenUrl = resolveStaticHiddenImageUrl(g, normalizedHidden[pi]);
+        if (staticHiddenUrl) {
+          preloadImageUrl(staticHiddenUrl);
         }
       }
     }
 
     wardrobeStore[g] = nextStore;
     if (state.gender === g && state.stageEl && state.tryonStageEl) {
-      syncFemaleTryonPhoto(false);
+      syncFemaleTryonPhoto(false, options);
     }
     return nextStore;
   }
@@ -1679,9 +1867,26 @@
           hiddenRule.requiredTopId === topId &&
           hiddenRule.requiredBottomId === bottomId
         ) {
+          var hiddenPrimarySrc = resolveTryonAssetUrl(hiddenRule.transformImageUrl);
+          var staticHiddenFallback = resolveStaticHiddenImageUrl(g, hiddenRule);
+          var rawChain = [
+            staticHiddenFallback ? resolveTryonAssetUrl(staticHiddenFallback) : "",
+            store.matrixMap[exactKey] || "",
+            store.matrixMap.NONE_NONE || ""
+          ];
+          var fallbackChain = [];
+          var seenChain = {};
+          if (hiddenPrimarySrc) seenChain[hiddenPrimarySrc] = true;
+          for (var fc = 0; fc < rawChain.length; fc += 1) {
+            var cand = rawChain[fc];
+            if (typeof cand === "string" && cand && !seenChain[cand]) {
+              seenChain[cand] = true;
+              fallbackChain.push(cand);
+            }
+          }
           return {
             mode: "photo",
-            src: resolveTryonAssetUrl(hiddenRule.transformImageUrl),
+            src: hiddenPrimarySrc,
             exact: true,
             pending: false,
             reason: "",
@@ -1689,7 +1894,8 @@
             hiddenSet: hiddenRule,
             topId: topId,
             bottomId: bottomId,
-            fallbackSrc: store.matrixMap[exactKey] || store.matrixMap.NONE_NONE
+            fallbackSrc: fallbackChain[0] || store.matrixMap.NONE_NONE,
+            fallbackChain: fallbackChain
           };
         }
       }
@@ -1731,9 +1937,23 @@
     }
   }
 
-  function loadPhotoLayerSafely(src, fallbackOnErrorSrc, immediate, pendingMetaOnFail) {
+  function loadPhotoLayerSafely(src, fallbackChainOrSrc, immediate, pendingMetaOnFail) {
     var resolvedSrc = resolveTryonAssetUrl(src) || src;
-    var resolvedFallback = fallbackOnErrorSrc ? (resolveTryonAssetUrl(fallbackOnErrorSrc) || fallbackOnErrorSrc) : null;
+    var rawList = Array.isArray(fallbackChainOrSrc)
+      ? fallbackChainOrSrc
+      : (fallbackChainOrSrc ? [fallbackChainOrSrc] : []);
+    var queue = [];
+    var seen = {};
+    if (resolvedSrc) seen[resolvedSrc] = true;
+    for (var qi = 0; qi < rawList.length; qi += 1) {
+      var cand = rawList[qi];
+      if (typeof cand !== "string" || !cand.trim()) continue;
+      var resolvedCand = resolveTryonAssetUrl(cand) || cand.trim();
+      if (resolvedCand && !seen[resolvedCand]) {
+        seen[resolvedCand] = true;
+        queue.push(resolvedCand);
+      }
+    }
     var seq = state.photoSeq + 1;
     state.photoSeq = seq;
     state.targetPhotoSrc = resolvedSrc;
@@ -1755,12 +1975,22 @@
       if (state.photoSeq !== seq) return;
       nextImg.onload = null;
       nextImg.onerror = null;
+      var nextFallback = queue.length > 0 ? queue[0] : null;
+      var remainingQueue = queue.length > 1 ? queue.slice(1) : [];
+      var fallingBackToStaticHidden = Boolean(
+        nextFallback && /\/HIDDEN_[A-Za-z0-9_-]+\.webp(\?|$)/i.test(nextFallback)
+      );
       // Never set data-tryon-fallback="true" and never display broken img
-      if (pendingMetaOnFail) {
+      if (pendingMetaOnFail && !fallingBackToStaticHidden) {
         setPendingTryonState(pendingMetaOnFail);
       }
-      if (resolvedFallback && resolvedFallback !== resolvedSrc) {
-        loadPhotoLayerSafely(resolvedFallback, null, immediate, null);
+      if (nextFallback) {
+        loadPhotoLayerSafely(
+          nextFallback,
+          remainingQueue,
+          immediate,
+          fallingBackToStaticHidden ? pendingMetaOnFail : null
+        );
       }
     };
 
@@ -1782,7 +2012,8 @@
     }
   }
 
-  function syncFemaleTryonPhoto(immediate) {
+  function syncFemaleTryonPhoto(immediate, options) {
+    var silentUnlock = Boolean(options && options.silentHiddenUnlock);
     syncFemaleHitZones();
     if (!state.stageEl || !state.tryonStageEl || state.photoLayers.length < 2) {
       return;
@@ -1826,7 +2057,9 @@
     });
 
     if (plan.hiddenSetId) {
-      if (state.lastHiddenSetId !== plan.hiddenSetId) {
+      if (silentUnlock) {
+        state.lastHiddenSetId = plan.hiddenSetId;
+      } else if (state.lastHiddenSetId !== plan.hiddenSetId) {
         state.lastHiddenSetId = plan.hiddenSetId;
         triggerHiddenSetUnlock(plan.hiddenSetId, plan.hiddenSet, g);
       }
@@ -1853,9 +2086,9 @@
     }
 
     var store = wardrobeStore[g] || createDefaultGenderWardrobe(g);
-    var safeFallback = (plan.fallbackSrc && plan.fallbackSrc !== plan.src)
-      ? plan.fallbackSrc
-      : store.matrixMap.NONE_NONE;
+    var safeFallbackChain = Array.isArray(plan.fallbackChain) && plan.fallbackChain.length > 0
+      ? plan.fallbackChain
+      : [(plan.fallbackSrc && plan.fallbackSrc !== plan.src) ? plan.fallbackSrc : store.matrixMap.NONE_NONE];
     var failPendingMeta = {
       pending: true,
       reason: "image_error",
@@ -1863,7 +2096,7 @@
       topId: plan.topId,
       bottomId: plan.bottomId
     };
-    loadPhotoLayerSafely(plan.src, safeFallback, Boolean(immediate), failPendingMeta);
+    loadPhotoLayerSafely(plan.src, safeFallbackChain, Boolean(immediate), failPendingMeta);
   }
 
   function buildFemaleTryonStage(cardEl) {
@@ -2123,6 +2356,7 @@
   function setGender(gender) {
     if (gender !== "male" && gender !== "female") return false;
     state.gender = gender;
+    state.lastHiddenSetId = null;
     if (state.stageEl) {
       state.stageEl.setAttribute("data-gender", gender);
     }
@@ -2349,7 +2583,11 @@
     return null;
   }
 
-  function equipSet(setObj, itemsById) {
+  function equipSet(setObj, itemsById, options) {
+    var silentUnlock = Boolean(options && options.silentHiddenUnlock);
+    if (!silentUnlock) {
+      state.lastHiddenSetId = null;
+    }
     state.equipped = {
       top: null,
       bottom: null,
@@ -2398,7 +2636,7 @@
     }
 
     state.outerwearVisible = Boolean(state.equipped.outerwear);
-    renderAllClothingLayers();
+    renderAllClothingLayers(options);
     syncBareState();
     triggerChangePulse();
     return getEquippedState();
@@ -2430,13 +2668,23 @@
     };
   }
 
+  function getHiddenSetsForGender(gender) {
+    var g = gender === "male" ? "male" : "female";
+    var store = wardrobeStore[g];
+    var list = store && Array.isArray(store.hiddenSets) && store.hiddenSets.length > 0
+      ? store.hiddenSets
+      : DEFAULT_HIDDEN_SETS_BY_GENDER[g] || [];
+    var out = [];
+    for (var i = 0; i < list.length; i += 1) {
+      var cloned = cloneHiddenSetRule(list[i]);
+      if (cloned) out.push(cloned);
+    }
+    return out;
+  }
+
   function getHiddenCollection() {
-    var femaleCount = wardrobeStore.female && Array.isArray(wardrobeStore.female.hiddenSets)
-      ? wardrobeStore.female.hiddenSets.length
-      : 0;
-    var maleCount = wardrobeStore.male && Array.isArray(wardrobeStore.male.hiddenSets)
-      ? wardrobeStore.male.hiddenSets.length
-      : 0;
+    var femaleCount = getHiddenSetsForGender("female").length;
+    var maleCount = getHiddenSetsForGender("male").length;
     return {
       unlockedIds: readUnlockedHiddenIds(),
       total: femaleCount + maleCount
@@ -2472,6 +2720,7 @@
     };
     state.outerwearVisible = false;
     state.lastEquippedSlot = "";
+    state.lastHiddenSetId = null;
     renderAllClothingLayers();
     syncBareState();
     return getEquippedState();
@@ -2492,6 +2741,7 @@
     getTryonPendingState: getTryonPendingState,
     onPendingComboChange: onPendingComboChange,
     onHiddenSetUnlock: onHiddenSetUnlock,
+    getHiddenSetsForGender: getHiddenSetsForGender,
     getHiddenCollection: getHiddenCollection,
     getCurrentPhotoSrc: getCurrentPhotoSrc,
     buildGarmentSvg: buildGarmentSvg,

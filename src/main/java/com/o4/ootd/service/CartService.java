@@ -106,10 +106,10 @@ public class CartService {
                     "assets/tryon/thumbs/C112.webp", "花时来信 · 晴樱漫旅", "C112", "C122"),
             new EggSeed("EGG_F_LETTER_BOTTOM", "冰蓝云纹金边荷叶半裙", "female", "bottom", "C122",
                     "assets/tryon/thumbs/C122.webp", "花时来信 · 晴樱漫旅", "C112", "C122"),
-            new EggSeed("EGG_M_STAGE_TOP", "舞台内搭象牙白针织 Polo", "male", "top", "C018",
-                    "assets/tryon-male/thumbs/C018.webp", "潮酷复古背带裤 · 练习生限定", "C018", "M002"),
-            new EggSeed("EGG_M_STAGE_BOTTOM", "潮酷复古背带裤 · 练习生限定", "male", "bottom", "M002",
-                    "assets/tryon-male/thumbs/M002.webp", "潮酷复古背带裤 · 练习生限定", "C018", "M002")
+            new EggSeed("EGG_M_STAGE_TOP", "舞台内搭黑色圆领卫衣", "male", "top", "T007",
+                    "assets/tryon-male/thumbs/T007.webp", "潮酷复古背带裤 · 练习生限定", "T007", "K008"),
+            new EggSeed("EGG_M_STAGE_BOTTOM", "烟灰白背带西裤 · 练习生限定", "male", "bottom", "K008",
+                    "assets/tryon-male/thumbs/K008.webp", "潮酷复古背带裤 · 练习生限定", "T007", "K008")
     );
 
     private static final List<BuiltinSeed> BUILTIN_SEEDS = List.of(

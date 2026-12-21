@@ -99,9 +99,9 @@ class PlazaSingleItemTests {
 
         // NONE slot must never trigger hidden set rules
         JsonNode maleNone = postPayload("/api/plaza/posts", buildPostBody(
-                "single_male", "男单单件", "male", "C018", "NONE",
-                "男装单件", "男款单件 C018 + NONE 不触发舞台隐藏羁绊。",
-                "assets/tryon-male/C018_NONE.webp", 29.99, 22.99, "A"));
+                "single_male", "男单单件", "male", "T007", "NONE",
+                "男装单件", "男款单件 T007 + NONE 不触发舞台隐藏羁绊。",
+                "assets/tryon-male/T007_NONE.webp", 34.99, 26.99, "A"));
         assertTrue(maleNone.path("post").path("hiddenSetId").isNull());
         assertFalse(maleNone.path("post").path("isHiddenSet").asBoolean());
 
@@ -113,9 +113,9 @@ class PlazaSingleItemTests {
 
         // Regression control: full hidden pair still triggers
         JsonNode fullPair = postPayload("/api/plaza/posts", buildPostBody(
-                "single_full_pair", "完整羁绊", "male", "C018", "M002",
+                "single_full_pair", "完整羁绊", "male", "T007", "K008",
                 "完整舞台羁绊", "双件完整搭配仍触发隐藏羁绊。",
-                "assets/tryon-male/C018_M002.webp", 59.98, 45.98, "A"));
+                "assets/tryon-male/HIDDEN_STAGE.webp", 64.98, 49.98, "A"));
         assertEquals("HS_MALE_STAGE", fullPair.path("post").path("hiddenSetId").asString());
         assertTrue(fullPair.path("post").path("isHiddenSet").asBoolean());
 

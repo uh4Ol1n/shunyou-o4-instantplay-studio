@@ -88,22 +88,22 @@
     },
     {
       itemId: "EGG_M_STAGE_TOP",
-      nameZh: "舞台内搭象牙白针织 Polo",
+      nameZh: "舞台内搭黑色圆领卫衣",
       gender: "male",
       slot: "top",
-      equipTopId: "C018",
-      equipBottomId: "M002",
-      thumbUrl: "assets/tryon-male/thumbs/C018.webp",
+      equipTopId: "T007",
+      equipBottomId: "K008",
+      thumbUrl: "assets/tryon-male/thumbs/T007.webp",
       eggTag: "潮酷复古背带裤 · 练习生限定"
     },
     {
       itemId: "EGG_M_STAGE_BOTTOM",
-      nameZh: "潮酷复古背带裤 · 练习生限定",
+      nameZh: "烟灰白背带西裤 · 练习生限定",
       gender: "male",
       slot: "bottom",
-      equipTopId: "C018",
-      equipBottomId: "M002",
-      thumbUrl: "assets/tryon-male/thumbs/M002.webp",
+      equipTopId: "T007",
+      equipBottomId: "K008",
+      thumbUrl: "assets/tryon-male/thumbs/K008.webp",
       eggTag: "潮酷复古背带裤 · 练习生限定"
     }
   ];
@@ -906,17 +906,9 @@
       }
       var shouldSuppressForRestore = g === state.mannequinGender && Boolean(state.suppressRestoreWardrobeFx);
       if (root.MannequinEngine && typeof root.MannequinEngine.setTryonWardrobe === "function") {
-        if (shouldSuppressForRestore) {
-          var prevSuppress = state.suppressHiddenUnlockFx;
-          state.suppressHiddenUnlockFx = true;
-          try {
-            root.MannequinEngine.setTryonWardrobe(g, wardrobeData);
-          } finally {
-            state.suppressHiddenUnlockFx = prevSuppress;
-          }
-        } else {
-          root.MannequinEngine.setTryonWardrobe(g, wardrobeData);
-        }
+        root.MannequinEngine.setTryonWardrobe(g, wardrobeData, {
+          silentHiddenUnlock: shouldSuppressForRestore
+        });
       }
       renderHiddenCollectionBadge();
       if (g !== state.mannequinGender) {
@@ -2053,13 +2045,7 @@
     if (Object.keys(slots).length === 0) {
       return false;
     }
-    var prevSuppress = state.suppressHiddenUnlockFx;
-    state.suppressHiddenUnlockFx = true;
-    try {
-      root.MannequinEngine.equipSet({ slots: slots }, itemsById);
-    } finally {
-      state.suppressHiddenUnlockFx = prevSuppress;
-    }
+    root.MannequinEngine.equipSet({ slots: slots }, itemsById, { silentHiddenUnlock: true });
     syncAllRackSelections();
     syncBottomGuessBar();
     refreshStylistAnalysisForCurrentOutfit();
@@ -2404,6 +2390,15 @@
     var map = cfg.hiddenSetsByGender || {};
     var key = gender === "male" ? "male" : "female";
     var list = map[key];
+    if (Array.isArray(list) && list.length > 0) {
+      return list;
+    }
+    if (root.MannequinEngine && typeof root.MannequinEngine.getHiddenSetsForGender === "function") {
+      var fallbackList = root.MannequinEngine.getHiddenSetsForGender(key);
+      if (Array.isArray(fallbackList) && fallbackList.length > 0) {
+        return fallbackList;
+      }
+    }
     return Array.isArray(list) ? list : [];
   }
 
@@ -2512,6 +2507,60 @@
         pearls: ["#FFFFFF", "#FFFDF4", "#EAF6FF"],
         sparkles: ["#FFFFFF", "#FFF0B8", "#C8EAFF", "#FFE3EE"]
       }
+    },
+    HS_MALE_SUIT: {
+      themeClass: "is-theme-midnight-gold",
+      particleStyle: "midnight_gold",
+      eyebrow: "您发现了隐藏套装！",
+      title: "午夜流金 · 摩登绅士",
+      durationMs: 3350,
+      palette: {
+        glowInner: "rgba(255, 234, 172, 0.54)",
+        glowMid: "rgba(196, 146, 58, 0.24)",
+        ringStroke: "#FFE8B0",
+        ringShadow: "#D9A84C",
+        golds: ["#FFF3CC", "#F5D27E", "#D9A84C", "#B8842E"],
+        facetEdge: "#402C0E",
+        sparkles: ["#FFFFFF", "#FFF4D2", "#F8DA8A", "#E5B756"]
+      }
+    },
+    HS_MALE_CAMPUS: {
+      themeClass: "is-theme-campus-sky",
+      particleStyle: "campus_sky",
+      eyebrow: "您发现了隐藏套装！",
+      title: "盛夏晴空 · 青春返场",
+      durationMs: 3350,
+      palette: {
+        glowInner: "rgba(218, 240, 255, 0.56)",
+        glowMid: "rgba(74, 154, 245, 0.24)",
+        ringStroke: "#E8F5FF",
+        ringShadow: "#5CAEFF",
+        planes: ["#FFFFFF", "#EBF6FF", "#CBE6FF"],
+        planeWing: "#2A6CE0",
+        planeEdge: "#143D8C",
+        ribbons: ["#2A6CE0", "#4A9AF5", "#8AC8FF", "#FFFFFF"],
+        pearls: ["#FFFFFF", "#E6F4FF", "#C4E4FF"],
+        sparkles: ["#FFFFFF", "#D8F0FF", "#8AC8FF", "#FFF6CC"]
+      }
+    },
+    HS_MALE_STAGE: {
+      themeClass: "is-theme-stage-hoop",
+      particleStyle: "stage_hoop",
+      eyebrow: "您发现了隐藏套装！",
+      title: "练习生舞台羁绊 · 全能偶像模式",
+      durationMs: 3450,
+      palette: {
+        glowInner: "rgba(226, 236, 255, 0.56)",
+        glowMid: "rgba(255, 138, 43, 0.26)",
+        ringStroke: "#F0F5FF",
+        ringShadow: "#FF9238",
+        balls: ["#FF8C2A", "#F06A14", "#FFA63E"],
+        ballSeam: "#2A1206",
+        ballHighlight: "#FFE8C2",
+        ribbons: ["#FFFFFF", "#CBD5E8", "#FF8C2A", "#FFD27D"],
+        pearls: ["#FFFFFF", "#E6EEFA", "#FFD89E"],
+        sparkles: ["#FFFFFF", "#DCE6FA", "#FFD88A", "#FF9A3C"]
+      }
     }
   };
 
@@ -2534,6 +2583,37 @@
   var hiddenPinkNoiseBuffer = null;
   var hiddenPinkNoiseBufferCtx = null;
   var activeHiddenAudioMaster = null;
+  var activeHiddenAudioEl = null;
+  var hiddenCustomAudioUrlMap = {};
+  var hiddenCustomAudioFetched = {};
+
+  function prefetchHiddenAudioUrl(setId) {
+    var key = String(setId || "").trim();
+    if (!key || hiddenCustomAudioFetched[key]) {
+      return;
+    }
+    if (!root.DataService || root.DataService.mode !== "api" || typeof global.fetch !== "function") {
+      return;
+    }
+    hiddenCustomAudioFetched[key] = true;
+    try {
+      global.fetch("/api/tryon/hidden-audio-url?setId=" + encodeURIComponent(key), {
+        method: "GET",
+        cache: "no-store"
+      }).then(function (resp) {
+        if (!resp || !resp.ok) return null;
+        return resp.json();
+      }).then(function (data) {
+        if (data && data.available === true && typeof data.url === "string" && data.url.trim()) {
+          hiddenCustomAudioUrlMap[key] = data.url.trim();
+        }
+      }).catch(function () {
+        // Silent fallback to built-in Web Audio synthesis
+      });
+    } catch (_err) {
+      // Ignore network/fetch errors silently
+    }
+  }
 
   function getHiddenAudioContext() {
     var AudioCtx = (global && (global.AudioContext || global.webkitAudioContext)) || null;
@@ -2570,6 +2650,15 @@
   }
 
   function stopHiddenUnlockSound() {
+    if (activeHiddenAudioEl) {
+      try {
+        activeHiddenAudioEl.pause();
+        activeHiddenAudioEl.currentTime = 0;
+      } catch (_err) {
+        // Ignore media reset errors
+      }
+      activeHiddenAudioEl = null;
+    }
     if (!activeHiddenAudioMaster) {
       return;
     }
@@ -2655,6 +2744,43 @@
   }
 
   function playHiddenUnlockSound(setId) {
+    if (state.soundMuted) {
+      return false;
+    }
+    var customKey = String(setId || "HS_FEMALE_COS");
+    var customUrl = hiddenCustomAudioUrlMap[customKey];
+    if (customUrl && typeof global.Audio === "function") {
+      stopHiddenUnlockSound();
+      try {
+        var el = new global.Audio(customUrl);
+        el.volume = 0.55;
+        el.preload = "auto";
+        activeHiddenAudioEl = el;
+        el.addEventListener("ended", function () {
+          if (activeHiddenAudioEl === el) {
+            activeHiddenAudioEl = null;
+          }
+        });
+        var playPromise = el.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {
+            if (activeHiddenAudioEl === el) {
+              activeHiddenAudioEl = null;
+            }
+            if (!state.soundMuted) {
+              playHiddenUnlockSynth(customKey);
+            }
+          });
+        }
+        return true;
+      } catch (_err) {
+        activeHiddenAudioEl = null;
+      }
+    }
+    return playHiddenUnlockSynth(customKey);
+  }
+
+  function playHiddenUnlockSynth(setId) {
     if (state.soundMuted) {
       return false;
     }
@@ -2893,6 +3019,45 @@
         }
       };
 
+      var playWarmBrass = function (freq, startOffset, duration, peakGain) {
+        var t0 = now + startOffset;
+        var t1 = t0 + duration;
+        var peak = Math.max(0.001, typeof peakGain === "number" ? peakGain : 0.09);
+        var env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + 0.016);
+        env.gain.linearRampToValueAtTime(peak * 0.72, t0 + Math.min(0.12, duration * 0.28));
+        env.gain.exponentialRampToValueAtTime(0.0008, t1);
+
+        var outNode = env;
+        if (typeof ctx.createBiquadFilter === "function") {
+          var lp = ctx.createBiquadFilter();
+          lp.type = "lowpass";
+          lp.Q.setValueAtTime(1.2, t0);
+          lp.frequency.setValueAtTime(3400, t0);
+          lp.frequency.exponentialRampToValueAtTime(1600, t1);
+          lp.connect(env);
+          outNode = lp;
+        }
+        env.connect(masterGain);
+        if (delayInput) {
+          env.connect(delayInput);
+        }
+
+        var detunes = [-7, 7];
+        for (var di = 0; di < detunes.length; di += 1) {
+          var osc = ctx.createOscillator();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, t0);
+          if (osc.detune && typeof osc.detune.setValueAtTime === "function") {
+            osc.detune.setValueAtTime(detunes[di], t0);
+          }
+          osc.connect(outNode);
+          osc.start(t0);
+          osc.stop(t1 + 0.04);
+        }
+      };
+
       var i;
       if (key === "HS_FEMALE_HERON") {
         // 霜雪白鹭 · 绯樱雅舞: gentle balanced 4-layer frost & winter snow soundscape
@@ -2987,23 +3152,327 @@
         playTone(1760.0, 0.46, 0.5, { type: "sine", gain: 0.08 });
         playTone(2093.0, 0.56, 0.5, { type: "sine", gain: 0.08 });
         playTone(2637.02, 0.68, 0.5, { type: "sine", gain: 0.08 });
+      } else if (key === "HS_MALE_SUIT") {
+        // 午夜流金 · 摩登绅士: warm cello root + soft jazz electric-piano Dm9 arpeggio + champagne bell shimmer
+        playTone(73.42, 0, 0.55, { type: "sine", gain: 0.14, attack: 0.03, wet: false });
+        playTone(146.83, 0.02, 0.9, { type: "sine", gain: 0.08, attack: 0.04, wet: false });
+        playSparkleWhoosh(0, 0.26, 700, 2900, 0.04);
+        var suitChord = [293.66, 349.23, 440.0, 523.25, 659.25];
+        for (i = 0; i < suitChord.length; i += 1) {
+          playTone(suitChord[i], 0.05 + 0.075 * i, 1.05, {
+            type: "triangle",
+            gain: 0.095,
+            attack: 0.016,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.16
+          });
+        }
+        playTone(1318.51, 0.44, 0.85, { type: "sine", gain: 0.065, overtoneRatio: 3.0, overtoneGain: 0.12 });
+        playTone(1760.0, 0.56, 0.72, { type: "sine", gain: 0.05 });
+      } else if (key === "HS_MALE_CAMPUS") {
+        // 盛夏晴空 · 青春返场: gentle school-bell motif (E5-C5-D5-G4 -> C6) + bright Cmaj9 acoustic pluck
+        playSparkleWhoosh(0, 0.24, 1100, 4200, 0.04);
+        var campusBell = [
+          { f: 659.25, t: 0.0, d: 0.42 },
+          { f: 523.25, t: 0.14, d: 0.42 },
+          { f: 587.33, t: 0.28, d: 0.42 },
+          { f: 392.0, t: 0.42, d: 0.65 }
+        ];
+        for (i = 0; i < campusBell.length; i += 1) {
+          playTone(campusBell[i].f, campusBell[i].t, campusBell[i].d, {
+            type: "sine",
+            gain: 0.105,
+            attack: 0.008,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.22
+          });
+        }
+        var campusChord = [261.63, 329.63, 392.0, 493.88, 587.33];
+        for (i = 0; i < campusChord.length; i += 1) {
+          playTone(campusChord[i], 0.46 + 0.032 * i, 0.88, {
+            type: "triangle",
+            gain: 0.085,
+            attack: 0.006,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.18
+          });
+        }
+        playTone(1046.5, 0.62, 0.72, { type: "sine", gain: 0.075 });
+        playTone(1567.98, 0.74, 0.56, { type: "sine", gain: 0.055 });
       } else if (key === "HS_MALE_STAGE") {
-        // 练习生舞台羁绊 · 全能偶像模式: spotlight bass punch + upward sweep + 3-step synth fanfare
-        playTone(110.0, 0, 0.15, { type: "sine", gain: 0.22, endFreq: 55.0, attack: 0.004, wet: false });
-        playSparkleWhoosh(0, 0.24, 600, 3600, 0.06);
-        var gmaj = [392.0, 493.88, 587.33];
-        var amaj = [440.0, 554.37, 659.25];
-        var bmaj = [493.88, 622.25, 739.99, 987.77];
-        for (i = 0; i < gmaj.length; i += 1) {
-          playTone(gmaj[i], 0.04, 0.2, { type: "triangle", gain: 0.11, attack: 0.008 });
+        // 练习生舞台羁绊 · 全能偶像模式: Balanced loudness matching female sets + rich live crowd cheer & staggered applause ("喝彩")
+        var stagePinkBuf = getHiddenPinkNoiseBuffer(ctx) || getHiddenNoiseBuffer(ctx);
+        var stageWhiteBuf = getHiddenNoiseBuffer(ctx);
+
+        // Layer 1 (0.00s–0.36s): Balanced double basketball dribble + synth riser
+        playTone(165.0, 0.0, 0.12, { type: "sine", gain: 0.26, endFreq: 60.0, attack: 0.003, wet: false });
+        playTone(220.0, 0.0, 0.09, { type: "triangle", gain: 0.20, endFreq: 95.0, attack: 0.002, wet: false });
+        playSparkleWhoosh(0.0, 0.07, 520, 190, 0.09);
+        playTone(172.0, 0.16, 0.11, { type: "sine", gain: 0.24, endFreq: 60.0, attack: 0.003, wet: false });
+        playTone(230.0, 0.16, 0.085, { type: "triangle", gain: 0.19, endFreq: 96.0, attack: 0.002, wet: false });
+        playSparkleWhoosh(0.16, 0.065, 560, 200, 0.085);
+        playTone(220.0, 0.06, 0.30, { type: "triangle", gain: 0.15, endFreq: 1320.0, attack: 0.02, wet: false });
+        playSparkleWhoosh(0.06, 0.30, 500, 5200, 0.15);
+
+        // Layer 2 (0.36s): Balanced 808 stadium drop + mid-punch + bright net swish + confetti pop
+        playTone(125.0, 0.36, 0.60, { type: "sine", gain: 0.32, endFreq: 45.0, attack: 0.004, wet: false });
+        playTone(210.0, 0.36, 0.42, { type: "triangle", gain: 0.24, endFreq: 86.0, attack: 0.003, wet: false });
+        playSparkleWhoosh(0.36, 0.28, 1800, 4200, 0.18);
+        playNoiseLayer(
+          stagePinkBuf,
+          0.36,
+          0.22,
+          { type: "bandpass", Q: 1.2, freqPoints: [[0, 160], [1, 1600]] },
+          [[0, 0.0001], [0.08, 0.22], [1, 0.0001]],
+          true
+        );
+
+        // Layer 3 (0.34s–2.65s): 16-voice formant vocal crowd shout ("哇！/耶！/Woo！/噢！") + subtle stadium bed
+        var vowelFormants = {
+          wah: [
+            { f0: 360, f1: 780, q: 5.2, w: 1.0 },
+            { f0: 740, f1: 1260, q: 6.8, w: 0.72 },
+            { f0: 2420, f1: 2650, q: 7.5, w: 0.34 }
+          ],
+          yeah: [
+            { f0: 310, f1: 690, q: 5.2, w: 1.0 },
+            { f0: 2180, f1: 1720, q: 6.8, w: 0.72 },
+            { f0: 2760, f1: 2580, q: 7.5, w: 0.34 }
+          ],
+          woo: [
+            { f0: 320, f1: 520, q: 5.8, w: 1.0 },
+            { f0: 720, f1: 1040, q: 7.2, w: 0.72 },
+            { f0: 2360, f1: 2500, q: 7.5, w: 0.34 }
+          ],
+          oh: [
+            { f0: 460, f1: 660, q: 5.2, w: 1.0 },
+            { f0: 860, f1: 1120, q: 6.8, w: 0.72 },
+            { f0: 2440, f1: 2540, q: 7.5, w: 0.34 }
+          ]
+        };
+
+        var playVocalCheerVoice = function (startOffset, duration, cfg) {
+          if (typeof ctx.createBiquadFilter !== "function") {
+            return;
+          }
+          var o = cfg || {};
+          var dur = Math.max(0.25, duration || 0.9);
+          var t0 = now + startOffset;
+          var peakAt = typeof o.peakAt === "number" ? Math.max(0.16, Math.min(0.55, o.peakAt)) : 0.30;
+          var tPeak = t0 + dur * peakAt;
+          var t1 = t0 + dur;
+          var fStart = Math.max(60, o.fStart || 220);
+          var fPeak = Math.max(60, o.fPeak || 320);
+          var fEnd = Math.max(60, o.fEnd || 240);
+          var attack = typeof o.attack === "number" ? Math.max(0.03, Math.min(dur * 0.25, o.attack)) : 0.055;
+          var peakGain = Math.max(0.002, o.gain || 0.068);
+          var lfoRate = Math.max(4.5, Math.min(8.0, o.lfoRate || 6.2));
+          var formants = vowelFormants[o.vowel] || vowelFormants.wah;
+
+          var excite = ctx.createGain();
+          excite.gain.setValueAtTime(1.0, t0);
+
+          // Harmonic vocal-cord excitation with pitch lift & subtle natural vibrato
+          var osc = ctx.createOscillator();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(fStart, t0);
+          osc.frequency.exponentialRampToValueAtTime(fPeak, tPeak);
+          osc.frequency.exponentialRampToValueAtTime(fEnd, t1);
+
+          var lfo = ctx.createOscillator();
+          lfo.type = "sine";
+          lfo.frequency.setValueAtTime(lfoRate, t0);
+          var lfoGain = ctx.createGain();
+          lfoGain.gain.setValueAtTime(Math.max(1.0, fPeak * 0.018), t0);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+
+          var oscGain = ctx.createGain();
+          oscGain.gain.setValueAtTime(0.76, t0);
+          osc.connect(oscGain);
+          oscGain.connect(excite);
+
+          // Shouting breath grit mixed into the same vocal tract formants
+          var breathSrc = null;
+          if (stagePinkBuf && typeof ctx.createBufferSource === "function") {
+            breathSrc = ctx.createBufferSource();
+            breathSrc.buffer = stagePinkBuf;
+            breathSrc.loop = true;
+            var breathGain = ctx.createGain();
+            breathGain.gain.setValueAtTime(0.24, t0);
+            breathSrc.connect(breathGain);
+            breathGain.connect(excite);
+          }
+
+          var voiceEnv = ctx.createGain();
+          voiceEnv.gain.setValueAtTime(0.0001, t0);
+          voiceEnv.gain.linearRampToValueAtTime(peakGain, t0 + attack);
+          voiceEnv.gain.linearRampToValueAtTime(peakGain * 0.78, t0 + dur * 0.58);
+          voiceEnv.gain.exponentialRampToValueAtTime(0.0005, t1);
+
+          for (var fi = 0; fi < formants.length; fi += 1) {
+            var fm = formants[fi];
+            var bp = ctx.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.Q.setValueAtTime(fm.q, t0);
+            bp.frequency.setValueAtTime(Math.max(80, fm.f0), t0);
+            bp.frequency.exponentialRampToValueAtTime(Math.max(80, fm.f1), t0 + dur * 0.36);
+            var fg = ctx.createGain();
+            fg.gain.setValueAtTime(fm.w, t0);
+            excite.connect(bp);
+            bp.connect(fg);
+            fg.connect(voiceEnv);
+          }
+
+          voiceEnv.connect(masterGain);
+          if (delayInput) {
+            voiceEnv.connect(delayInput);
+          }
+          osc.start(t0);
+          lfo.start(t0);
+          osc.stop(t1 + 0.04);
+          lfo.stop(t1 + 0.04);
+          if (breathSrc) {
+            breathSrc.start(t0);
+            breathSrc.stop(t1 + 0.04);
+          }
+        };
+
+        // Wave 1 (0.34s–0.64s, 9 voices): Instant stadium chorus shout on drop
+        var crowdVoices = [
+          { t: 0.34, d: 0.95, vowel: "oh",   fStart: 138, fPeak: 162, fEnd: 142, g: 0.068, attack: 0.050, peakAt: 0.28, lfoRate: 5.5 },
+          { t: 0.36, d: 1.05, vowel: "wah",  fStart: 172, fPeak: 232, fEnd: 186, g: 0.072, attack: 0.048, peakAt: 0.28, lfoRate: 5.7 },
+          { t: 0.38, d: 0.90, vowel: "oh",   fStart: 156, fPeak: 178, fEnd: 150, g: 0.065, attack: 0.052, peakAt: 0.30, lfoRate: 5.9 },
+          { t: 0.40, d: 1.12, vowel: "wah",  fStart: 205, fPeak: 276, fEnd: 218, g: 0.076, attack: 0.048, peakAt: 0.27, lfoRate: 6.1 },
+          { t: 0.42, d: 1.08, vowel: "yeah", fStart: 228, fPeak: 298, fEnd: 240, g: 0.074, attack: 0.050, peakAt: 0.29, lfoRate: 6.3 },
+          { t: 0.45, d: 1.15, vowel: "wah",  fStart: 256, fPeak: 322, fEnd: 262, g: 0.072, attack: 0.054, peakAt: 0.30, lfoRate: 6.4 },
+          { t: 0.49, d: 1.10, vowel: "yeah", fStart: 284, fPeak: 352, fEnd: 288, g: 0.074, attack: 0.055, peakAt: 0.29, lfoRate: 6.6 },
+          { t: 0.54, d: 1.06, vowel: "yeah", fStart: 338, fPeak: 412, fEnd: 348, g: 0.076, attack: 0.052, peakAt: 0.30, lfoRate: 6.8 },
+          { t: 0.60, d: 0.98, vowel: "woo",  fStart: 362, fPeak: 488, fEnd: 396, g: 0.070, attack: 0.058, peakAt: 0.32, lfoRate: 7.0 },
+          // Wave 2 (0.68s–1.42s, 7 voices): Staggered high-energy fan cheers ("Woo!/耶!/哇!")
+          { t: 0.68, d: 0.92, vowel: "woo",  fStart: 410, fPeak: 595, fEnd: 468, g: 0.066, attack: 0.060, peakAt: 0.33, lfoRate: 7.1 },
+          { t: 0.76, d: 0.96, vowel: "yeah", fStart: 318, fPeak: 418, fEnd: 336, g: 0.064, attack: 0.058, peakAt: 0.30, lfoRate: 6.5 },
+          { t: 0.84, d: 0.90, vowel: "woo",  fStart: 446, fPeak: 652, fEnd: 504, g: 0.066, attack: 0.062, peakAt: 0.32, lfoRate: 7.3 },
+          { t: 0.94, d: 0.94, vowel: "wah",  fStart: 248, fPeak: 338, fEnd: 266, g: 0.060, attack: 0.064, peakAt: 0.30, lfoRate: 5.8 },
+          { t: 1.06, d: 0.98, vowel: "woo",  fStart: 468, fPeak: 718, fEnd: 538, g: 0.068, attack: 0.066, peakAt: 0.34, lfoRate: 7.4 },
+          { t: 1.22, d: 0.92, vowel: "yeah", fStart: 348, fPeak: 466, fEnd: 366, g: 0.062, attack: 0.065, peakAt: 0.31, lfoRate: 6.7 },
+          { t: 1.40, d: 0.86, vowel: "wah",  fStart: 292, fPeak: 390, fEnd: 308, g: 0.056, attack: 0.072, peakAt: 0.30, lfoRate: 6.2 }
+        ];
+        for (i = 0; i < crowdVoices.length; i += 1) {
+          var cv = crowdVoices[i];
+          playVocalCheerVoice(cv.t, cv.d, {
+            vowel: cv.vowel,
+            fStart: cv.fStart,
+            fPeak: cv.fPeak,
+            fEnd: cv.fEnd,
+            gain: cv.g,
+            attack: cv.attack,
+            peakAt: cv.peakAt,
+            lfoRate: cv.lfoRate
+          });
         }
-        for (i = 0; i < amaj.length; i += 1) {
-          playTone(amaj[i], 0.2, 0.2, { type: "triangle", gain: 0.11, attack: 0.008 });
+
+        // Light stadium ambient bed (kept low so human shouts stay front and center)
+        playNoiseLayer(
+          stagePinkBuf,
+          0.36,
+          2.30,
+          { type: "bandpass", Q: 2.2, freqPoints: [[0, 560], [0.24, 720], [1, 580]] },
+          [[0, 0.0001], [0.10, 0.11], [0.52, 0.08], [1, 0.0001]],
+          true
+        );
+        playNoiseLayer(
+          stagePinkBuf,
+          0.38,
+          2.24,
+          { type: "bandpass", Q: 2.5, freqPoints: [[0, 1280], [0.28, 1580], [1, 1260]] },
+          [[0, 0.0001], [0.11, 0.08], [0.54, 0.05], [1, 0.0001]],
+          true
+        );
+
+        // Subtle supporting applause (10 gentle claps, ~45% level)
+        var clapTimes = [0.42, 0.56, 0.72, 0.90, 1.08, 1.28, 1.48, 1.70, 1.94, 2.20];
+        for (i = 0; i < clapTimes.length; i += 1) {
+          var clapCt = clapTimes[i];
+          var clapFreq = 1200 + ((i * 317) % 1500);
+          var clapDur = 0.020 + ((i * 7) % 11) * 0.001;
+          var clapPeak = 0.034 + ((i * 17) % 28) * 0.001;
+          playNoiseLayer(
+            stageWhiteBuf,
+            clapCt,
+            clapDur,
+            { type: "bandpass", Q: 2.0, freq: clapFreq },
+            [[0, 0.0001], [0.14, clapPeak], [1, 0.0001]],
+            true
+          );
         }
-        for (i = 0; i < bmaj.length; i += 1) {
-          playTone(bmaj[i], 0.36, 0.95, { type: "triangle", gain: 0.11, attack: 0.01 });
+
+        // Layer 4 (0.36s–2.65s): Warm supporting brass/supersaw anthem tucked under vocal crowd cheer
+        // Hit 1: F#m9
+        playTone(92.5, 0.36, 0.42, { type: "sine", gain: 0.20, attack: 0.006, wet: false });
+        playTone(185.0, 0.36, 0.42, { type: "triangle", gain: 0.14, attack: 0.006, wet: false });
+        var stageHit1 = [185.0, 277.18, 329.63, 415.30];
+        for (i = 0; i < stageHit1.length; i += 1) {
+          playWarmBrass(stageHit1[i], 0.36, 0.42, 0.056);
         }
-        playTone(1975.53, 0.38, 0.72, { type: "sine", gain: 0.085, overtoneRatio: 2.0, overtoneGain: 0.18 });
+        // Hit 2: G#m7 lift + punchy kick + crisp clap
+        playTone(135.0, 0.72, 0.15, { type: "sine", gain: 0.26, endFreq: 52.0, attack: 0.003, wet: false });
+        playTone(207.65, 0.72, 0.38, { type: "triangle", gain: 0.14, attack: 0.006, wet: false });
+        playNoiseLayer(
+          stageWhiteBuf,
+          0.72,
+          0.10,
+          { type: "bandpass", Q: 1.5, freq: 1850 },
+          [[0, 0.0001], [0.06, 0.15], [1, 0.0001]],
+          true
+        );
+        var stageHit2 = [207.65, 311.13, 369.99, 466.16];
+        for (i = 0; i < stageHit2.length; i += 1) {
+          playWarmBrass(stageHit2[i], 0.72, 0.38, 0.064);
+        }
+        // Hit 3: Amaj9 full climax + kick + clap + upbeat groove at 1.40s
+        playTone(110.0, 1.04, 0.92, { type: "sine", gain: 0.20, attack: 0.006, wet: false });
+        playTone(220.0, 1.04, 0.92, { type: "triangle", gain: 0.14, attack: 0.006, wet: false });
+        playTone(138.0, 1.04, 0.16, { type: "sine", gain: 0.26, endFreq: 48.0, attack: 0.003, wet: false });
+        playNoiseLayer(
+          stageWhiteBuf,
+          1.04,
+          0.11,
+          { type: "bandpass", Q: 1.5, freq: 1950 },
+          [[0, 0.0001], [0.05, 0.15], [1, 0.0001]],
+          true
+        );
+        var stageHit3 = [220.0, 329.63, 440.0, 554.37, 659.25];
+        for (i = 0; i < stageHit3.length; i += 1) {
+          playWarmBrass(stageHit3[i], 1.04, 1.56, 0.058);
+        }
+        // Upbeat kick/clap accent at 1.40s
+        playTone(135.0, 1.40, 0.15, { type: "sine", gain: 0.24, endFreq: 50.0, attack: 0.003, wet: false });
+        playNoiseLayer(
+          stageWhiteBuf,
+          1.40,
+          0.10,
+          { type: "bandpass", Q: 1.5, freq: 2050 },
+          [[0, 0.0001], [0.06, 0.17], [1, 0.0001]],
+          true
+        );
+
+        // Layer 5 (0.42s–2.50s): Sparkling spotlight top flourish
+        var spotBells = [
+          { f: 880.0, t: 0.42, d: 0.72, g: 0.09 },
+          { f: 1108.73, t: 0.74, d: 0.76, g: 0.098 },
+          { f: 1318.51, t: 1.06, d: 0.96, g: 0.106 },
+          { f: 1760.0, t: 1.42, d: 1.08, g: 0.115 }
+        ];
+        for (i = 0; i < spotBells.length; i += 1) {
+          playTone(spotBells[i].f, spotBells[i].t, spotBells[i].d, {
+            type: "sine",
+            gain: spotBells[i].g,
+            attack: 0.008,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.20
+          });
+        }
       } else {
         // HS_FEMALE_COS（默认）: 雾蓝瓷偶 · 珍珠茶会 — mist shimmer + Cmaj7 pad + celesta arpeggio + pearl trill
         playSparkleWhoosh(0, 0.3, 950, 4200, 0.055);
@@ -3077,6 +3546,244 @@
     var vxScale = Math.max(0.55, Math.min(1, width / 680));
     var particles = [];
     var i;
+
+    if (particleStyle === "midnight_gold") {
+      // 30 faceted champagne & amber gold shards drifting smoothly outward
+      for (i = 0; i < 30; i += 1) {
+        var mgAngle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.3;
+        var mgDist = (0.04 + Math.random() * 0.26) * spread;
+        var mgSpeed = 72 + Math.random() * 195;
+        particles.push({
+          kind: "gold_facet",
+          x: cx + Math.cos(mgAngle) * mgDist,
+          y: cy + Math.sin(mgAngle) * (mgDist * 0.54),
+          vx: Math.cos(mgAngle) * mgSpeed * vxScale,
+          vy: Math.sin(mgAngle) * (mgSpeed * 0.68) - (24 + Math.random() * 44),
+          gravity: 28 + Math.random() * 24,
+          size: 7.5 + Math.random() * 8.5,
+          color: pickRandom(palette.golds),
+          edge: palette.facetEdge || "#402C0E",
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 3.4,
+          flutterFreq: 2.6 + Math.random() * 2.2,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.84 + Math.random() * 0.16
+        });
+      }
+      // 38 crisp 8-point & 4-point champagne gold starbursts
+      for (i = 0; i < 38; i += 1) {
+        var mgsAngle = Math.random() * Math.PI * 2;
+        var mgsSpeed = 95 + Math.random() * 260;
+        particles.push({
+          kind: i % 2 === 0 ? "star8" : "sparkle",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.6, minDim * 0.9),
+          y: cy + (Math.random() - 0.5) * (height * 0.32),
+          vx: Math.cos(mgsAngle) * mgsSpeed * vxScale,
+          vy: Math.sin(mgsAngle) * (mgsSpeed * 0.72) - 20,
+          radius: 7 + Math.random() * 11,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 2.5,
+          twinkleFreq: 5.8 + Math.random() * 4.5,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.76 + Math.random() * 0.24
+        });
+      }
+      // 34 warm golden dust & diamond flecks
+      for (i = 0; i < 34; i += 1) {
+        var mgdAngle = Math.random() * Math.PI * 2;
+        var mgdSpeed = 40 + Math.random() * 135;
+        particles.push({
+          kind: i % 2 === 0 ? "diamond" : "dust",
+          x: cx + (Math.random() - 0.5) * (width * 0.72),
+          y: cy + (Math.random() - 0.5) * (height * 0.52),
+          vx: Math.cos(mgdAngle) * mgdSpeed * vxScale,
+          vy: Math.sin(mgdAngle) * mgdSpeed - (22 + Math.random() * 34),
+          radius: 2 + Math.random() * 3.0,
+          color: i % 2 === 0 ? pickRandom(palette.golds) : pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 3.8,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.82 + Math.random() * 0.18
+        });
+      }
+      return particles;
+    }
+
+    if (particleStyle === "stage_hoop") {
+      // 16 spinning glossy orange basketballs arcing across the spotlight stage
+      for (i = 0; i < 16; i += 1) {
+        var bbAngle = -Math.PI * 0.88 + Math.random() * Math.PI * 0.76;
+        var bbSpeed = 165 + Math.random() * 215;
+        particles.push({
+          kind: "basketball",
+          x: cx + (Math.random() - 0.5) * (width * 0.36),
+          y: cy + (Math.random() - 0.5) * (height * 0.20),
+          vx: Math.cos(bbAngle) * bbSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.85 * vxScale,
+          vy: Math.sin(bbAngle) * bbSpeed * 0.82 - (95 + Math.random() * 85),
+          gravity: 245 + Math.random() * 90,
+          radius: 10.5 + Math.random() * 8.5,
+          color: pickRandom(palette.balls),
+          seamColor: palette.ballSeam || "#2A1206",
+          highlightColor: palette.ballHighlight || "#FFE8C2",
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() < 0.5 ? 1 : -1) * (2.6 + Math.random() * 3.8),
+          delay: Math.random() * 0.20,
+          life: 0.86 + Math.random() * 0.14
+        });
+      }
+      // 24 silver-white & orange fluttering stage ribbons
+      for (i = 0; i < 24; i += 1) {
+        var srAngle = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+        var srSpeed = 105 + Math.random() * 220;
+        particles.push({
+          kind: "petal",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.62, 640),
+          y: cy + (Math.random() - 0.5) * 95,
+          vx: Math.cos(srAngle) * srSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.9 * vxScale,
+          vy: Math.sin(srAngle) * srSpeed * 0.78 - (44 + Math.random() * 44),
+          gravity: 66 + Math.random() * 36,
+          size: 8.5 + Math.random() * 7.0,
+          color: pickRandom(palette.ribbons),
+          rot: (Math.random() - 0.5) * 1.1,
+          rotSpeed: (Math.random() - 0.5) * 3.2,
+          flutterFreq: 3.1 + Math.random() * 2.4,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.84 + Math.random() * 0.16
+        });
+      }
+      // 30 silver-white & gold stage spotlight 4-pt/8-pt star bursts
+      for (i = 0; i < 30; i += 1) {
+        var ssAngle = Math.random() * Math.PI * 2;
+        var ssSpeed = 95 + Math.random() * 255;
+        particles.push({
+          kind: i % 3 === 0 ? "star8" : "sparkle",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.6, minDim * 0.92),
+          y: cy + (Math.random() - 0.5) * (height * 0.34),
+          vx: Math.cos(ssAngle) * ssSpeed * vxScale,
+          vy: Math.sin(ssAngle) * (ssSpeed * 0.72) - 20,
+          radius: 6.5 + Math.random() * 11.0,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 2.8,
+          twinkleFreq: 6.2 + Math.random() * 4.6,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.76 + Math.random() * 0.24
+        });
+      }
+      // 24 shimmering spotlight dust/pearls
+      for (i = 0; i < 24; i += 1) {
+        var sdAngle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.3;
+        var sdDist = (0.06 + Math.random() * 0.30) * spread;
+        var sdSpeed = 60 + Math.random() * 145;
+        particles.push({
+          kind: i % 2 === 0 ? "pearl" : "dust",
+          x: cx + Math.cos(sdAngle) * sdDist,
+          y: cy + Math.sin(sdAngle) * (sdDist * 0.56),
+          vx: Math.cos(sdAngle) * sdSpeed * vxScale,
+          vy: Math.sin(sdAngle) * (sdSpeed * 0.68) - (26 + Math.random() * 42),
+          radius: i % 2 === 0 ? (3.8 + Math.random() * 4.8) : (2.2 + Math.random() * 2.5),
+          color: pickRandom(palette.pearls),
+          swayAmp: 10 + Math.random() * 16,
+          swayFreq: 1.8 + Math.random() * 1.6,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.8 + Math.random() * 0.2
+        });
+      }
+      return particles;
+    }
+
+    if (particleStyle === "campus_sky") {
+      // 16 crisp blue-and-white paper planes gliding across the stage
+      for (i = 0; i < 16; i += 1) {
+        var goRight = i % 2 === 0;
+        var cpSpeed = 115 + Math.random() * 125;
+        particles.push({
+          kind: "paper_plane",
+          x: cx + (Math.random() - 0.5) * (width * 0.42),
+          y: cy + (Math.random() - 0.5) * (height * 0.28),
+          vx: (goRight ? 1 : -1) * cpSpeed * vxScale,
+          vy: -(32 + Math.random() * 58),
+          size: 13 + Math.random() * 9,
+          color: pickRandom(palette.planes),
+          wingColor: palette.planeWing || "#2A6CE0",
+          edge: palette.planeEdge || "#143D8C",
+          swayAmp: 12 + Math.random() * 16,
+          swayFreq: 2.1 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.86 + Math.random() * 0.14
+        });
+      }
+      // 30 royal-blue & white fluttering youthful ribbons
+      for (i = 0; i < 30; i += 1) {
+        var crAngle = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+        var crSpeed = 110 + Math.random() * 220;
+        particles.push({
+          kind: "petal",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.6, 620),
+          y: cy + (Math.random() - 0.5) * 95,
+          vx: Math.cos(crAngle) * crSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.9 * vxScale,
+          vy: Math.sin(crAngle) * crSpeed * 0.8 - (46 + Math.random() * 44),
+          gravity: 60 + Math.random() * 34,
+          size: 8.5 + Math.random() * 7.0,
+          color: pickRandom(palette.ribbons),
+          rot: (Math.random() - 0.5) * 1.0,
+          rotSpeed: (Math.random() - 0.5) * 3.0,
+          flutterFreq: 3.3 + Math.random() * 2.5,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.85 + Math.random() * 0.15
+        });
+      }
+      // 32 sunlit 4-point sparkles
+      for (i = 0; i < 32; i += 1) {
+        var csAngle = Math.random() * Math.PI * 2;
+        var csSpeed = 95 + Math.random() * 255;
+        particles.push({
+          kind: i % 3 === 0 ? "star8" : "sparkle",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.58, minDim * 0.9),
+          y: cy + (Math.random() - 0.5) * (height * 0.34),
+          vx: Math.cos(csAngle) * csSpeed * vxScale,
+          vy: Math.sin(csAngle) * (csSpeed * 0.72) - 22,
+          radius: 6.5 + Math.random() * 10.5,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 2.8,
+          twinkleFreq: 6.2 + Math.random() * 4.6,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.76 + Math.random() * 0.24
+        });
+      }
+      // 24 clear sky light bubbles
+      for (i = 0; i < 24; i += 1) {
+        var cbAngle = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.3;
+        var cbDist = (0.06 + Math.random() * 0.28) * spread;
+        var cbSpeed = 62 + Math.random() * 155;
+        particles.push({
+          kind: i % 2 === 0 ? "pearl" : "dust",
+          x: cx + Math.cos(cbAngle) * cbDist,
+          y: cy + Math.sin(cbAngle) * (cbDist * 0.56),
+          vx: Math.cos(cbAngle) * cbSpeed * vxScale,
+          vy: Math.sin(cbAngle) * (cbSpeed * 0.7) - (30 + Math.random() * 46),
+          radius: i % 2 === 0 ? (4.0 + Math.random() * 5.2) : (2.2 + Math.random() * 2.4),
+          color: pickRandom(palette.pearls),
+          swayAmp: 10 + Math.random() * 18,
+          swayFreq: 1.8 + Math.random() * 1.8,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.8 + Math.random() * 0.2
+        });
+      }
+      return particles;
+    }
 
     if (particleStyle === "heron_sakura") {
       // 30 branching hexagonal ice snowflakes
@@ -3393,6 +4100,104 @@
     ctx.rotate(Math.PI * 0.25);
     drawFourPointSparkle(ctx, r * 0.64, "#FFFFFF");
     ctx.restore();
+  }
+
+  function drawGoldFacet(ctx, size, color, edgeColor) {
+    ctx.fillStyle = color;
+    ctx.strokeStyle = edgeColor || "#402C0E";
+    ctx.lineWidth = Math.max(0.85, size * 0.08);
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, -size);
+    ctx.lineTo(size * 0.62, 0);
+    ctx.lineTo(0, size);
+    ctx.lineTo(-size * 0.62, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255, 252, 236, 0.58)";
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.84);
+    ctx.lineTo(size * 0.42, 0);
+    ctx.lineTo(0, size * 0.1);
+    ctx.lineTo(-size * 0.22, -size * 0.08);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawBasketball(ctx, radius, fillColor, seamColor, highlightColor) {
+    var r = radius;
+    var grad = ctx.createRadialGradient(-r * 0.34, -r * 0.34, r * 0.12, 0, 0, r);
+    grad.addColorStop(0, highlightColor || "#FFE8C2");
+    grad.addColorStop(0.32, fillColor || "#FF8C2A");
+    grad.addColorStop(1, "#B8470A");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = seamColor || "#2A1206";
+    ctx.lineWidth = Math.max(1.0, r * 0.105);
+    ctx.lineCap = "round";
+    // Outer contour
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Clip inner seam ribs neatly inside sphere
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.clip();
+    // Horizontal equator & vertical meridian
+    ctx.beginPath();
+    ctx.moveTo(-r, 0);
+    ctx.lineTo(r, 0);
+    ctx.moveTo(0, -r);
+    ctx.lineTo(0, r);
+    ctx.stroke();
+    // Curved left & right side ribs
+    ctx.beginPath();
+    ctx.arc(-r * 1.05, 0, r * 0.78, -Math.PI * 0.48, Math.PI * 0.48);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(r * 1.05, 0, r * 0.78, Math.PI * 0.52, Math.PI * 1.48);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPaperPlane(ctx, size, color, wingColor, edgeColor) {
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = edgeColor || "#143D8C";
+    ctx.lineWidth = Math.max(0.95, size * 0.075);
+    // Upper sunlit wing
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(size * 1.05, 0);
+    ctx.lineTo(-size * 0.9, -size * 0.62);
+    ctx.lineTo(-size * 0.48, -size * 0.02);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Folded royal-blue center keel
+    ctx.fillStyle = wingColor || "#2A6CE0";
+    ctx.beginPath();
+    ctx.moveTo(size * 1.05, 0);
+    ctx.lineTo(-size * 0.48, -size * 0.02);
+    ctx.lineTo(-size * 0.64, size * 0.42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Lower wing
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(size * 1.05, 0);
+    ctx.lineTo(-size * 0.64, size * 0.42);
+    ctx.lineTo(-size * 0.92, size * 0.68);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   }
 
   function drawIceSnowflake(ctx, size, color) {
@@ -3817,6 +4622,51 @@
                 ctx.ellipse(-p.size * 0.2, -p.size * 0.08, p.size * 0.42, p.size * 0.15, 0, 0, Math.PI * 2);
                 ctx.fill();
               }
+              ctx.restore();
+            } else if (p.kind === "gold_facet") {
+              p.vy += p.gravity * dt;
+              p.vx *= 0.984;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              var gFlip = 0.35 + 0.65 * Math.abs(Math.cos(elapsed * p.flutterFreq + p.phase));
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.scale(gFlip, 1);
+              ctx.globalAlpha = alpha * 0.96;
+              ctx.shadowColor = "rgba(245, 204, 108, 0.72)";
+              ctx.shadowBlur = 10;
+              drawGoldFacet(ctx, p.size, p.color, p.edge);
+              ctx.restore();
+            } else if (p.kind === "basketball") {
+              p.vy += p.gravity * dt;
+              p.vx *= 0.992;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * 0.98;
+              ctx.shadowColor = "rgba(255, 146, 54, 0.72)";
+              ctx.shadowBlur = 10;
+              drawBasketball(ctx, p.radius, p.color, p.seamColor, p.highlightColor);
+              ctx.restore();
+            } else if (p.kind === "paper_plane") {
+              p.vx *= 0.992;
+              p.vy *= 0.992;
+              var vySway = Math.sin(elapsed * p.swayFreq + p.phase) * p.swayAmp;
+              p.x += p.vx * dt;
+              p.y += (p.vy + vySway) * dt;
+              var heading = Math.atan2(p.vy + vySway, p.vx);
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(heading);
+              ctx.globalAlpha = alpha * 0.98;
+              ctx.shadowColor = "rgba(116, 188, 255, 0.62)";
+              ctx.shadowBlur = 8;
+              drawPaperPlane(ctx, p.size, p.color, p.wingColor, p.edge);
               ctx.restore();
             } else if (p.kind === "snowflake") {
               p.vx *= 0.98;
@@ -5053,22 +5903,48 @@
   function tryWearCartItem(item) {
     if (!item || !root.MannequinEngine) return;
     cleanupDragState();
-    var catalog = getActiveGenderCatalog();
-    var itemsById = catalog.itemsById || {};
+    state.pendingSessionRestore = null;
+    state.suppressRestoreWardrobeFx = false;
     var isEgg = Boolean(item.isEasterEgg || item.source === "egg" || item.equipTopId || item.equipBottomId);
     if (isEgg) {
+      var targetGender = (item.gender === "male" || item.gender === "female")
+        ? item.gender
+        : (state.mannequinGender === "male" ? "male" : "female");
       var topId = item.equipTopId;
       var bottomId = item.equipBottomId;
-      var topObj = topId ? itemsById[topId] : null;
-      var bottomObj = bottomId ? itemsById[bottomId] : null;
-      if (!topObj || !bottomObj) {
-        showToast("该彩蛋套装单品暂时不在当前衣橱中，请稍后再试", "warn", 3400);
-        return;
-      }
-      root.MannequinEngine.equipSet({ slots: { top: topObj, bottom: bottomObj } }, itemsById);
-      onOutfitMutated();
-      closeCartDrawer();
-      showToast("已为你换上「" + (item.eggTag || item.nameZh || "彩蛋限定") + "」套装！", "ok", 3200);
+      var resolveItemsMap = function (g) {
+        var cfg = state.h5Config || {};
+        if (g === "male" && cfg.maleItemsById && typeof cfg.maleItemsById === "object") {
+          return cfg.maleItemsById;
+        }
+        if (g === "female" && cfg.femaleItemsById && typeof cfg.femaleItemsById === "object") {
+          return cfg.femaleItemsById;
+        }
+        return (getActiveGenderCatalog().itemsById) || {};
+      };
+      var applyEggEquip = function (retried) {
+        var itemsById = resolveItemsMap(targetGender);
+        var topObj = topId ? itemsById[topId] : null;
+        var bottomObj = bottomId ? itemsById[bottomId] : null;
+        if (!topObj || !bottomObj) {
+          if (!retried) {
+            loadAndApplyWardrobe(targetGender).then(function () {
+              applyEggEquip(true);
+            });
+            return;
+          }
+          showToast("该彩蛋套装单品暂时不在当前衣橱中，请稍后再试", "warn", 3400);
+          return;
+        }
+        if (targetGender !== state.mannequinGender) {
+          setMannequinGender(targetGender);
+        }
+        root.MannequinEngine.equipSet({ slots: { top: topObj, bottom: bottomObj } }, itemsById);
+        onOutfitMutated();
+        closeCartDrawer();
+        showToast("已为你换上「" + (item.eggTag || item.nameZh || "彩蛋限定") + "」套装！", "ok", 3200);
+      };
+      applyEggEquip(false);
       return;
     }
     var wardrobeItem = resolveWardrobeItemForCart(item);
@@ -8462,7 +9338,11 @@
       if (dom.historyModal && !dom.historyModal.hidden) {
         renderHistoryModal();
       }
-      loadAndApplyWardrobe(state.mannequinGender);
+      var currentGender = state.mannequinGender === "male" ? "male" : "female";
+      var otherGender = currentGender === "male" ? "female" : "male";
+      loadAndApplyWardrobe(currentGender).then(function () {
+        loadAndApplyWardrobe(otherGender);
+      });
       syncChancesFromRewards();
     });
   }
@@ -8752,6 +9632,9 @@
         String(state.refInviter).trim() !== String(state.userId).trim()
       ) {
         state.inviteBannerVisible = true;
+      }
+      if (root.DataService.mode === "api") {
+        prefetchHiddenAudioUrl("HS_MALE_STAGE");
       }
     }
 

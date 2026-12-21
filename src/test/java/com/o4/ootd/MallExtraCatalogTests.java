@@ -140,7 +140,7 @@ class MallExtraCatalogTests {
         assertEquals("#2748A0", catalogService.findCatalogItem("T002").orElseThrow().colorHex());
         assertEquals("#1D2951", catalogService.findCatalogItem("C014").orElseThrow().colorHex());
         assertEquals("#22252A", catalogService.findCatalogItem("K002").orElseThrow().colorHex());
-        assertEquals("#8A5A33", catalogService.findCatalogItem("K008").orElseThrow().colorHex());
+        assertEquals("#6E7075", catalogService.findCatalogItem("K008").orElseThrow().colorHex());
 
         assertTrue(catalogService.findCatalogItem("T008").isPresent());
         assertTrue(catalogService.findCatalogItem("K008").isPresent());
@@ -182,7 +182,7 @@ class MallExtraCatalogTests {
                 Map.entry("K005", "炭黑高腰阔腿西裤"),
                 Map.entry("K006", "浅蓝水洗做旧微喇牛仔裤"),
                 Map.entry("K007", "宝蓝色运动卫裤"),
-                Map.entry("K008", "棕色格纹背带西裤")
+                Map.entry("K008", "烟灰白背带西裤")
         );
         int tops = 0;
         int bottoms = 0;

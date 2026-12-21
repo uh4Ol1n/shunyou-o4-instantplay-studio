@@ -153,7 +153,7 @@ class OfflineFallbackRegressionTests {
         // 4. /api/outfit/analyze works offline for regular and hidden sets
         MvcResult analyzeRes = mockMvc.perform(post("/api/outfit/analyze")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"gender\":\"male\",\"topId\":\"C018\",\"bottomId\":\"M002\"}"))
+                        .content("{\"gender\":\"male\",\"topId\":\"T007\",\"bottomId\":\"K008\"}"))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode analyzeJson = objectMapper.readTree(analyzeRes.getResponse().getContentAsString());

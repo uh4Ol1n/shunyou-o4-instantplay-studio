@@ -145,7 +145,7 @@ class HiddenSetWardrobeTests {
         // 2. Male wardrobe
         MvcResult maleRes = mockMvc.perform(get("/api/tryon/wardrobe").param("gender", "male"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.hiddenSets.length()").value(1))
+                .andExpect(jsonPath("$.hiddenSets.length()").value(3))
                 .andReturn();
         TryonWardrobeResponse male = objectMapper.readValue(
                 maleRes.getResponse().getContentAsString(), TryonWardrobeResponse.class);
@@ -158,38 +158,66 @@ class HiddenSetWardrobeTests {
         assertEquals("assets/tryon-male/NONE_NONE.webp", male.matrixMap().get("NONE_NONE"));
         assertEquals("assets/tryon-male/C018_M002.webp", male.matrixMap().get("C018_M002"));
 
-        assertEquals(1, male.hiddenSets().size());
+        assertEquals(3, male.hiddenSets().size());
         HiddenSetRule maleRule = male.hiddenSets().get(0);
         assertEquals("HS_MALE_STAGE", maleRule.setId());
         assertEquals("male", maleRule.gender());
-        assertEquals("C018", maleRule.requiredTopId());
-        assertEquals("M002", maleRule.requiredBottomId());
-        assertEquals(List.of("背带款", "黑长裤"), maleRule.requiredTraits());
+        assertEquals("T007", maleRule.requiredTopId());
+        assertEquals("K008", maleRule.requiredBottomId());
+        assertEquals(List.of("黑卫衣", "灰背带裤"), maleRule.requiredTraits());
         assertEquals("/runtime-assets/tryon/male/HIDDEN_STAGE.webp", maleRule.transformImageUrl());
         assertEquals("练习生舞台羁绊 · 全能偶像模式", maleRule.setTitle());
-        assertEquals("蓬松微卷中分黑发", maleRule.hairDesc());
-        assertEquals("复古厚底高帮球鞋", maleRule.shoesDesc());
-        assertEquals("舞台定点侧身微倾 Pose", maleRule.poseDesc());
+        assertEquals("雾感烟灰蓬松中分微卷发配极简银耳骨夹", maleRule.hairDesc());
+        assertEquals("黑色质感亮面皮质乐福鞋配黑袜", maleRule.shoesDesc());
+        assertEquals("黑高领银吊牌配烟灰纯白背带西裤聚光定格", maleRule.poseDesc());
         assertEquals("✨ 隐藏限定", maleRule.plazaBadgeText());
-        assertTrue(maleRule.placeholder());
+        assertFalse(maleRule.placeholder());
         assertNotNull(maleRule.analysisOverride());
         assertEquals("🌟 隐藏限定 · 舞台王牌", maleRule.analysisOverride().styleTag());
         assertEquals(1, maleRule.analysisOverride().highlights().size());
+
+        HiddenSetRule suitRule = male.hiddenSets().get(1);
+        assertEquals("HS_MALE_SUIT", suitRule.setId());
+        assertEquals("male", suitRule.gender());
+        assertEquals("T005", suitRule.requiredTopId());
+        assertEquals("K005", suitRule.requiredBottomId());
+        assertEquals("/runtime-assets/tryon/male/HIDDEN_SUIT.webp", suitRule.transformImageUrl());
+        assertEquals("午夜流金 · 摩登绅士", suitRule.setTitle());
+        assertEquals("✨ 隐藏限定", suitRule.plazaBadgeText());
+        assertFalse(suitRule.placeholder());
+
+        HiddenSetRule campusRule = male.hiddenSets().get(2);
+        assertEquals("HS_MALE_CAMPUS", campusRule.setId());
+        assertEquals("male", campusRule.gender());
+        assertEquals("T002", campusRule.requiredTopId());
+        assertEquals("K007", campusRule.requiredBottomId());
+        assertEquals("/runtime-assets/tryon/male/HIDDEN_CAMPUS.webp", campusRule.transformImageUrl());
+        assertEquals("盛夏晴空 · 青春返场", campusRule.setTitle());
+        assertEquals("✨ 隐藏限定", campusRule.plazaBadgeText());
+        assertFalse(campusRule.placeholder());
     }
 
     @Test
     void placeholderImagesGeneratedAndServedThroughRuntimeAssetEndpoint() throws Exception {
         Path malePlaceholder = currentTryonRoot.resolve("male").resolve("HIDDEN_STAGE.webp");
+        Path suitPlaceholder = currentTryonRoot.resolve("male").resolve("HIDDEN_SUIT.webp");
+        Path campusPlaceholder = currentTryonRoot.resolve("male").resolve("HIDDEN_CAMPUS.webp");
         Path femalePlaceholder = currentTryonRoot.resolve("female").resolve("HIDDEN_COS.webp");
         Path heronPlaceholder = currentTryonRoot.resolve("female").resolve("HIDDEN_HERON.webp");
         Path letterPlaceholder = currentTryonRoot.resolve("female").resolve("HIDDEN_LETTER.webp");
         assertTrue(Files.isRegularFile(malePlaceholder), "male HIDDEN_STAGE.webp must be generated");
+        assertTrue(Files.isRegularFile(suitPlaceholder), "male HIDDEN_SUIT.webp must be generated");
+        assertTrue(Files.isRegularFile(campusPlaceholder), "male HIDDEN_CAMPUS.webp must be generated");
         assertTrue(Files.isRegularFile(femalePlaceholder), "female HIDDEN_COS.webp must be generated");
         assertTrue(Files.isRegularFile(heronPlaceholder), "female HIDDEN_HERON.webp must be generated");
         assertTrue(Files.isRegularFile(letterPlaceholder), "female HIDDEN_LETTER.webp must be generated");
 
         byte[] sourceMale = Files.readAllBytes(
-                Path.of("src/main/resources/static/assets/tryon-male/C018_M002.webp"));
+                Path.of("src/main/resources/static/assets/tryon-male/HIDDEN_STAGE.webp"));
+        byte[] sourceSuit = Files.readAllBytes(
+                Path.of("src/main/resources/static/assets/tryon-male/HIDDEN_SUIT.webp"));
+        byte[] sourceCampus = Files.readAllBytes(
+                Path.of("src/main/resources/static/assets/tryon-male/HIDDEN_CAMPUS.webp"));
         byte[] sourceFemale = Files.readAllBytes(
                 Path.of("src/main/resources/static/assets/tryon/HIDDEN_COS.webp"));
         byte[] sourceHeron = Files.readAllBytes(
@@ -197,6 +225,8 @@ class HiddenSetWardrobeTests {
         byte[] sourceLetter = Files.readAllBytes(
                 Path.of("src/main/resources/static/assets/tryon/HIDDEN_LETTER.webp"));
         assertArrayEquals(sourceMale, Files.readAllBytes(malePlaceholder));
+        assertArrayEquals(sourceSuit, Files.readAllBytes(suitPlaceholder));
+        assertArrayEquals(sourceCampus, Files.readAllBytes(campusPlaceholder));
         assertArrayEquals(sourceFemale, Files.readAllBytes(femalePlaceholder));
         assertArrayEquals(sourceHeron, Files.readAllBytes(heronPlaceholder));
         assertArrayEquals(sourceLetter, Files.readAllBytes(letterPlaceholder));
@@ -205,6 +235,16 @@ class HiddenSetWardrobeTests {
                 .andExpect(status().isOk())
                 .andReturn();
         assertArrayEquals(sourceMale, maleRes.getResponse().getContentAsByteArray());
+
+        MvcResult suitRes = mockMvc.perform(get("/runtime-assets/tryon/male/HIDDEN_SUIT.webp"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertArrayEquals(sourceSuit, suitRes.getResponse().getContentAsByteArray());
+
+        MvcResult campusRes = mockMvc.perform(get("/runtime-assets/tryon/male/HIDDEN_CAMPUS.webp"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertArrayEquals(sourceCampus, campusRes.getResponse().getContentAsByteArray());
 
         MvcResult femaleRes = mockMvc.perform(get("/runtime-assets/tryon/female/HIDDEN_COS.webp"))
                 .andExpect(status().isOk())
@@ -235,9 +275,13 @@ class HiddenSetWardrobeTests {
         assertArrayEquals(trackOneBytes,
                 Files.readAllBytes(isolated.resolve("male").resolve("HIDDEN_STAGE.webp")),
                 "Existing transform image must not be overwritten");
+        assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_SUIT.webp")),
+                "Missing male suit placeholder must be generated");
+        assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_CAMPUS.webp")),
+                "Missing male campus placeholder must be generated");
         assertTrue(Files.isRegularFile(isolated.resolve("female").resolve("HIDDEN_COS.webp")),
                 "Missing female placeholder must still be generated");
-        assertEquals(1, service.listForGender("male").size());
+        assertEquals(3, service.listForGender("male").size());
         assertEquals(3, service.listForGender("female").size());
     }
 
@@ -247,7 +291,7 @@ class HiddenSetWardrobeTests {
         assertTrue(Files.isRegularFile(configFile));
 
         List<HiddenSetRule> initialMale = hiddenSetService.listForGender("male");
-        assertEquals(1, initialMale.size());
+        assertEquals(3, initialMale.size());
         HiddenSetRule original = initialMale.get(0);
         assertEquals("练习生舞台羁绊 · 全能偶像模式", original.setTitle());
 
@@ -303,7 +347,7 @@ class HiddenSetWardrobeTests {
     @Test
     void brokenHotReloadKeepsPreviousRules() throws Exception {
         List<HiddenSetRule> before = hiddenSetService.listForGender("male");
-        assertEquals(1, before.size());
+        assertEquals(3, before.size());
         assertEquals("练习生舞台羁绊 · 全能偶像模式", before.get(0).setTitle());
 
         Path configFile = currentTryonRoot.resolve("hidden-sets.json");
@@ -311,7 +355,7 @@ class HiddenSetWardrobeTests {
         bumpMtime(configFile);
 
         List<HiddenSetRule> after = hiddenSetService.listForGender("male");
-        assertEquals(1, after.size());
+        assertEquals(3, after.size());
         assertEquals("练习生舞台羁绊 · 全能偶像模式", after.get(0).setTitle());
     }
 
@@ -335,24 +379,31 @@ class HiddenSetWardrobeTests {
 
         assertTrue(Files.isRegularFile(configFile), "Clean hidden-sets.json must be recreated");
         assertEquals(3, service.listForGender("female").size());
-        assertEquals(1, service.listForGender("male").size());
+        assertEquals(3, service.listForGender("male").size());
         assertEquals("练习生舞台羁绊 · 全能偶像模式", service.listForGender("male").get(0).setTitle());
         assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_STAGE.webp")));
+        assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_SUIT.webp")));
+        assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_CAMPUS.webp")));
         assertTrue(Files.isRegularFile(isolated.resolve("female").resolve("HIDDEN_COS.webp")));
         assertTrue(Files.isRegularFile(isolated.resolve("female").resolve("HIDDEN_HERON.webp")));
         assertTrue(Files.isRegularFile(isolated.resolve("female").resolve("HIDDEN_LETTER.webp")));
 
         // Exact builtin matching; custom IDs never trigger hidden sets
-        assertTrue(service.matchRule("male", "C018", "M002").isPresent());
+        assertTrue(service.matchRule("male", "T007", "K008").isPresent());
+        assertTrue(service.matchRule("male", "C018", "M002").isEmpty());
+        assertTrue(service.matchRule("male", "T005", "K005").isPresent());
+        assertTrue(service.matchRule("male", "T002", "K007").isPresent());
+        assertTrue(service.matchRule("male", "T005", "K007").isEmpty());
+        assertTrue(service.matchRule("male", "T002", "K005").isEmpty());
         assertTrue(service.matchRule("female", "C091", "C101").isPresent());
         assertTrue(service.matchRule("female", "C111", "C121").isPresent());
         assertTrue(service.matchRule("female", "C112", "C122").isPresent());
         assertTrue(service.matchRule("female", "C111", "C122").isEmpty());
         assertTrue(service.matchRule("female", "C003", "C062").isEmpty());
-        assertTrue(service.matchRule("male", "U201", "M002").isEmpty());
+        assertTrue(service.matchRule("male", "U201", "K008").isEmpty());
         assertTrue(service.matchRule("female", "C091", "CI201").isEmpty());
-        assertTrue(service.matchRule("male", "C018", "C002").isEmpty());
-        assertTrue(service.matchRule("unknown", "C018", "M002").isEmpty());
+        assertTrue(service.matchRule("male", "T007", "C002").isEmpty());
+        assertTrue(service.matchRule("unknown", "T007", "K008").isEmpty());
     }
 
     @Test
@@ -386,6 +437,131 @@ class HiddenSetWardrobeTests {
                         + "\"tops\":[],\"bottoms\":[],\"customItems\":[],\"matrixMap\":{}}",
                 TryonWardrobeResponse.class);
         assertTrue(deserializedLegacy.hiddenSets().isEmpty());
+    }
+
+    @Test
+    void staleConfigAndLegacyPlaceholdersAutoUpgradeWhilePreservingCustomRulesAndTrackOneArt() throws Exception {
+        Path isolated = tempRoot.resolve("iso-upgrade-" + UUID.randomUUID().toString().substring(0, 8));
+        Files.createDirectories(isolated.resolve("female"));
+        Files.createDirectories(isolated.resolve("male"));
+
+        HiddenSetRule staleFemale = new HiddenSetRule(
+                "HS_FEMALE_COS",
+                "female",
+                "C004",
+                "C002",
+                List.of("旧特征"),
+                "/runtime-assets/tryon/female/HIDDEN_COS.webp",
+                "旧版占位规则",
+                "旧发型",
+                "旧鞋履",
+                "旧姿势",
+                null,
+                "✨ 隐藏限定",
+                true
+        );
+        HiddenSetRule staleMale = new HiddenSetRule(
+                "HS_MALE_STAGE",
+                "male",
+                "C018",
+                "M002",
+                List.of("旧黑上衣"),
+                "/runtime-assets/tryon/male/HIDDEN_STAGE.webp",
+                "旧版练习生规则",
+                "旧发型",
+                "旧鞋履",
+                "旧姿势",
+                null,
+                "✨ 隐藏限定",
+                true
+        );
+        HiddenSetRule customRule = new HiddenSetRule(
+                "HS_CUSTOM_MERCHANT",
+                "female",
+                "C003",
+                "C062",
+                List.of("商家自定义"),
+                "/runtime-assets/tryon/female/HIDDEN_COS.webp",
+                "商家自定义羁绊",
+                "自定义发型",
+                "自定义鞋履",
+                "自定义姿势",
+                null,
+                "✨ 定制限定",
+                false
+        );
+        Files.writeString(
+                isolated.resolve("hidden-sets.json"),
+                objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(List.of(staleFemale, staleMale, customRule)),
+                StandardCharsets.UTF_8
+        );
+
+        byte[] legacyFemalePlaceholder = Files.readAllBytes(Path.of("src/main/resources/static/assets/tryon/C004_C002.webp"));
+        byte[] legacyMalePlaceholder = Files.readAllBytes(Path.of("src/main/resources/static/assets/tryon-male/C018_M002.webp"));
+        byte[] customTrackOneSuit = "CUSTOM_TRACK1_SUIT_BYTES".getBytes(StandardCharsets.UTF_8);
+        Files.write(isolated.resolve("female").resolve("HIDDEN_COS.webp"), legacyFemalePlaceholder);
+        Files.write(isolated.resolve("male").resolve("HIDDEN_STAGE.webp"), legacyMalePlaceholder);
+        Files.write(isolated.resolve("male").resolve("HIDDEN_SUIT.webp"), customTrackOneSuit);
+
+        HiddenSetService service = new HiddenSetService(isolated.toString(), pathValidator, objectMapper);
+        service.init();
+
+        List<HiddenSetRule> upgradedFemale = service.listForGender("female");
+        assertEquals(4, upgradedFemale.size());
+        assertEquals("C091", upgradedFemale.get(0).requiredTopId());
+        assertEquals("C101", upgradedFemale.get(0).requiredBottomId());
+        assertFalse(upgradedFemale.get(0).placeholder());
+        assertTrue(upgradedFemale.stream().anyMatch(r -> "HS_CUSTOM_MERCHANT".equals(r.setId())));
+
+        List<HiddenSetRule> upgradedMale = service.listForGender("male");
+        assertEquals(3, upgradedMale.size());
+        assertEquals("HS_MALE_STAGE", upgradedMale.get(0).setId());
+        assertEquals("T007", upgradedMale.get(0).requiredTopId());
+        assertEquals("K008", upgradedMale.get(0).requiredBottomId());
+        assertFalse(upgradedMale.get(0).placeholder());
+
+        byte[] officialCos = Files.readAllBytes(Path.of("src/main/resources/static/assets/tryon/HIDDEN_COS.webp"));
+        byte[] officialStage = Files.readAllBytes(Path.of("src/main/resources/static/assets/tryon-male/HIDDEN_STAGE.webp"));
+        assertArrayEquals(officialCos, Files.readAllBytes(isolated.resolve("female").resolve("HIDDEN_COS.webp")),
+                "Legacy female placeholder must be upgraded to official transformed image");
+        assertArrayEquals(officialStage, Files.readAllBytes(isolated.resolve("male").resolve("HIDDEN_STAGE.webp")),
+                "Legacy male placeholder must be upgraded to official transformed image");
+        assertArrayEquals(customTrackOneSuit, Files.readAllBytes(isolated.resolve("male").resolve("HIDDEN_SUIT.webp")),
+                "Track-1 custom image must remain untouched");
+        assertTrue(Files.isRegularFile(isolated.resolve(".hidden-seed-manifest.json")));
+    }
+
+    @Test
+    void manifestTrackedOfficialImageAutoUpgradesWhenOutdated() throws Exception {
+        Path isolated = tempRoot.resolve("iso-manifest-" + UUID.randomUUID().toString().substring(0, 8));
+        Files.createDirectories(isolated.resolve("male"));
+
+        byte[] oldSeedBytes = "OLD_OFFICIAL_SEED_V1".getBytes(StandardCharsets.UTF_8);
+        String oldSha = java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest(oldSeedBytes));
+        Files.write(isolated.resolve("male").resolve("HIDDEN_STAGE.webp"), oldSeedBytes);
+        Files.writeString(
+                isolated.resolve(".hidden-seed-manifest.json"),
+                objectMapper.writeValueAsString(Map.of("male/HIDDEN_STAGE.webp", oldSha)),
+                StandardCharsets.UTF_8
+        );
+
+        HiddenSetService service = new HiddenSetService(isolated.toString(), pathValidator, objectMapper);
+        service.init();
+
+        byte[] officialStage = Files.readAllBytes(Path.of("src/main/resources/static/assets/tryon-male/HIDDEN_STAGE.webp"));
+        assertArrayEquals(officialStage, Files.readAllBytes(isolated.resolve("male").resolve("HIDDEN_STAGE.webp")),
+                "Outdated image matching manifest hash must auto-upgrade to latest official asset");
+    }
+
+    @Test
+    void runtimeHiddenImageReturnsNoCacheHeader() throws Exception {
+        MvcResult res = mockMvc.perform(get("/runtime-assets/tryon/female/HIDDEN_COS.webp"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String cacheControl = res.getResponse().getHeader("Cache-Control");
+        assertNotNull(cacheControl, "Cache-Control header must be present on /runtime-assets/**");
+        assertTrue(cacheControl.contains("no-cache"), "Expected no-cache in Cache-Control, got: " + cacheControl);
     }
 
     private static void bumpMtime(Path configFile) throws IOException {

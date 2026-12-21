@@ -226,21 +226,21 @@ class CartAndOutfitAnalysisTests {
         assertEquals("C101", eggFemaleBottom.path("equipBottomId").asString());
 
         JsonNode eggMaleTop = items.get(6);
-        assertEquals("舞台内搭象牙白针织 Polo", eggMaleTop.path("nameZh").asString());
-        assertEquals("#FFFFF0", eggMaleTop.path("colorHex").asString());
-        assertEquals(29.99, eggMaleTop.path("origPriceUsd").asDouble(), 0.0001);
-        assertEquals(22.99, eggMaleTop.path("priceUsd").asDouble(), 0.0001);
-        assertEquals("assets/tryon-male/thumbs/C018.webp", eggMaleTop.path("thumbUrl").asString());
+        assertEquals("舞台内搭黑色圆领卫衣", eggMaleTop.path("nameZh").asString());
+        assertEquals("#22252A", eggMaleTop.path("colorHex").asString());
+        assertEquals(34.99, eggMaleTop.path("origPriceUsd").asDouble(), 0.0001);
+        assertEquals(26.99, eggMaleTop.path("priceUsd").asDouble(), 0.0001);
+        assertEquals("assets/tryon-male/thumbs/T007.webp", eggMaleTop.path("thumbUrl").asString());
         assertEquals("潮酷复古背带裤 · 练习生限定", eggMaleTop.path("eggTag").asString());
-        assertEquals("C018", eggMaleTop.path("equipTopId").asString());
-        assertEquals("M002", eggMaleTop.path("equipBottomId").asString());
+        assertEquals("T007", eggMaleTop.path("equipTopId").asString());
+        assertEquals("K008", eggMaleTop.path("equipBottomId").asString());
 
         JsonNode eggMaleBottom = items.get(7);
-        assertEquals("潮酷复古背带裤 · 练习生限定", eggMaleBottom.path("nameZh").asString());
-        assertEquals("#722F37", eggMaleBottom.path("colorHex").asString());
+        assertEquals("烟灰白背带西裤 · 练习生限定", eggMaleBottom.path("nameZh").asString());
+        assertEquals("#6E7075", eggMaleBottom.path("colorHex").asString());
         assertEquals(29.99, eggMaleBottom.path("origPriceUsd").asDouble(), 0.0001);
         assertEquals(22.99, eggMaleBottom.path("priceUsd").asDouble(), 0.0001);
-        assertEquals("assets/tryon-male/thumbs/M002.webp", eggMaleBottom.path("thumbUrl").asString());
+        assertEquals("assets/tryon-male/thumbs/K008.webp", eggMaleBottom.path("thumbUrl").asString());
         assertEquals("潮酷复古背带裤 · 练习生限定", eggMaleBottom.path("eggTag").asString());
 
         JsonNode builtinC004 = items.get(8);
@@ -646,9 +646,9 @@ class CartAndOutfitAnalysisTests {
         assertEquals(female.path("styleTitle").asString(), femaleRepeat.path("styleTitle").asString());
         assertEquals(female.path("highlights").toString(), femaleRepeat.path("highlights").toString());
 
-        // 2. Hidden male set C018 + M002 (forged unlockedHiddenSetId must not matter)
+        // 2. Hidden male set T007 + K008 (forged unlockedHiddenSetId must not matter)
         JsonNode maleHidden = analyzeJson(
-                "{\"gender\":\"male\",\"topId\":\"C018\",\"bottomId\":\"M002\","
+                "{\"gender\":\"male\",\"topId\":\"T007\",\"bottomId\":\"K008\","
                         + "\"unlockedHiddenSetId\":\"FORGED_ID\"}");
         assertScoreInRange(maleHidden.path("colorScore"));
         assertScoreInRange(maleHidden.path("slimmingScore"));
@@ -659,20 +659,20 @@ class CartAndOutfitAnalysisTests {
         assertEquals("HS_MALE_STAGE", maleHiddenSet.path("setId").asString());
         assertEquals("练习生舞台羁绊 · 全能偶像模式", maleHiddenSet.path("setTitle").asString());
         assertEquals("✨ 隐藏限定", maleHiddenSet.path("plazaBadgeText").asString());
-        assertEquals("蓬松微卷中分黑发", maleHiddenSet.path("hairDesc").asString());
-        assertEquals("复古厚底高帮球鞋", maleHiddenSet.path("shoesDesc").asString());
-        assertEquals("舞台定点侧身微倾 Pose", maleHiddenSet.path("poseDesc").asString());
+        assertEquals("雾感烟灰蓬松中分微卷发配极简银耳骨夹", maleHiddenSet.path("hairDesc").asString());
+        assertEquals("黑色质感亮面皮质乐福鞋配黑袜", maleHiddenSet.path("shoesDesc").asString());
+        assertEquals("黑高领银吊牌配烟灰纯白背带西裤聚光定格", maleHiddenSet.path("poseDesc").asString());
         assertEquals("/runtime-assets/tryon/male/HIDDEN_STAGE.webp",
                 maleHiddenSet.path("transformImageUrl").asString());
         assertEquals(3, maleHidden.path("highlights").size());
-        assertEquals("背带裤与修身黑长裤触发隐藏羁绊，造型师自动为您换上舞台发型、厚底鞋与招牌定点 Pose！",
+        assertEquals("黑色圆领卫衣与烟灰白背带西裤触发隐藏羁绊，造型师已为您换上烟灰蓬松中分、高领银吊牌、亮面黑皮乐福鞋与舞台聚光特效，瞬间开启全能偶像主场！",
                 maleHidden.path("highlights").get(0).asString());
-        assertTrue(maleHidden.path("highlights").get(1).asString().contains("象牙白针织Polo衫"));
-        assertTrue(maleHidden.path("highlights").get(1).asString().contains("酒红高腰西装裤（男款）"));
+        assertTrue(maleHidden.path("highlights").get(1).asString().contains("黑色圆领卫衣"));
+        assertTrue(maleHidden.path("highlights").get(1).asString().contains("烟灰白背带西裤"));
         assertFalse(maleHidden.path("highlights").get(2).asString().isBlank());
-        assertEquals(59.98, maleHidden.path("origTotalUsd").asDouble(), 0.0001);
-        assertEquals(45.98, maleHidden.path("promoTotalUsd").asDouble(), 0.0001);
-        assertEquals(14.0, maleHidden.path("savedUsd").asDouble(), 0.0001);
+        assertEquals(64.98, maleHidden.path("origTotalUsd").asDouble(), 0.0001);
+        assertEquals(49.98, maleHidden.path("promoTotalUsd").asDouble(), 0.0001);
+        assertEquals(15.0, maleHidden.path("savedUsd").asDouble(), 0.0001);
 
         // 3. Hidden female set C091 + C101
         JsonNode femaleHidden = analyzeJson("{\"gender\":\"female\",\"topId\":\"C091\",\"bottomId\":\"C101\"}");
