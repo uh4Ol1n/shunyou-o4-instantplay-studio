@@ -51,14 +51,11 @@ body {
 }
 
 body {
+  /* H25：作为 .bg-glow（absolute）的定位锚点；渐变背景整体移入 .page-shell 居中列 */
+  position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  background:
-    radial-gradient(circle at 12% -10%, rgba(255, 45, 111, 0.22), transparent 42%),
-    radial-gradient(circle at 100% 8%, rgba(201, 162, 39, 0.16), transparent 38%),
-    linear-gradient(180deg, #1D1B3A 0%, var(--bg-deep) 45%, var(--bg-deep-2) 100%);
   background-color: var(--bg-deep);
-  background-attachment: fixed;
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
   font-size: 15px;
@@ -107,8 +104,10 @@ img {
 }
 
 /* Decorative background glows */
+/* H25：fixed 改 absolute，随页面滚动（锚定 position:relative 的 body；
+   plaza.html 中光晕与 .page-shell 为兄弟节点，尺寸/偏移/blur 保持不变） */
 .bg-glow {
-  position: fixed;
+  position: absolute;
   width: 260px;
   height: 260px;
   border-radius: 50%;
@@ -134,9 +133,17 @@ img {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 960px;
+  /* H25：与其他页一致的 480px 居中列（对齐 mall.css .page-shell 规格） */
+  max-width: 480px;
+  min-height: 100vh;
   margin: 0 auto;
   padding: 14px 14px calc(30px + env(safe-area-inset-bottom, 0px));
+  /* H25：原 body 全屏渐变整体移入居中列，列外仅露纯色 --bg-deep */
+  background:
+    radial-gradient(circle at 12% -10%, rgba(255, 45, 111, 0.22), transparent 42%),
+    radial-gradient(circle at 100% 8%, rgba(201, 162, 39, 0.16), transparent 38%),
+    linear-gradient(180deg, #1D1B3A 0%, var(--bg-deep) 45%, var(--bg-deep-2) 100%);
+  background-color: var(--bg-deep);
 }
 
 /* ==========================================================================

@@ -13,7 +13,6 @@
     <header class="top-bar">
       <button type="button" id="top-back-btn" class="top-back-btn" aria-label="返回">‹</button>
       <h1 id="cart-title" class="top-title">我的购物车</h1>
-      <a id="top-cart-link" class="top-cart-btn" href="cart.html" aria-label="购物车，共 0 件">🛒<span id="top-cart-badge" class="cart-badge" aria-hidden="true">0</span></a>
     </header>
 
     <main id="cart-main" class="cart-main">
@@ -52,12 +51,49 @@
       </div>
 
       <div id="cart-list" class="cart-list" role="list" aria-label="购物车商品列表" aria-busy="false" hidden></div>
+
+      <section class="cart-import-section" aria-label="导入我的单品图">
+        <h3 class="cart-import-title">📤 导入我的单品图</h3>
+        <p class="cart-import-hint">支持 JPG / PNG / WebP，不超过 5MB；系统会自动去白边裁剪并加入购物车。</p>
+        <label class="cart-field-label" for="cart-import-file">选择商品图片</label>
+        <input type="file" id="cart-import-file" class="cart-input cart-file-input" accept="image/jpeg,image/png,image/webp">
+        <label class="cart-field-label" for="cart-import-name">商品名称</label>
+        <input type="text" id="cart-import-name" class="cart-input" maxlength="60" placeholder="例如：燕麦色法式针织开衫（1-60字）" autocomplete="off">
+        <div class="cart-import-grid">
+          <div>
+            <label class="cart-field-label" for="cart-import-gender">适用性别</label>
+            <select id="cart-import-gender" class="cart-input">
+              <option value="female">女装</option>
+              <option value="male">男装</option>
+            </select>
+          </div>
+          <div>
+            <label class="cart-field-label" for="cart-import-slot">单品部位</label>
+            <select id="cart-import-slot" class="cart-input">
+              <option value="top">上衣</option>
+              <option value="bottom">下装</option>
+            </select>
+          </div>
+        </div>
+        <div class="cart-import-grid">
+          <div>
+            <label class="cart-field-label" for="cart-import-orig-price">原价 USD（可选）</label>
+            <input type="number" id="cart-import-orig-price" class="cart-input" min="0" step="0.01" inputmode="decimal" placeholder="39.99">
+          </div>
+          <div>
+            <label class="cart-field-label" for="cart-import-price">现价 USD（可选）</label>
+            <input type="number" id="cart-import-price" class="cart-input" min="0" step="0.01" inputmode="decimal" placeholder="27.99">
+          </div>
+        </div>
+        <div id="cart-import-error" class="cart-import-error" role="alert" hidden></div>
+        <button type="button" id="btn-cart-import" class="btn-primary cart-import-submit">🧺 智能裁剪并导入购物车</button>
+      </section>
     </main>
 
     <div id="cart-bottom-bar" class="cart-bottom-bar" hidden>
       <label class="cart-select-all-wrap" for="cart-select-all">
         <input type="checkbox" id="cart-select-all">
-        <span>全选(≤2件)</span>
+        <span>全选</span>
       </label>
       <div class="cart-total-wrap">合计<strong id="cart-total" class="cart-total">$0.00</strong></div>
       <button type="button" id="btn-cart-checkout" class="btn-cart-checkout" disabled>结算(0)</button>

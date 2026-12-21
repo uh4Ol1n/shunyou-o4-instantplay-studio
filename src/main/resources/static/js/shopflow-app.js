@@ -3,7 +3,10 @@
 
   var REQUEST_TIMEOUT_MS = 8000;
   var TOAST_DURATION_MS = 3200;
-  var MAX_CHECKOUT_ITEMS = 2;
+  // 前端结算护栏：单次结算最多 50 件（与后端护栏一致）
+  var MAX_CHECKOUT_ITEMS = 50;
+  // 导入图片大小上限：5MB
+  var CART_IMPORT_MAX_BYTES = 5 * 1024 * 1024;
   var DEMO_PAY_DELAY_MS = 800;
   var SVG_NS = "http" + "://www.w3.org/2000/svg";
 
@@ -14,7 +17,8 @@
     loadSeq: 0,
     removingId: "",
     userId: "",
-    catalogLookup: {}
+    catalogLookup: {},
+    cartImporting: false
   };
 
   var payState = {
@@ -648,6 +652,7 @@
 
   function updateTopCartBadge(count) {
     var n = Math.max(0, Math.floor(Number(count) || 0));
+    // 购物车页已移除顶部购物车图标：节点不存在时跳过刷新，不抛错
     var badge = $("top-cart-badge");
     if (badge) badge.textContent = String(n);
     var link = $("top-cart-link");
@@ -709,8 +714,9 @@
       var id = safeString(items[i] && items[i].itemId).trim();
       if (id) valid[id] = true;
     }
+    // 仅过滤失效与重复项，不做件数截断（件数护栏在结算入口拦截）
     var out = [];
-    for (var j = 0; j < selected.length && out.length < MAX_CHECKOUT_ITEMS; j += 1) {
+    for (var j = 0; j < selected.length; j += 1) {
       if (valid[selected[j]] && out.indexOf(selected[j]) === -1) out.push(selected[j]);
     }
     return out;
@@ -873,22 +879,24 @@
     setText(cartDom.cartTotal, formatUsd(total));
     if (cartDom.cartCheckoutBtn) {
       cartDom.cartCheckoutBtn.textContent = "结算(" + count + ")";
-      var canCheckout = count === 1 || count === 2;
+      // >50 件不灰按钮：保持可点，交由 handleCartCheckout 的 toast 拦截（D6）
+      var canCheckout = count >= 1;
       cartDom.cartCheckoutBtn.disabled = !canCheckout;
       cartDom.cartCheckoutBtn.setAttribute("aria-disabled", canCheckout ? "false" : "true");
     }
 
     if (cartDom.cartSelectAll) {
-      var firstIds = getCartItemIds(cartState.items.slice(0, MAX_CHECKOUT_ITEMS));
-      var allFirstSelected = firstIds.length > 0;
-      for (var k = 0; k < firstIds.length; k += 1) {
-        if (cartState.selectedIds.indexOf(firstIds[k]) === -1) {
-          allFirstSelected = false;
+      // 全选覆盖车内全部商品（内置/彩蛋/加购/导入），半选态沿用 indeterminate
+      var allIds = getCartItemIds(cartState.items);
+      var allSelected = allIds.length > 0;
+      for (var k = 0; k < allIds.length; k += 1) {
+        if (cartState.selectedIds.indexOf(allIds[k]) === -1) {
+          allSelected = false;
           break;
         }
       }
-      cartDom.cartSelectAll.checked = allFirstSelected;
-      cartDom.cartSelectAll.indeterminate = !allFirstSelected && count > 0;
+      cartDom.cartSelectAll.checked = allSelected;
+      cartDom.cartSelectAll.indeterminate = !allSelected && count > 0;
     }
   }
 
@@ -920,12 +928,6 @@
     var idx = cartState.selectedIds.indexOf(itemId);
     if (checked) {
       if (idx !== -1) return;
-      if (cartState.selectedIds.length >= MAX_CHECKOUT_ITEMS) {
-        if (checkbox) checkbox.checked = false;
-        showToast("演示付款一次最多 2 件");
-        syncCartBottomUI();
-        return;
-      }
       cartState.selectedIds.push(itemId);
     } else if (idx !== -1) {
       cartState.selectedIds.splice(idx, 1);
@@ -935,7 +937,7 @@
 
   function handleCartSelectAll(checked) {
     if (checked) {
-      cartState.selectedIds = getCartItemIds(cartState.items.slice(0, MAX_CHECKOUT_ITEMS));
+      cartState.selectedIds = getCartItemIds(cartState.items);
     } else {
       cartState.selectedIds = [];
     }
@@ -992,8 +994,13 @@
       return;
     }
     var valid = filterSelectedIds(cartState.selectedIds, cartState.items);
-    if (valid.length < 1 || valid.length > MAX_CHECKOUT_ITEMS) {
-      showToast("请先勾选 1–2 件商品");
+    if (valid.length < 1) {
+      showToast("请先勾选商品");
+      return;
+    }
+    if (valid.length > MAX_CHECKOUT_ITEMS) {
+      // 超过前端护栏：仅提示，不发起结算跳转
+      showToast("单次结算最多 " + MAX_CHECKOUT_ITEMS + " 件");
       return;
     }
     var encoded = [];
@@ -1041,6 +1048,120 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     导入我的单品图（自 play 抽屉迁入购物车页，复用冻结的 DataService.importCartItem）
+     ------------------------------------------------------------------------ */
+
+  function showCartImportError(message) {
+    if (!cartDom.cartImportError) return;
+    cartDom.cartImportError.textContent = message || "";
+    cartDom.cartImportError.hidden = !message;
+  }
+
+  function updateCartImportButton(isBusy) {
+    if (!cartDom.btnCartImport) return;
+    cartDom.btnCartImport.disabled = Boolean(isBusy);
+    cartDom.btnCartImport.textContent = isBusy ? "正在裁剪并导入..." : "🧺 智能裁剪并导入购物车";
+  }
+
+  function handleCartImport() {
+    if (cartState.cartImporting) return;
+    showCartImportError("");
+    var root = getOOTD();
+    var ds = root && root.DataService;
+    if (!ds || ds.mode !== "api") {
+      showCartImportError("离线演示模式暂不支持导入，请连接服务后重试。");
+      return;
+    }
+    var file = (cartDom.cartImportFile && cartDom.cartImportFile.files && cartDom.cartImportFile.files[0]) || null;
+    var name = safeString(cartDom.cartImportName && cartDom.cartImportName.value).trim();
+    if (!file) {
+      showCartImportError("请选择要导入的商品图片（JPG / PNG / WebP）。");
+      return;
+    }
+    // 格式校验：MIME 或扩展名任一命中 jpeg/png/webp 即放行
+    var mime = safeString(file.type).trim().toLowerCase();
+    var fileName = safeString(file.name).trim().toLowerCase();
+    var extOk = /\.(jpe?g|png|webp)$/.test(fileName);
+    var mimeOk = mime === "image/jpeg" || mime === "image/jpg" || mime === "image/png" || mime === "image/webp";
+    if (!mimeOk && !extOk) {
+      showCartImportError("仅支持 JPG、PNG、WebP 格式图片。");
+      return;
+    }
+    var size = Number(file.size);
+    if (!(size > 0 && size <= CART_IMPORT_MAX_BYTES)) {
+      showCartImportError("图片大小须大于 0 且不超过 5MB。");
+      return;
+    }
+    if (name.length < 1 || name.length > 60) {
+      showCartImportError("商品名称需为 1-60 个字符。");
+      return;
+    }
+    var gender = safeString(cartDom.cartImportGender && cartDom.cartImportGender.value).trim().toLowerCase();
+    if (gender !== "male" && gender !== "female") gender = "female";
+    var slot = safeString(cartDom.cartImportSlot && cartDom.cartImportSlot.value).trim().toLowerCase();
+    if (slot !== "top" && slot !== "bottom") slot = "top";
+    // 价格可选：留空为 null，否则必须是大于 0 的有限数字
+    var origRaw = safeString(cartDom.cartImportOrigPrice && cartDom.cartImportOrigPrice.value).trim();
+    var priceRaw = safeString(cartDom.cartImportPrice && cartDom.cartImportPrice.value).trim();
+    var origNum = origRaw === "" ? null : Number(origRaw);
+    var priceNum = priceRaw === "" ? null : Number(priceRaw);
+    if (origNum !== null && (!isFinite(origNum) || origNum <= 0)) {
+      showCartImportError("原价需为大于 0 的数字，或留空使用默认价。");
+      return;
+    }
+    if (priceNum !== null && (!isFinite(priceNum) || priceNum <= 0)) {
+      showCartImportError("现价需为大于 0 的数字，或留空使用默认价。");
+      return;
+    }
+    if (origNum !== null && priceNum !== null && origNum < priceNum) {
+      showCartImportError("原价不能低于现价，请检查价格。");
+      return;
+    }
+    if (typeof ds.importCartItem !== "function") {
+      showCartImportError("当前环境暂不支持导入，请稍后重试。");
+      return;
+    }
+    cartState.cartImporting = true;
+    updateCartImportButton(true);
+    Promise.resolve(ds.importCartItem({
+      file: file,
+      nameZh: name,
+      gender: gender,
+      slot: slot,
+      priceUsd: priceNum !== null ? priceNum : undefined,
+      origPriceUsd: origNum !== null ? origNum : undefined
+    })).catch(function () {
+      return null;
+    }).then(function (res) {
+      cartState.cartImporting = false;
+      updateCartImportButton(false);
+      if (!res) {
+        showCartImportError("离线演示模式或网络异常，导入未完成，请稍后重试。");
+        return;
+      }
+      if (!res.ok) {
+        var msg = res.status === 409
+          ? (res.message || "购物车导入商品已达上限")
+          : (res.message || "导入失败，请稍后重试");
+        showCartImportError(msg);
+        return;
+      }
+      // 成功：清空文件/名称/原价/现价四个输入（性别与部位保留用户选择）
+      if (cartDom.cartImportFile) cartDom.cartImportFile.value = "";
+      if (cartDom.cartImportName) cartDom.cartImportName.value = "";
+      if (cartDom.cartImportOrigPrice) cartDom.cartImportOrigPrice.value = "";
+      if (cartDom.cartImportPrice) cartDom.cartImportPrice.value = "";
+      var imported = res.item || {};
+      // shopflow 的 showToast 为单参固定时长，此处沿用其现有签名
+      showToast(imported.cropMode === "java-fallback"
+        ? "导入成功（引擎离线，已用轻量裁剪）"
+        : "导入成功，已加入购物车！");
+      // 刷新车列表：loadCartList 内部同步标题、角标与底部结算栏
+      loadCartList();
+    });
+  }
+
   function cacheCartDom() {
     cartDom.topBackBtn = $("top-back-btn");
     cartDom.topCartLink = $("top-cart-link");
@@ -1057,6 +1178,14 @@
     cartDom.cartTotal = $("cart-total");
     cartDom.cartCheckoutBtn = $("btn-cart-checkout");
     cartDom.cartEmptyGo = $("cart-empty-go");
+    cartDom.cartImportFile = $("cart-import-file");
+    cartDom.cartImportName = $("cart-import-name");
+    cartDom.cartImportGender = $("cart-import-gender");
+    cartDom.cartImportSlot = $("cart-import-slot");
+    cartDom.cartImportOrigPrice = $("cart-import-orig-price");
+    cartDom.cartImportPrice = $("cart-import-price");
+    cartDom.cartImportError = $("cart-import-error");
+    cartDom.btnCartImport = $("btn-cart-import");
   }
 
   function initCartPage() {
@@ -1076,6 +1205,14 @@
     on(cartDom.cartCheckoutBtn, "click", handleCartCheckout);
     on(cartDom.cartSelectAll, "change", function () {
       handleCartSelectAll(Boolean(cartDom.cartSelectAll.checked));
+    });
+    // 导入接线在模式分支之前绑定：mock 模式点击导入时给出引导错误而非静默
+    on(cartDom.btnCartImport, "click", handleCartImport);
+    on(cartDom.cartImportFile, "change", function () {
+      showCartImportError("");
+    });
+    on(cartDom.cartImportName, "input", function () {
+      showCartImportError("");
     });
 
     if (!isApiMode()) {
@@ -1104,7 +1241,7 @@
       if (ids.indexOf(id) === -1) ids.push(id);
     }
     if (ids.length < 1 || ids.length > MAX_CHECKOUT_ITEMS) {
-      return { ok: false, message: "演示付款一次仅支持 1–2 件商品，请返回重新选择。" };
+      return { ok: false, message: "演示付款一次仅支持 1–" + MAX_CHECKOUT_ITEMS + " 件商品，请返回重新选择。" };
     }
     return { ok: true, ids: ids };
   }

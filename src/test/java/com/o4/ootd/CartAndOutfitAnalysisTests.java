@@ -600,7 +600,7 @@ class CartAndOutfitAnalysisTests {
                 .andExpect(jsonPath("$.code").value("INVALID_PARAM"));
 
         StringBuilder tooMany = new StringBuilder("{\"userId\":\"u6\",\"items\":[");
-        for (int i = 0; i < 21; i++) {
+        for (int i = 0; i < 51; i++) {
             if (i > 0) {
                 tooMany.append(',');
             }
