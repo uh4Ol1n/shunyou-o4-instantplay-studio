@@ -72,9 +72,9 @@ public class TryonWardrobeService {
     private static final Pattern CUSTOM_SEQ_PATTERN = Pattern.compile("^U(\\d+)$");
 
     private static final List<String> FEMALE_BUILTIN_TOPS = List.of(
-            "C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075");
+            "C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075", "C091", "C111", "C112");
     private static final List<String> FEMALE_BUILTIN_BOTTOMS = List.of(
-            "C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085");
+            "C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085", "C101", "C121", "C122");
     private static final List<String> MALE_BUILTIN_TOPS = List.of("C013", "C014", "C018");
     private static final List<String> MALE_BUILTIN_BOTTOMS = List.of("M002", "C012", "C016");
 
@@ -739,6 +739,18 @@ public class TryonWardrobeService {
                     "C075", "奶白泡泡袖衬衫", "Cream Puff-Sleeve Blouse",
                     "女装", slot, gender, "奶白", "#F6F2E8", 29.99, 21.99,
                     thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C091" -> new TryonWardrobeItem(
+                    "C091", "雾蓝珍珠蕾丝胸衣", "Mist Blue Pearl Lace Corset Top",
+                    "女装", slot, gender, "雾蓝", "#738CA3", 42.99, 29.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C111" -> new TryonWardrobeItem(
+                    "C111", "月白交领冰蓝披帛上衣", "Moon White Cross-Collar Ice-Blue Stole Top",
+                    "女装", slot, gender, "月白", "#DDEAF4", 45.99, 31.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C112" -> new TryonWardrobeItem(
+                    "C112", "冰蓝金边樱粉结马甲衬衫", "Sky Blue Gold-Trim Vest Blouse with Pink Bow",
+                    "女装", slot, gender, "冰蓝", "#89B9DB", 49.99, 35.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
             case "C081" -> new TryonWardrobeItem(
                     "C081", "灰蓝垂感阔腿裤", "Slate Blue Drape Wide-Leg Pants",
                     "女装", slot, gender, "雾霾蓝", "#6C8EAD", 32.99, 23.99,
@@ -758,6 +770,18 @@ public class TryonWardrobeService {
             case "C085" -> new TryonWardrobeItem(
                     "C085", "千鸟格百褶短裙", "Houndstooth Pleated Mini Skirt",
                     "女装", slot, gender, "黑白格", "#3A3D42", 26.99, 18.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C101" -> new TryonWardrobeItem(
+                    "C101", "雾蓝蕾丝六层蓬蓬裙", "Mist Blue 6-Tier Lace Cake Skirt",
+                    "女装", slot, gender, "雾蓝", "#7A93AA", 48.99, 34.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C121" -> new TryonWardrobeItem(
+                    "C121", "藏青樱粉流苏百褶长裙", "Navy Pleated Skirt with Sakura Tassel Belt",
+                    "女装", slot, gender, "藏青", "#1D2C4D", 46.99, 32.99,
+                    thumbUrl, false, TryonTaskStatus.COMPLETED);
+            case "C122" -> new TryonWardrobeItem(
+                    "C122", "冰蓝云纹金边荷叶半裙", "Sky Blue Cloud-Pattern Gold-Trim Ruffle Skirt",
+                    "女装", slot, gender, "冰蓝", "#98C4E2", 48.99, 34.99,
                     thumbUrl, false, TryonTaskStatus.COMPLETED);
             default -> null;
         };

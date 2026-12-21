@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>OOTD 穿搭猜价拆礼盒 · 时尚大促体验</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FF2D6F'/%3E%3Cpath d='M10 11L16 8L22 11L24 16L21 17V24H11V17L8 16Z' fill='%23FFF'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles/play.css">
+  <link rel="stylesheet" href="styles/play.css?v=20261220h">
 </head>
 <body>
   <!-- Layer 0: Non-interactive e-commerce light feed background -->
@@ -108,53 +108,119 @@
   <!-- Gift Box Modal -->
   <div id="gift-box-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="gift-price-summary" hidden>
     <div class="modal-dialog gift-modal-dialog">
+      <canvas id="gift-confetti-canvas" class="gift-confetti-canvas" aria-hidden="true"></canvas>
       <button type="button" id="btn-close-gift-modal" class="modal-close-x" aria-label="关闭礼盒弹窗">×</button>
       <div id="gift-price-summary" class="gift-price-summary"></div>
       <div id="gift-grade-badge" class="gift-grade-badge" hidden></div>
       <div class="gift-fairness-note">猜价准度仅决定称号，不影响礼盒真实中奖概率</div>
       <div id="gift-eval-comment" class="gift-eval-comment" hidden></div>
       <div id="gift-box-stage" class="gift-box-stage">
-        <button type="button" id="gift-box-emblem-btn" class="gift-box-emblem-btn" aria-label="点击礼盒拆开">
-          <svg class="gift-box-svg" viewBox="0 0 120 120" width="96" height="96" aria-hidden="true">
-            <defs>
-              <linearGradient id="gift-box-body-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FF477E"></stop>
-                <stop offset="55%" stop-color="#FF2D6F"></stop>
-                <stop offset="100%" stop-color="#C9184A"></stop>
-              </linearGradient>
-              <linearGradient id="gift-box-lid-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#FF6B98"></stop>
-                <stop offset="100%" stop-color="#E01E5A"></stop>
-              </linearGradient>
-              <linearGradient id="gift-ribbon-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#FFE17D"></stop>
-                <stop offset="55%" stop-color="#F5C451"></stop>
-                <stop offset="100%" stop-color="#D99B26"></stop>
-              </linearGradient>
-            </defs>
-            <ellipse cx="60" cy="108" rx="38" ry="6" fill="rgba(24, 27, 34, 0.22)"></ellipse>
-            <!-- Box base -->
-            <rect x="24" y="48" width="72" height="56" rx="8" fill="url(#gift-box-body-grad)"></rect>
-            <rect x="60" y="48" width="36" height="56" rx="4" fill="rgba(0, 0, 0, 0.1)"></rect>
-            <!-- Vertical ribbon on base -->
-            <rect x="53" y="48" width="14" height="56" fill="url(#gift-ribbon-grad)"></rect>
-            <!-- Lid shadow -->
-            <rect x="24" y="48" width="72" height="7" fill="rgba(0, 0, 0, 0.14)"></rect>
-            <!-- Lid -->
-            <rect x="18" y="33" width="84" height="19" rx="6" fill="url(#gift-box-lid-grad)"></rect>
-            <!-- Ribbon on lid -->
-            <rect x="53" y="33" width="14" height="19" fill="url(#gift-ribbon-grad)"></rect>
-            <!-- Bow -->
-            <path d="M58 34 C44 16, 26 20, 32 33 C36 39, 50 37, 58 34 Z" fill="url(#gift-ribbon-grad)"></path>
-            <path d="M62 34 C76 16, 94 20, 88 33 C84 39, 70 37, 62 34 Z" fill="url(#gift-ribbon-grad)"></path>
-            <circle cx="60" cy="34" r="6" fill="#FFE694" stroke="#D99B26" stroke-width="1.5"></circle>
-            <!-- Sparkles -->
-            <path d="M16 24 L18 28 L22 30 L18 32 L16 36 L14 32 L10 30 L14 28 Z" fill="#F5C451"></path>
-            <path d="M104 20 L105.5 23 L108.5 24.5 L105.5 26 L104 29 L102.5 26 L99.5 24.5 L102.5 23 Z" fill="#FF477E"></path>
-          </svg>
-        </button>
-        <div id="gift-box-subtitle" class="gift-box-subtitle">点击礼盒拆开，有机会赢取大促优惠券</div>
-        <button type="button" id="gift-box-btn" class="gift-box-btn">打开礼盒</button>
+        <svg class="sr-only" width="0" height="0" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="gift-shell-body-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FF5C8D"></stop>
+              <stop offset="55%" stop-color="#FF2D6F"></stop>
+              <stop offset="100%" stop-color="#C81A4E"></stop>
+            </linearGradient>
+            <linearGradient id="gift-shell-lid-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FF7BA5"></stop>
+              <stop offset="100%" stop-color="#E21F5B"></stop>
+            </linearGradient>
+            <linearGradient id="gift-shell-ribbon-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFF0A8"></stop>
+              <stop offset="50%" stop-color="#F6C453"></stop>
+              <stop offset="100%" stop-color="#D4951F"></stop>
+            </linearGradient>
+            <linearGradient id="gift-orb-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFF8D2"></stop>
+              <stop offset="50%" stop-color="#FFD45E"></stop>
+              <stop offset="100%" stop-color="#E59C18"></stop>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div id="gift-shell-arena" class="gift-shell-arena">
+          <div id="gift-burst-glow" class="gift-burst-glow" aria-hidden="true"></div>
+          <div id="gift-mystery-orb" class="gift-mystery-orb" aria-hidden="true">
+            <svg viewBox="0 0 54 40" width="50" height="38" aria-hidden="true">
+              <rect x="2" y="4" width="50" height="32" rx="6" fill="url(#gift-orb-grad)" stroke="#FFFFFF" stroke-width="2.5"></rect>
+              <path d="M2,15 A5,5 0 0 1 2,25" fill="#FFF7FA"></path>
+              <path d="M52,15 A5,5 0 0 0 52,25" fill="#FFF7FA"></path>
+              <text x="27" y="26" text-anchor="middle" fill="#8C4B00" font-size="16" font-weight="900">券</text>
+            </svg>
+          </div>
+          <button type="button" class="gift-shell-box" data-box-idx="0" aria-label="拆开第 1 个盲盒">
+            <svg class="gift-shell-svg" viewBox="0 0 120 128" width="84" height="90" aria-hidden="true">
+              <ellipse cx="60" cy="116" rx="38" ry="6" fill="rgba(24, 27, 34, 0.2)"></ellipse>
+              <g class="gift-svg-body">
+                <rect x="24" y="54" width="72" height="58" rx="9" fill="url(#gift-shell-body-grad)"></rect>
+                <rect x="60" y="54" width="36" height="58" rx="5" fill="rgba(0, 0, 0, 0.1)"></rect>
+                <rect x="53" y="54" width="14" height="58" fill="url(#gift-shell-ribbon-grad)"></rect>
+                <rect x="24" y="54" width="72" height="7" fill="rgba(0, 0, 0, 0.15)"></rect>
+                <circle cx="60" cy="83" r="11" fill="#FFF6D6" stroke="#D4951F" stroke-width="2"></circle>
+                <text x="60" y="88" text-anchor="middle" fill="#C81A4E" font-size="13" font-weight="900">?</text>
+              </g>
+              <g class="gift-svg-lid">
+                <rect x="18" y="38" width="84" height="20" rx="6" fill="url(#gift-shell-lid-grad)"></rect>
+                <rect x="53" y="38" width="14" height="20" fill="url(#gift-shell-ribbon-grad)"></rect>
+                <path d="M58 39 C43 20, 24 24, 31 38 C36 44, 50 42, 58 39 Z" fill="url(#gift-shell-ribbon-grad)"></path>
+                <path d="M62 39 C77 20, 96 24, 89 38 C84 44, 70 42, 62 39 Z" fill="url(#gift-shell-ribbon-grad)"></path>
+                <circle cx="60" cy="39" r="6" fill="#FFE89C" stroke="#D4951F" stroke-width="1.5"></circle>
+              </g>
+            </svg>
+          </button>
+          <button type="button" class="gift-shell-box" data-box-idx="1" aria-label="拆开第 2 个盲盒">
+            <svg class="gift-shell-svg" viewBox="0 0 120 128" width="84" height="90" aria-hidden="true">
+              <ellipse cx="60" cy="116" rx="38" ry="6" fill="rgba(24, 27, 34, 0.2)"></ellipse>
+              <g class="gift-svg-body">
+                <rect x="24" y="54" width="72" height="58" rx="9" fill="url(#gift-shell-body-grad)"></rect>
+                <rect x="60" y="54" width="36" height="58" rx="5" fill="rgba(0, 0, 0, 0.1)"></rect>
+                <rect x="53" y="54" width="14" height="58" fill="url(#gift-shell-ribbon-grad)"></rect>
+                <rect x="24" y="54" width="72" height="7" fill="rgba(0, 0, 0, 0.15)"></rect>
+                <circle cx="60" cy="83" r="11" fill="#FFF6D6" stroke="#D4951F" stroke-width="2"></circle>
+                <text x="60" y="88" text-anchor="middle" fill="#C81A4E" font-size="13" font-weight="900">?</text>
+              </g>
+              <g class="gift-svg-lid">
+                <rect x="18" y="38" width="84" height="20" rx="6" fill="url(#gift-shell-lid-grad)"></rect>
+                <rect x="53" y="38" width="14" height="20" fill="url(#gift-shell-ribbon-grad)"></rect>
+                <path d="M58 39 C43 20, 24 24, 31 38 C36 44, 50 42, 58 39 Z" fill="url(#gift-shell-ribbon-grad)"></path>
+                <path d="M62 39 C77 20, 96 24, 89 38 C84 44, 70 42, 62 39 Z" fill="url(#gift-shell-ribbon-grad)"></path>
+                <circle cx="60" cy="39" r="6" fill="#FFE89C" stroke="#D4951F" stroke-width="1.5"></circle>
+              </g>
+            </svg>
+          </button>
+          <button type="button" class="gift-shell-box" data-box-idx="2" aria-label="拆开第 3 个盲盒">
+            <svg class="gift-shell-svg" viewBox="0 0 120 128" width="84" height="90" aria-hidden="true">
+              <ellipse cx="60" cy="116" rx="38" ry="6" fill="rgba(24, 27, 34, 0.2)"></ellipse>
+              <g class="gift-svg-body">
+                <rect x="24" y="54" width="72" height="58" rx="9" fill="url(#gift-shell-body-grad)"></rect>
+                <rect x="60" y="54" width="36" height="58" rx="5" fill="rgba(0, 0, 0, 0.1)"></rect>
+                <rect x="53" y="54" width="14" height="58" fill="url(#gift-shell-ribbon-grad)"></rect>
+                <rect x="24" y="54" width="72" height="7" fill="rgba(0, 0, 0, 0.15)"></rect>
+                <circle cx="60" cy="83" r="11" fill="#FFF6D6" stroke="#D4951F" stroke-width="2"></circle>
+                <text x="60" y="88" text-anchor="middle" fill="#C81A4E" font-size="13" font-weight="900">?</text>
+              </g>
+              <g class="gift-svg-lid">
+                <rect x="18" y="38" width="84" height="20" rx="6" fill="url(#gift-shell-lid-grad)"></rect>
+                <rect x="53" y="38" width="14" height="20" fill="url(#gift-shell-ribbon-grad)"></rect>
+                <path d="M58 39 C43 20, 24 24, 31 38 C36 44, 50 42, 58 39 Z" fill="url(#gift-shell-ribbon-grad)"></path>
+                <path d="M62 39 C77 20, 96 24, 89 38 C84 44, 70 42, 62 39 Z" fill="url(#gift-shell-ribbon-grad)"></path>
+                <circle cx="60" cy="39" r="6" fill="#FFE89C" stroke="#D4951F" stroke-width="1.5"></circle>
+              </g>
+            </svg>
+          </button>
+        </div>
+        <div id="gift-box-subtitle" class="gift-box-subtitle">正在高速洗盒，请盯紧神秘金光...</div>
+        <div id="gift-shuffle-cta-wrap" class="gift-shuffle-cta-wrap" hidden>
+          <button type="button" id="btn-start-shell-shuffle" class="btn-primary gift-start-shuffle-btn">🎲 开始抽取</button>
+        </div>
+        <div id="gift-zero-chances-cta" class="gift-zero-chances-cta" hidden>
+          <div class="gift-zero-title">✨ 本场机会已用完，完成任一小任务立得 +1 次拆盒机会</div>
+          <div class="gift-zero-actions">
+            <button type="button" id="btn-gift-zero-invite" class="btn-secondary">🔗 复制邀请链 (+1次)</button>
+            <button type="button" id="btn-gift-zero-plaza" class="btn-primary">🏆 投稿穿搭榜 (+1次)</button>
+          </div>
+          <div id="gift-zero-feedback" class="share-feedback-note" aria-live="polite" hidden></div>
+        </div>
       </div>
       <div id="gift-error-region" class="gift-error-region" aria-live="polite" hidden></div>
       <div id="draw-result-container" aria-live="polite" hidden></div>
@@ -286,13 +352,140 @@
     </div>
   </div>
 
+  <!-- Hidden Set First-Unlock Themed Celebration Overlay (pointer-events: none) -->
+  <div id="hidden-unlock-fx" class="hidden-unlock-fx" aria-live="polite" aria-atomic="true" hidden>
+    <div class="hidden-fx-scrim" aria-hidden="true"></div>
+    <canvas id="hidden-unlock-canvas" class="hidden-unlock-canvas" aria-hidden="true"></canvas>
+    <span id="hidden-fx-sr-text" class="sr-only"></span>
+    <div id="hidden-unlock-banner" class="hidden-unlock-banner">
+      <svg
+        id="hidden-fx-art-svg"
+        class="hidden-fx-art-svg"
+        viewBox="0 0 1080 310"
+        role="img"
+        aria-label="您发现了隐藏套装！雾蓝瓷偶 · 珍珠茶会"
+      >
+        <defs>
+          <linearGradient id="hiddenFxEyebrowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFF4CF" />
+            <stop offset="38%" stop-color="#FFFFFF" />
+            <stop offset="72%" stop-color="#DCEEFF" />
+            <stop offset="100%" stop-color="#FFE9B0" />
+          </linearGradient>
+
+          <linearGradient id="hiddenFxTitleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF" />
+            <stop offset="22%" stop-color="#E8F4FF" />
+            <stop offset="48%" stop-color="#ABCDE9" />
+            <stop offset="56%" stop-color="#769BC0" />
+            <stop offset="78%" stop-color="#D6EBFC" />
+            <stop offset="100%" stop-color="#F7FBFF" />
+          </linearGradient>
+
+          <!-- HS_FEMALE_HERON: 霜雪白鹭 · 绯樱雅舞 -->
+          <linearGradient id="hiddenFxHeronEyebrowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFE4EE" />
+            <stop offset="45%" stop-color="#FFFFFF" />
+            <stop offset="100%" stop-color="#D8F1FF" />
+          </linearGradient>
+
+          <linearGradient id="hiddenFxHeronTitleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF" />
+            <stop offset="24%" stop-color="#DDF3FF" />
+            <stop offset="48%" stop-color="#93CEF2" />
+            <stop offset="58%" stop-color="#68A7D6" />
+            <stop offset="80%" stop-color="#FFD6E6" />
+            <stop offset="100%" stop-color="#FFF9FC" />
+          </linearGradient>
+
+          <!-- HS_FEMALE_LETTER: 花时来信 · 晴樱漫旅 -->
+          <linearGradient id="hiddenFxLetterEyebrowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFE8F0" />
+            <stop offset="46%" stop-color="#FFFDF4" />
+            <stop offset="100%" stop-color="#FFE29A" />
+          </linearGradient>
+
+          <linearGradient id="hiddenFxLetterTitleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF" />
+            <stop offset="22%" stop-color="#CBEBFF" />
+            <stop offset="46%" stop-color="#78C0F4" />
+            <stop offset="58%" stop-color="#F4CA72" />
+            <stop offset="80%" stop-color="#FFF5D4" />
+            <stop offset="100%" stop-color="#FFFFFF" />
+          </linearGradient>
+
+          <linearGradient id="hiddenFxSheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="rgba(255,255,255,0)" />
+            <stop offset="45%" stop-color="rgba(255,255,255,0.92)" />
+            <stop offset="55%" stop-color="rgba(235,247,255,0.96)" />
+            <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+          </linearGradient>
+
+          <filter id="hiddenFxGlowFilter" x="-20%" y="-40%" width="140%" height="180%">
+            <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#C8E4FF" flood-opacity="0.72" />
+          </filter>
+
+          <mask id="hiddenFxTitleMask" maskUnits="userSpaceOnUse" x="-60" y="50" width="1200" height="260">
+            <text
+              id="hidden-fx-title-mask-text"
+              class="hidden-fx-title-text"
+              x="0"
+              y="0"
+              transform="translate(540 218) skewX(-5)"
+              fill="#FFFFFF"
+              stroke="#FFFFFF"
+              stroke-width="2"
+            >雾蓝瓷偶 · 珍珠茶会</text>
+          </mask>
+        </defs>
+
+        <!-- Line 1: Jackpot Header -->
+        <g class="hidden-fx-line1-group" transform="translate(540 94) skewX(-4)">
+          <path class="hidden-fx-accent-star" d="M-274,-31 Q-271,-18 -258,-15 Q-271,-12 -274,1 Q-277,-12 -290,-15 Q-277,-18 -274,-31 Z" fill="#FFF7DA" stroke="#183458" stroke-width="2.5" stroke-linejoin="round" />
+          <path class="hidden-fx-accent-star" d="M274,-31 Q277,-18 290,-15 Q277,-12 274,1 Q271,-12 258,-15 Q271,-18 274,-31 Z" fill="#FFF7DA" stroke="#183458" stroke-width="2.5" stroke-linejoin="round" />
+          <text class="hidden-fx-eyebrow-text hidden-fx-eyebrow-shadow" x="0" y="5">您发现了隐藏套装！</text>
+          <text class="hidden-fx-eyebrow-text hidden-fx-eyebrow-main" x="0" y="0">您发现了隐藏套装！</text>
+        </g>
+
+        <!-- Line 2: Giant SSR Artistic Title -->
+        <g class="hidden-fx-line2-group" filter="url(#hiddenFxGlowFilter)">
+          <g id="hidden-fx-title-transform" transform="translate(540 218) skewX(-5)">
+            <text class="hidden-fx-title-text hidden-fx-title-extrude" x="0" y="9">雾蓝瓷偶 · 珍珠茶会</text>
+            <text class="hidden-fx-title-text hidden-fx-title-rim" x="0" y="0">雾蓝瓷偶 · 珍珠茶会</text>
+            <text class="hidden-fx-title-text hidden-fx-title-outline" x="0" y="0">雾蓝瓷偶 · 珍珠茶会</text>
+            <text class="hidden-fx-title-text hidden-fx-title-fill" x="0" y="0">雾蓝瓷偶 · 珍珠茶会</text>
+          </g>
+          <g mask="url(#hiddenFxTitleMask)">
+            <rect class="hidden-fx-sheen-bar" x="-320" y="92" width="240" height="190" fill="url(#hiddenFxSheenGrad)" />
+          </g>
+        </g>
+
+        <!-- Corner 4-point twinkling star flares -->
+        <g class="hidden-fx-stars" aria-hidden="true">
+          <g transform="translate(68 140)">
+            <path class="hidden-fx-flare hidden-fx-flare--1" d="M0,-24 Q3,-5 21,0 Q3,5 0,24 Q-3,5 -21,0 Q-3,-5 0,-24 Z" fill="#FFFFFF" stroke="#B6D9FA" stroke-width="2" stroke-linejoin="round" />
+          </g>
+          <g transform="translate(1012 134)">
+            <path class="hidden-fx-flare hidden-fx-flare--2" d="M0,-28 Q4,-6 25,0 Q4,6 0,28 Q-4,6 -25,0 Q-4,-6 0,-28 Z" fill="#FFFDF6" stroke="#BCE0FF" stroke-width="2" stroke-linejoin="round" />
+          </g>
+          <g transform="translate(132 256)">
+            <path class="hidden-fx-flare hidden-fx-flare--3" d="M0,-18 Q2.5,-3.5 16,0 Q2.5,3.5 0,18 Q-2.5,3.5 -16,0 Q-2.5,-3.5 0,-18 Z" fill="#E9F5FF" stroke="#FFFFFF" stroke-width="1.5" stroke-linejoin="round" />
+          </g>
+          <g transform="translate(948 254)">
+            <path class="hidden-fx-flare hidden-fx-flare--4" d="M0,-22 Q3.5,-4.5 20,0 Q3.5,4.5 0,22 Q-3.5,4.5 -20,0 Q-3.5,-4.5 0,-22 Z" fill="#FFFFFF" stroke="#FFF2C6" stroke-width="1.5" stroke-linejoin="round" />
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
   <div id="toast-region" class="play-toast-region" aria-live="polite" aria-atomic="false"></div>
   <div id="top-toast-region" class="play-toast-region play-toast-region--top" aria-live="polite" aria-atomic="false"></div>
 
   <script defer src="js/mock-data.js"></script>
-  <script defer src="js/adapter.js"></script>
+  <script defer src="js/adapter.js?v=20261220g"></script>
   <script defer src="js/mannequin.js"></script>
-  <script defer src="js/data-service.js"></script>
-  <script defer src="js/play-app.js"></script>
+  <script defer src="js/data-service.js?v=20261220g"></script>
+  <script defer src="js/play-app.js?v=20261220g"></script>
 </body>
 </html>

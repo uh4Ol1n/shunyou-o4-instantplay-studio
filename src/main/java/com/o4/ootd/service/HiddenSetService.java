@@ -256,9 +256,16 @@ public class HiddenSetService {
                 }
                 String gender = rule.gender() == null ? "" : rule.gender().trim().toLowerCase(Locale.ROOT);
                 String classpathDir = "male".equals(gender) ? "assets/tryon-male" : "assets/tryon";
-                String sourceLocation = "static/" + classpathDir + "/"
-                        + rule.requiredTopId() + "_" + rule.requiredBottomId() + ".webp";
-                ClassPathResource resource = new ClassPathResource(sourceLocation);
+                String targetFilename = target.getFileName().toString();
+                // 优先使用随包分发的正式专属变身图（如 assets/tryon/HIDDEN_COS.webp），缺失时再回退到组合图占位
+                String officialLocation = "static/" + classpathDir + "/" + targetFilename;
+                ClassPathResource resource = new ClassPathResource(officialLocation);
+                String sourceLocation = officialLocation;
+                if (!resource.exists()) {
+                    sourceLocation = "static/" + classpathDir + "/"
+                            + rule.requiredTopId() + "_" + rule.requiredBottomId() + ".webp";
+                    resource = new ClassPathResource(sourceLocation);
+                }
                 if (!resource.exists()) {
                     log.warn("隐藏羁绊占位图源资源不存在，跳过复制: {} (setId={})", sourceLocation, rule.setId());
                     continue;
@@ -354,20 +361,56 @@ public class HiddenSetService {
                 new HiddenSetRule(
                         "HS_FEMALE_COS",
                         "female",
-                        "C003",
-                        "C062",
-                        List.of("斗篷感开衫", "百褶裙"),
+                        "C091",
+                        "C101",
+                        List.of("雾蓝胸衣", "六层蓬蓬裙"),
                         "/runtime-assets/tryon/female/HIDDEN_COS.webp",
-                        "轻奇幻旅人羁绊 · 星穹漫游模式",
-                        "轻盈微卷长发",
-                        "玛丽珍厚底鞋",
-                        "旅人回眸轻旋 Pose",
+                        "雾蓝珍珠羁绊 · 瓷偶茶会模式",
+                        "雾蓝蕾丝蝴蝶结珍珠发箍黑长直",
+                        "白蕾丝短袜配雾蓝交叉绑带玛丽珍鞋",
+                        "双手轻提六层蓬蓬裙摆茶会 Pose",
                         new AnalysisOverride(
-                                "🌟 隐藏限定 · 星穹旅人",
-                                List.of("燕麦色斗篷感开衫与黑色百褶裙触发隐藏羁绊，造型师为您换上旅人发型与轻旋 Pose！")
+                                "🌟 隐藏限定 · 雾蓝瓷偶",
+                                List.of("雾蓝珍珠蕾丝胸衣与六层蕾丝蓬蓬裙触发隐藏羁绊，造型师为您换上瓷偶茶会发型、玛丽珍鞋与轻旋 Pose！")
                         ),
                         "✨ 隐藏限定",
-                        true
+                        false
+                ),
+                new HiddenSetRule(
+                        "HS_FEMALE_HERON",
+                        "female",
+                        "C111",
+                        "C121",
+                        List.of("交领披帛", "藏青流苏裙"),
+                        "/runtime-assets/tryon/female/HIDDEN_HERON.webp",
+                        "霜雪白鹭 · 绯樱雅舞",
+                        "银白高马尾配樱粉绳结发饰",
+                        "纯白足袋配冰蓝系带浅木底履",
+                        "素袖垂立清雅雅舞定格 Pose",
+                        new AnalysisOverride(
+                                "🌟 隐藏限定 · 霜雪白鹭",
+                                List.of("月白交领冰蓝披帛与藏青樱粉流苏长裙触发隐藏羁绊，造型师为您换上银白高马尾、浅木底履与清雅雅舞 Pose！")
+                        ),
+                        "✨ 隐藏限定",
+                        false
+                ),
+                new HiddenSetRule(
+                        "HS_FEMALE_LETTER",
+                        "female",
+                        "C112",
+                        "C122",
+                        List.of("冰蓝金边马甲", "云纹荷叶裙"),
+                        "/runtime-assets/tryon/female/HIDDEN_LETTER.webp",
+                        "花时来信 · 晴樱漫旅",
+                        "银白双麻花辫配樱粉丝带草帽",
+                        "纯白连裤袜配复古深棕系带短靴",
+                        "轻扶云纹荷叶裙摆晴旅定格 Pose",
+                        new AnalysisOverride(
+                                "🌟 隐藏限定 · 花时来信",
+                                List.of("冰蓝金边樱粉结马甲与云纹荷叶半裙触发隐藏羁绊，造型师为您换上樱粉草帽银发双辫、复古系带短靴与晴旅 Pose！")
+                        ),
+                        "✨ 隐藏限定",
+                        false
                 )
         );
     }

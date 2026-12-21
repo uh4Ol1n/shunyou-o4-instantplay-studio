@@ -23,27 +23,68 @@
   var RECOMMEND_MIN = 5;
   var ENTRY_MALL_SEEN_KEY = "ootd_entry_mall_seen";
   var entryMallSeenMemory = false;
+  var OUTFIT_SESSION_KEY = "ootd_session_outfit_v1";
 
   var LOCAL_EGG_DEFS = [
     {
       itemId: "EGG_F_COS_TOP",
-      nameZh: "轻奇幻旅人 Cos 斗篷开衫",
+      nameZh: "雾蓝珍珠蕾丝胸衣",
       gender: "female",
       slot: "top",
-      equipTopId: "C003",
-      equipBottomId: "C062",
-      thumbUrl: "assets/tryon/thumbs/C003.webp",
-      eggTag: "轻奇幻旅人 Cos 套装"
+      equipTopId: "C091",
+      equipBottomId: "C101",
+      thumbUrl: "assets/tryon/thumbs/C091.webp",
+      eggTag: "雾蓝瓷偶 · 珍珠茶会"
     },
     {
       itemId: "EGG_F_COS_BOTTOM",
-      nameZh: "星穹百褶半身裙",
+      nameZh: "雾蓝蕾丝六层蓬蓬裙",
       gender: "female",
       slot: "bottom",
-      equipTopId: "C003",
-      equipBottomId: "C062",
-      thumbUrl: "assets/tryon/thumbs/C062.webp",
-      eggTag: "轻奇幻旅人 Cos 套装"
+      equipTopId: "C091",
+      equipBottomId: "C101",
+      thumbUrl: "assets/tryon/thumbs/C101.webp",
+      eggTag: "雾蓝瓷偶 · 珍珠茶会"
+    },
+    {
+      itemId: "EGG_F_HERON_TOP",
+      nameZh: "月白交领冰蓝披帛上衣",
+      gender: "female",
+      slot: "top",
+      equipTopId: "C111",
+      equipBottomId: "C121",
+      thumbUrl: "assets/tryon/thumbs/C111.webp",
+      eggTag: "霜雪白鹭 · 绯樱雅舞"
+    },
+    {
+      itemId: "EGG_F_HERON_BOTTOM",
+      nameZh: "藏青樱粉流苏百褶长裙",
+      gender: "female",
+      slot: "bottom",
+      equipTopId: "C111",
+      equipBottomId: "C121",
+      thumbUrl: "assets/tryon/thumbs/C121.webp",
+      eggTag: "霜雪白鹭 · 绯樱雅舞"
+    },
+    {
+      itemId: "EGG_F_LETTER_TOP",
+      nameZh: "冰蓝金边樱粉结马甲衬衫",
+      gender: "female",
+      slot: "top",
+      equipTopId: "C112",
+      equipBottomId: "C122",
+      thumbUrl: "assets/tryon/thumbs/C112.webp",
+      eggTag: "花时来信 · 晴樱漫旅"
+    },
+    {
+      itemId: "EGG_F_LETTER_BOTTOM",
+      nameZh: "冰蓝云纹金边荷叶半裙",
+      gender: "female",
+      slot: "bottom",
+      equipTopId: "C112",
+      equipBottomId: "C122",
+      thumbUrl: "assets/tryon/thumbs/C122.webp",
+      eggTag: "花时来信 · 晴樱漫旅"
     },
     {
       itemId: "EGG_M_STAGE_TOP",
@@ -100,6 +141,8 @@
     referralClaimSettled: false,
     hiddenUnlockNotice: null,
     hiddenUnlockTimer: null,
+    hiddenFxTimer: null,
+    hiddenFxRafId: null,
     unsubscribeHiddenUnlock: null,
     stylistSeq: 0,
     stylistAnalysis: null,
@@ -125,7 +168,23 @@
     checkoutSubmitting: false,
     posterOpen: false,
     posterDrawSeq: 0,
-    posterData: null
+    posterData: null,
+    soundMuted: false,
+    giftPhase: "idle",
+    giftSelectedIdx: -1,
+    giftPendingRoutineIdx: -1,
+    giftRoutineBag: [],
+    lastShellRoutineIdx: -1,
+    giftShellRafId: null,
+    giftOpenTimer: null,
+    giftConfettiRafId: null,
+    giftAnimSeq: 0,
+    giftDealLockExpiresAt: 0,
+    giftDealTimerId: null,
+    giftDealOutfitKey: "",
+    pendingSessionRestore: null,
+    suppressHiddenUnlockFx: false,
+    suppressRestoreWardrobeFx: false
   };
 
   var dom = {};
@@ -241,13 +300,26 @@
     dom.dragGhost = qs("drag-ghost");
 
     dom.giftBoxModal = qs("gift-box-modal");
+    dom.giftConfettiCanvas = qs("gift-confetti-canvas");
     dom.btnCloseGiftModal = qs("btn-close-gift-modal");
     dom.giftPriceSummary = qs("gift-price-summary");
     dom.giftGradeBadge = qs("gift-grade-badge");
     dom.giftBoxStage = qs("gift-box-stage");
+    dom.giftShellArena = qs("gift-shell-arena");
+    dom.giftBurstGlow = qs("gift-burst-glow");
+    dom.giftMysteryOrb = qs("gift-mystery-orb");
+    dom.giftShellBoxes = typeof document !== "undefined" && typeof document.querySelectorAll === "function"
+      ? Array.prototype.slice.call(document.querySelectorAll(".gift-shell-box"))
+      : [];
     dom.giftBoxEmblemBtn = qs("gift-box-emblem-btn");
     dom.giftBoxSubtitle = qs("gift-box-subtitle");
+    dom.giftShuffleCtaWrap = qs("gift-shuffle-cta-wrap");
+    dom.btnStartShellShuffle = qs("btn-start-shell-shuffle");
     dom.giftBoxBtn = qs("gift-box-btn");
+    dom.giftZeroChancesCta = qs("gift-zero-chances-cta");
+    dom.btnGiftZeroInvite = qs("btn-gift-zero-invite");
+    dom.btnGiftZeroPlaza = qs("btn-gift-zero-plaza");
+    dom.giftZeroFeedback = qs("gift-zero-feedback");
     dom.giftErrorRegion = qs("gift-error-region");
     dom.drawResultContainer = qs("draw-result-container");
 
@@ -314,6 +386,14 @@
     dom.btnPosterDownload = qs("btn-poster-download");
     dom.btnPosterInvite = qs("btn-poster-invite");
     dom.posterFeedbackNote = qs("poster-feedback-note");
+
+    dom.hiddenUnlockFx = qs("hidden-unlock-fx");
+    dom.hiddenUnlockCanvas = qs("hidden-unlock-canvas");
+    dom.hiddenUnlockBanner = qs("hidden-unlock-banner");
+    dom.hiddenFxArtSvg = qs("hidden-fx-art-svg");
+    dom.hiddenFxTitleTransform = qs("hidden-fx-title-transform");
+    dom.hiddenFxTitleMaskText = qs("hidden-fx-title-mask-text");
+    dom.hiddenFxSrText = qs("hidden-fx-sr-text");
 
     dom.toastRegion = qs("toast-region");
     dom.topToastRegion = qs("top-toast-region");
@@ -824,14 +904,29 @@
       if (g === state.mannequinGender) {
         reconcileEquippedForGender(g);
       }
+      var shouldSuppressForRestore = g === state.mannequinGender && Boolean(state.suppressRestoreWardrobeFx);
       if (root.MannequinEngine && typeof root.MannequinEngine.setTryonWardrobe === "function") {
-        root.MannequinEngine.setTryonWardrobe(g, wardrobeData);
+        if (shouldSuppressForRestore) {
+          var prevSuppress = state.suppressHiddenUnlockFx;
+          state.suppressHiddenUnlockFx = true;
+          try {
+            root.MannequinEngine.setTryonWardrobe(g, wardrobeData);
+          } finally {
+            state.suppressHiddenUnlockFx = prevSuppress;
+          }
+        } else {
+          root.MannequinEngine.setTryonWardrobe(g, wardrobeData);
+        }
       }
       renderHiddenCollectionBadge();
       if (g !== state.mannequinGender) {
         return wardrobeData;
       }
       renderRacks();
+      tryRestoreSessionOutfit(true);
+      if (shouldSuppressForRestore) {
+        state.suppressRestoreWardrobeFx = false;
+      }
       renderCornerMeta();
       syncBottomGuessBar();
       syncAllRackSelections();
@@ -844,6 +939,8 @@
   function setMannequinGender(gender) {
     if (gender !== "male" && gender !== "female") return;
     if (gender === state.mannequinGender) return;
+    state.pendingSessionRestore = null;
+    state.suppressRestoreWardrobeFx = false;
     stopWardrobePoll();
     state.mannequinGender = gender;
     state.outfitCycleIndex = -1;
@@ -1372,12 +1469,15 @@
     state.revealedPricing = null;
     syncAllRackSelections();
     syncBottomGuessBar();
+    saveSessionOutfitSnapshot();
     maybeClaimReferral();
     refreshStylistAnalysisForCurrentOutfit();
   }
 
   function equipGarment(item) {
     if (!item || !root.MannequinEngine) return;
+    state.pendingSessionRestore = null;
+    state.suppressRestoreWardrobeFx = false;
     var res = root.MannequinEngine.equipItem(item);
     if (res && res.changed) {
       onOutfitMutated();
@@ -1386,6 +1486,8 @@
 
   function toggleOrEquipGarment(item) {
     if (!item || !root.MannequinEngine) return;
+    state.pendingSessionRestore = null;
+    state.suppressRestoreWardrobeFx = false;
     var eq = root.MannequinEngine.getEquippedState();
     var currentInSlot = eq ? eq[item.slot] : null;
     if (currentInSlot && currentInSlot.itemId === item.itemId) {
@@ -1400,6 +1502,8 @@
 
   function unequipMannequinSlot(slotName) {
     if (!slotName || !root.MannequinEngine) return;
+    state.pendingSessionRestore = null;
+    state.suppressRestoreWardrobeFx = false;
     var res = root.MannequinEngine.unequipSlot(slotName);
     if (res && res.changed) {
       onOutfitMutated();
@@ -1410,6 +1514,8 @@
     if (!root.MannequinEngine || typeof root.MannequinEngine.equipSet !== "function") {
       return null;
     }
+    state.pendingSessionRestore = null;
+    state.suppressRestoreWardrobeFx = false;
     var catalog = getActiveGenderCatalog();
     var tops = catalog.topItems || [];
     var bottoms = catalog.bottomItems || [];
@@ -1858,7 +1964,11 @@
   function safeSessionSet(key, value) {
     try {
       if (global.sessionStorage) {
-        global.sessionStorage.setItem(key, String(value));
+        if (value === null || value === undefined || value === "") {
+          global.sessionStorage.removeItem(key);
+        } else {
+          global.sessionStorage.setItem(key, String(value));
+        }
         return true;
       }
     } catch (_err) {
@@ -1918,6 +2028,98 @@
     } catch (_err) {
       // Ignore navigation failures
     }
+  }
+
+  function saveSessionOutfitSnapshot() {
+    if (!root.MannequinEngine || typeof root.MannequinEngine.getEquippedState !== "function") {
+      return;
+    }
+    var eq = root.MannequinEngine.getEquippedState() || {};
+    var topId = eq.top && eq.top.itemId ? String(eq.top.itemId) : "";
+    var bottomId = eq.bottom && eq.bottom.itemId ? String(eq.bottom.itemId) : "";
+    var dressId = eq.dress && eq.dress.itemId ? String(eq.dress.itemId) : "";
+    var outerwearId = eq.outerwear && eq.outerwear.itemId ? String(eq.outerwear.itemId) : "";
+    if (!topId && !bottomId && !dressId && !outerwearId) {
+      safeSessionSet(OUTFIT_SESSION_KEY, null);
+      return;
+    }
+    try {
+      safeSessionSet(OUTFIT_SESSION_KEY, JSON.stringify({
+        gender: state.mannequinGender === "male" ? "male" : "female",
+        topId: topId,
+        bottomId: bottomId,
+        dressId: dressId,
+        outerwearId: outerwearId
+      }));
+    } catch (_err) {
+      // Ignore JSON serialization failures
+    }
+  }
+
+  function readSessionOutfitSnapshot() {
+    var raw = safeSessionGet(OUTFIT_SESSION_KEY);
+    if (!raw) return null;
+    try {
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return null;
+      var gender = parsed.gender === "male" ? "male" : "female";
+      var snap = {
+        gender: gender,
+        topId: parsed.topId ? String(parsed.topId).trim() : "",
+        bottomId: parsed.bottomId ? String(parsed.bottomId).trim() : "",
+        dressId: parsed.dressId ? String(parsed.dressId).trim() : "",
+        outerwearId: parsed.outerwearId ? String(parsed.outerwearId).trim() : ""
+      };
+      if (!snap.topId && !snap.bottomId && !snap.dressId && !snap.outerwearId) {
+        return null;
+      }
+      return snap;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function tryRestoreSessionOutfit(wardrobeLoaded) {
+    var snap = state.pendingSessionRestore;
+    if (!snap || !state.h5Config || !root.MannequinEngine || typeof root.MannequinEngine.equipSet !== "function") {
+      return false;
+    }
+    if ((snap.gender === "male" ? "male" : "female") !== state.mannequinGender) {
+      return false;
+    }
+    var catalog = getActiveGenderCatalog();
+    var itemsById = (catalog && catalog.itemsById) ? catalog.itemsById : {};
+    var missing =
+      (snap.topId && !itemsById[snap.topId]) ||
+      (snap.bottomId && !itemsById[snap.bottomId]) ||
+      (snap.dressId && !itemsById[snap.dressId]) ||
+      (snap.outerwearId && !itemsById[snap.outerwearId]);
+    if (missing && !wardrobeLoaded) {
+      return false;
+    }
+    state.pendingSessionRestore = null;
+    var slots = {};
+    if (snap.topId && itemsById[snap.topId]) slots.top = snap.topId;
+    if (snap.bottomId && itemsById[snap.bottomId]) slots.bottom = snap.bottomId;
+    if (snap.dressId && itemsById[snap.dressId]) slots.dress = snap.dressId;
+    if (snap.outerwearId && itemsById[snap.outerwearId]) {
+      slots.outerwear = snap.outerwearId;
+    }
+    if (Object.keys(slots).length === 0) {
+      return false;
+    }
+    var prevSuppress = state.suppressHiddenUnlockFx;
+    state.suppressHiddenUnlockFx = true;
+    try {
+      root.MannequinEngine.equipSet({ slots: slots }, itemsById);
+    } finally {
+      state.suppressHiddenUnlockFx = prevSuppress;
+    }
+    syncAllRackSelections();
+    syncBottomGuessBar();
+    refreshStylistAnalysisForCurrentOutfit();
+    renderHiddenCollectionBadge();
+    return true;
   }
 
   function showToast(message, kind, duration, position) {
@@ -2151,10 +2353,48 @@
       inviteUrl,
       feedbackEl,
       hostEl,
-      "已复制邀请链接，快分享给好友一起来试衣猜价！",
+      "已复制邀请链接，正在同步分享奖励...",
       "当前浏览器限制自动剪贴板，请复制下方邀请链接分享给好友：",
       "可手动复制的邀请链接"
     );
+    var ds = root.DataService;
+    if (!ds || typeof ds.claimShareBonus !== "function" || !state.userId) {
+      return;
+    }
+    var uid = state.userId;
+    Promise.resolve(ds.claimShareBonus(uid)).then(function (res) {
+      if (state.userId !== uid) return;
+      if (res && res.ok && res.granted) {
+        var nextRemaining = (res.remainingChances !== undefined && res.remainingChances !== null && Number.isFinite(Number(res.remainingChances)))
+          ? Math.max(0, Math.floor(Number(res.remainingChances)))
+          : Math.max(0, Number(state.remainingChances || 0) + 1);
+        state.remainingChances = nextRemaining;
+        renderCornerMeta();
+        renderStatusBanners();
+        var bonusMsg = "🎉 首次分享成功，立即获得 +1 次拆盒机会！（剩 " + state.remainingChances + " 次）";
+        if (feedbackEl) {
+          feedbackEl.textContent = bonusMsg;
+          feedbackEl.hidden = false;
+        }
+        showToast(bonusMsg, "ok", 3800);
+        if (dom.giftBoxModal && !dom.giftBoxModal.hidden) {
+          if (!state.lastDrawResult && state.giftPhase === "idle") {
+            prepareGiftShellShowcase();
+          } else {
+            renderGiftModal();
+          }
+        }
+        return;
+      }
+      if (res && res.ok && !res.granted && res.reason === "already_claimed") {
+        if (feedbackEl) {
+          feedbackEl.textContent = "已复制邀请链接（首次分享 +1 次已领，好友打开并试穿可再得 +1 次）";
+          feedbackEl.hidden = false;
+        }
+      }
+    }).catch(function () {
+      // Keep copied link usable even when bonus endpoint is unavailable
+    });
   }
 
   /* ==========================================================================
@@ -2220,9 +2460,1479 @@
     dom.hiddenCollectionBadge.textContent = "🏆 隐藏图鉴 " + unlockedCount + "/" + total;
   }
 
+  var HIDDEN_CELEBRATION_THEMES = {
+    HS_FEMALE_COS: {
+      themeClass: "is-theme-porcelain-blue",
+      particleStyle: "porcelain_blue",
+      eyebrow: "您发现了隐藏套装！",
+      title: "雾蓝瓷偶 · 珍珠茶会",
+      durationMs: 3350,
+      palette: {
+        glowInner: "rgba(218, 238, 255, 0.52)",
+        glowMid: "rgba(130, 172, 214, 0.24)",
+        ringStroke: "#EAF5FF",
+        mistBlues: ["#5D7E9D", "#7898B8", "#9BBAD8", "#BDD5EC"],
+        pearls: ["#FFFFFF", "#F8FBFF", "#EAF3FC", "#FFF7E8"],
+        sparkles: ["#FFFFFF", "#E3F2FF", "#C3E0FA", "#FFF3CD"],
+        bowEdge: "#1C395E"
+      }
+    },
+    HS_FEMALE_HERON: {
+      themeClass: "is-theme-heron-sakura",
+      particleStyle: "heron_sakura",
+      eyebrow: "您发现了隐藏套装！",
+      title: "霜雪白鹭 · 绯樱雅舞",
+      durationMs: 3350,
+      palette: {
+        glowInner: "rgba(222, 242, 255, 0.56)",
+        glowMid: "rgba(255, 198, 222, 0.24)",
+        ringStroke: "#E6F6FF",
+        ringShadow: "#FFC8DF",
+        snowflakes: ["#FFFFFF", "#E5F5FF", "#C6E8FF", "#9AD3F5"],
+        sakura: ["#FFB9D1", "#FFD1E1", "#FFE4EE", "#F59ABB"],
+        sakuraEdge: "#D9759A",
+        sparkles: ["#FFFFFF", "#DCF2FF", "#FFE5F0", "#B5E0FF"]
+      }
+    },
+    HS_FEMALE_LETTER: {
+      themeClass: "is-theme-letter-bloom",
+      particleStyle: "letter_bloom",
+      eyebrow: "您发现了隐藏套装！",
+      title: "花时来信 · 晴樱漫旅",
+      durationMs: 3350,
+      palette: {
+        glowInner: "rgba(255, 244, 214, 0.56)",
+        glowMid: "rgba(132, 198, 246, 0.26)",
+        ringStroke: "#FFF1C4",
+        ringShadow: "#8FD0FF",
+        butterflies: ["#F7CA63", "#FFE18D", "#E8AE42", "#FFF1C0"],
+        butterflyEdge: "#6A4712",
+        sakura: ["#FFB6CF", "#FFD0E0", "#FFE6EE", "#F499BA"],
+        sakuraEdge: "#CC6E92",
+        bows: ["#89C2EA", "#F4AFC6", "#6DAAD8", "#F7C8D8"],
+        bowEdge: "#1E3F7A",
+        pearls: ["#FFFFFF", "#FFFDF4", "#EAF6FF"],
+        sparkles: ["#FFFFFF", "#FFF0B8", "#C8EAFF", "#FFE3EE"]
+      }
+    }
+  };
+
+  function isReducedMotionPreferred() {
+    if (!global || typeof global.matchMedia !== "function") return false;
+    try {
+      return global.matchMedia("(prefers-reduced-motion: reduce)").matches === true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function pickRandom(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  var hiddenAudioCtx = null;
+  var hiddenNoiseBuffer = null;
+  var hiddenNoiseBufferCtx = null;
+  var hiddenPinkNoiseBuffer = null;
+  var hiddenPinkNoiseBufferCtx = null;
+  var activeHiddenAudioMaster = null;
+
+  function getHiddenAudioContext() {
+    var AudioCtx = (global && (global.AudioContext || global.webkitAudioContext)) || null;
+    if (!AudioCtx) {
+      return null;
+    }
+    try {
+      if (!hiddenAudioCtx || hiddenAudioCtx.state === "closed") {
+        hiddenAudioCtx = new AudioCtx();
+        hiddenNoiseBuffer = null;
+        hiddenNoiseBufferCtx = null;
+        hiddenPinkNoiseBuffer = null;
+        hiddenPinkNoiseBufferCtx = null;
+      }
+      if (hiddenAudioCtx && hiddenAudioCtx.state === "suspended" && typeof hiddenAudioCtx.resume === "function") {
+        var resumeRes = hiddenAudioCtx.resume();
+        if (resumeRes && typeof resumeRes.catch === "function") {
+          resumeRes.catch(function () {
+            // Ignore autoplay restriction rejections until next gesture
+          });
+        }
+      }
+      return hiddenAudioCtx;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function unlockHiddenAudioContext() {
+    if (state.soundMuted) {
+      return;
+    }
+    getHiddenAudioContext();
+  }
+
+  function stopHiddenUnlockSound() {
+    if (!activeHiddenAudioMaster) {
+      return;
+    }
+    var master = activeHiddenAudioMaster;
+    activeHiddenAudioMaster = null;
+    try {
+      var ctx = master.context;
+      if (ctx && typeof ctx.currentTime === "number" && master.gain) {
+        var now = ctx.currentTime;
+        if (typeof master.gain.cancelScheduledValues === "function") {
+          master.gain.cancelScheduledValues(now);
+        }
+        master.gain.setValueAtTime(Math.max(0.0001, master.gain.value || 0.0001), now);
+        master.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      }
+    } catch (_err) {
+      // Ignore audio ramp cleanup errors
+    }
+  }
+
+  function getHiddenNoiseBuffer(ctx) {
+    if (!ctx || typeof ctx.createBuffer !== "function") {
+      return null;
+    }
+    if (hiddenNoiseBuffer && hiddenNoiseBufferCtx === ctx) {
+      return hiddenNoiseBuffer;
+    }
+    try {
+      var sampleRate = Number(ctx.sampleRate) || 44100;
+      var length = Math.max(1, Math.floor(sampleRate * 3.0));
+      var buffer = ctx.createBuffer(1, length, sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < length; i += 1) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      hiddenNoiseBuffer = buffer;
+      hiddenNoiseBufferCtx = ctx;
+      return buffer;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function getHiddenPinkNoiseBuffer(ctx) {
+    if (!ctx || typeof ctx.createBuffer !== "function") {
+      return null;
+    }
+    if (hiddenPinkNoiseBuffer && hiddenPinkNoiseBufferCtx === ctx) {
+      return hiddenPinkNoiseBuffer;
+    }
+    try {
+      var sampleRate = Number(ctx.sampleRate) || 44100;
+      var length = Math.max(1, Math.floor(sampleRate * 3.0));
+      var buffer = ctx.createBuffer(1, length, sampleRate);
+      var data = buffer.getChannelData(0);
+      var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      var maxAbs = 0.0001;
+      var i;
+      for (i = 0; i < length; i += 1) {
+        var white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        var sample = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+        b6 = white * 0.115926;
+        data[i] = sample;
+        var a = Math.abs(sample);
+        if (a > maxAbs) maxAbs = a;
+      }
+      var norm = 0.95 / maxAbs;
+      for (i = 0; i < length; i += 1) {
+        data[i] *= norm;
+      }
+      hiddenPinkNoiseBuffer = buffer;
+      hiddenPinkNoiseBufferCtx = ctx;
+      return buffer;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function playHiddenUnlockSound(setId) {
+    if (state.soundMuted) {
+      return false;
+    }
+    var ctx = getHiddenAudioContext();
+    if (!ctx || typeof ctx.createGain !== "function" || typeof ctx.createOscillator !== "function") {
+      return false;
+    }
+    stopHiddenUnlockSound();
+    try {
+      var key = String(setId || "HS_FEMALE_COS");
+      var isHeronSfx = key === "HS_FEMALE_HERON";
+      var now = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.01;
+      var masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.26, now);
+
+      var finalNode = masterGain;
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-16, now);
+        comp.knee.setValueAtTime(18, now);
+        comp.ratio.setValueAtTime(6, now);
+        comp.attack.setValueAtTime(0.005, now);
+        comp.release.setValueAtTime(0.18, now);
+        masterGain.connect(comp);
+        finalNode = comp;
+      }
+      finalNode.connect(ctx.destination);
+      activeHiddenAudioMaster = masterGain;
+
+      // Soft shimmer echo bus feeding into masterGain
+      var delayInput = null;
+      if (typeof ctx.createDelay === "function" && typeof ctx.createBiquadFilter === "function") {
+        var delay = ctx.createDelay(0.5);
+        delay.delayTime.setValueAtTime(isHeronSfx ? 0.165 : 0.145, now);
+        var feedback = ctx.createGain();
+        feedback.gain.setValueAtTime(isHeronSfx ? 0.25 : 0.22, now);
+        var wetFilter = ctx.createBiquadFilter();
+        wetFilter.type = "lowpass";
+        wetFilter.frequency.setValueAtTime(isHeronSfx ? 3800 : 3400, now);
+        var wetGain = ctx.createGain();
+        wetGain.gain.setValueAtTime(0.32, now);
+        delay.connect(wetFilter);
+        wetFilter.connect(wetGain);
+        wetGain.connect(masterGain);
+        wetFilter.connect(feedback);
+        feedback.connect(delay);
+        delayInput = delay;
+      }
+
+      var playTone = function (freq, startOffset, duration, opts) {
+        var o = opts || {};
+        var t0 = now + startOffset;
+        var t1 = t0 + duration;
+        var peak = typeof o.gain === "number" ? o.gain : 0.12;
+        var osc = ctx.createOscillator();
+        var env = ctx.createGain();
+        osc.type = o.type || "triangle";
+        osc.frequency.setValueAtTime(freq, t0);
+        if (typeof o.endFreq === "number" && o.endFreq > 0) {
+          osc.frequency.exponentialRampToValueAtTime(o.endFreq, t1);
+        }
+        var attack = typeof o.attack === "number" ? o.attack : 0.01;
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + attack);
+        env.gain.exponentialRampToValueAtTime(0.0008, t1);
+        osc.connect(env);
+        env.connect(masterGain);
+        if (delayInput && o.wet !== false) {
+          env.connect(delayInput);
+        }
+        osc.start(t0);
+        osc.stop(t1 + 0.03);
+
+        if (o.overtoneRatio) {
+          var overOsc = ctx.createOscillator();
+          var overEnv = ctx.createGain();
+          var overPeak = peak * (typeof o.overtoneGain === "number" ? o.overtoneGain : 0.28);
+          overOsc.type = "sine";
+          overOsc.frequency.setValueAtTime(freq * o.overtoneRatio, t0);
+          overEnv.gain.setValueAtTime(0.0001, t0);
+          overEnv.gain.linearRampToValueAtTime(overPeak, t0 + Math.min(0.008, attack));
+          overEnv.gain.exponentialRampToValueAtTime(0.0008, t0 + duration * 0.72);
+          overOsc.connect(overEnv);
+          overEnv.connect(masterGain);
+          if (delayInput && o.wet !== false) {
+            overEnv.connect(delayInput);
+          }
+          overOsc.start(t0);
+          overOsc.stop(t0 + duration * 0.75 + 0.02);
+        }
+      };
+
+      var playSparkleWhoosh = function (startOffset, duration, freqStart, freqEnd, peakGain) {
+        var buffer = getHiddenNoiseBuffer(ctx);
+        if (!buffer || typeof ctx.createBufferSource !== "function" || typeof ctx.createBiquadFilter !== "function") {
+          return;
+        }
+        var t0 = now + startOffset;
+        var t1 = t0 + duration;
+        var src = ctx.createBufferSource();
+        src.buffer = buffer;
+        var filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.setValueAtTime(2.6, t0);
+        filter.frequency.setValueAtTime(freqStart, t0);
+        filter.frequency.exponentialRampToValueAtTime(freqEnd, t1);
+        var env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peakGain, t0 + duration * 0.42);
+        env.gain.exponentialRampToValueAtTime(0.0001, t1);
+        src.connect(filter);
+        filter.connect(env);
+        env.connect(masterGain);
+        src.start(t0);
+        src.stop(t1 + 0.02);
+      };
+
+      var playWindSweep = function (startOffset, duration, f0, f1, f2, qVal, peakGain) {
+        var buffer = getHiddenNoiseBuffer(ctx);
+        if (!buffer || typeof ctx.createBufferSource !== "function" || typeof ctx.createBiquadFilter !== "function") {
+          return;
+        }
+        var t0 = now + startOffset;
+        var tMid = t0 + duration * 0.42;
+        var t1 = t0 + duration;
+        var src = ctx.createBufferSource();
+        src.buffer = buffer;
+        var filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.setValueAtTime(Math.max(0.5, qVal), t0);
+        filter.frequency.setValueAtTime(Math.max(20, f0), t0);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(20, f1), tMid);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t1);
+        var env = ctx.createGain();
+        var peak = Math.max(0.0005, peakGain);
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + duration * 0.18);
+        env.gain.linearRampToValueAtTime(peak * 0.72, t0 + duration * 0.62);
+        env.gain.exponentialRampToValueAtTime(0.0001, t1);
+        src.connect(filter);
+        filter.connect(env);
+        env.connect(masterGain);
+        if (delayInput) {
+          env.connect(delayInput);
+        }
+        src.start(t0);
+        src.stop(t1 + 0.03);
+      };
+
+      var playNoiseLayer = function (buffer, startOffset, duration, filterSpec, envPoints, sendWet) {
+        if (!buffer || typeof ctx.createBufferSource !== "function" || typeof ctx.createBiquadFilter !== "function") {
+          return;
+        }
+        var t0 = now + startOffset;
+        var t1 = t0 + duration;
+        var src = ctx.createBufferSource();
+        src.buffer = buffer;
+        var node = src;
+        var specs = Array.isArray(filterSpec) ? filterSpec : [filterSpec];
+        for (var s = 0; s < specs.length; s += 1) {
+          var spec = specs[s];
+          if (!spec) continue;
+          var flt = ctx.createBiquadFilter();
+          flt.type = spec.type || "bandpass";
+          if (typeof spec.Q === "number") {
+            flt.Q.setValueAtTime(Math.max(0.4, spec.Q), t0);
+          }
+          if (Array.isArray(spec.freqPoints) && spec.freqPoints.length > 0) {
+            flt.frequency.setValueAtTime(Math.max(20, spec.freqPoints[0][1]), t0 + Math.max(0, spec.freqPoints[0][0] * duration));
+            for (var fp = 1; fp < spec.freqPoints.length; fp += 1) {
+              var fTime = t0 + Math.max(0.001, spec.freqPoints[fp][0] * duration);
+              flt.frequency.exponentialRampToValueAtTime(Math.max(20, spec.freqPoints[fp][1]), fTime);
+            }
+          } else {
+            flt.frequency.setValueAtTime(Math.max(20, spec.freq || 1000), t0);
+          }
+          node.connect(flt);
+          node = flt;
+        }
+        var env = ctx.createGain();
+        var pts = Array.isArray(envPoints) && envPoints.length > 0
+          ? envPoints
+          : [[0, 0.0001], [0.2, 0.25], [1, 0.0001]];
+        env.gain.setValueAtTime(Math.max(0.0001, pts[0][1]), t0 + Math.max(0, pts[0][0] * duration));
+        for (var ep = 1; ep < pts.length; ep += 1) {
+          var eTime = t0 + Math.max(0.001, pts[ep][0] * duration);
+          var eVal = pts[ep][1];
+          if (eVal <= 0.001) {
+            env.gain.exponentialRampToValueAtTime(0.0001, eTime);
+          } else {
+            env.gain.linearRampToValueAtTime(eVal, eTime);
+          }
+        }
+        node.connect(env);
+        env.connect(masterGain);
+        if (delayInput && sendWet) {
+          env.connect(delayInput);
+        }
+        src.start(t0);
+        src.stop(t1 + 0.04);
+      };
+
+      var playFrostCrackle = function (startOffset, centerFreq, peakGain, pingFreq) {
+        var whiteBuf = getHiddenNoiseBuffer(ctx);
+        if (whiteBuf && typeof ctx.createBufferSource === "function" && typeof ctx.createBiquadFilter === "function") {
+          var t0 = now + startOffset;
+          var snapDur = 0.028 + ((Math.round(centerFreq) % 11) * 0.001);
+          var t1 = t0 + snapDur;
+          var src = ctx.createBufferSource();
+          src.buffer = whiteBuf;
+          var bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.Q.setValueAtTime(4.2, t0);
+          bp.frequency.setValueAtTime(Math.max(200, centerFreq), t0);
+          var env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, t0);
+          env.gain.linearRampToValueAtTime(Math.max(0.001, peakGain), t0 + 0.0015);
+          env.gain.exponentialRampToValueAtTime(0.0001, t1);
+          src.connect(bp);
+          bp.connect(env);
+          env.connect(masterGain);
+          if (delayInput) {
+            env.connect(delayInput);
+          }
+          src.start(t0, Math.min(2.6, (startOffset * 1.37) % 2.4));
+          src.stop(t1 + 0.015);
+        }
+        if (pingFreq && pingFreq > 0) {
+          playTone(pingFreq, startOffset, 0.065 + ((Math.round(pingFreq) % 5) * 0.012), {
+            type: "sine",
+            gain: peakGain * 0.14,
+            attack: 0.003,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.16
+          });
+        }
+      };
+
+      var i;
+      if (key === "HS_FEMALE_HERON") {
+        // 霜雪白鹭 · 绯樱雅舞: gentle balanced 4-layer frost & winter snow soundscape
+        var pinkBuf = getHiddenPinkNoiseBuffer(ctx) || getHiddenNoiseBuffer(ctx);
+        var whiteBuf = getHiddenNoiseBuffer(ctx);
+
+        // Layer 1: Gentle winter breeze + soft powdery snow rush + subtle alpine whistle
+        playNoiseLayer(
+          pinkBuf,
+          0.0,
+          2.35,
+          { type: "bandpass", Q: 2.4, freqPoints: [[0, 300], [0.30, 780], [0.68, 460], [1, 320]] },
+          [[0, 0.0001], [0.16, 0.28], [0.50, 0.21], [0.78, 0.14], [1, 0.0001]],
+          true
+        );
+        playNoiseLayer(
+          whiteBuf,
+          0.02,
+          2.25,
+          [{ type: "highpass", freq: 2400 }, { type: "lowpass", freq: 5000 }],
+          [[0, 0.0001], [0.14, 0.09], [0.56, 0.075], [1, 0.0001]],
+          false
+        );
+        playNoiseLayer(
+          pinkBuf,
+          0.10,
+          1.95,
+          { type: "bandpass", Q: 6.0, freqPoints: [[0, 580], [0.42, 880], [1, 520]] },
+          [[0, 0.0001], [0.28, 0.06], [0.68, 0.045], [1, 0.0001]],
+          true
+        );
+
+        // Layer 2: Silky frost draw + gentle ice-snap + 10 delicate frost crackles
+        playNoiseLayer(
+          whiteBuf,
+          0.0,
+          0.14,
+          { type: "bandpass", Q: 2.0, freqPoints: [[0, 1000], [1, 3800]] },
+          [[0, 0.0001], [0.78, 0.14], [1, 0.0001]],
+          false
+        );
+        playTone(84.0, 0.135, 0.20, { type: "sine", gain: 0.12, endFreq: 38.0, attack: 0.006, wet: false });
+        playNoiseLayer(
+          whiteBuf,
+          0.14,
+          0.038,
+          { type: "bandpass", Q: 2.2, freq: 2400 },
+          [[0, 0.0001], [0.08, 0.16], [1, 0.0001]],
+          true
+        );
+
+        var crackleTimes = [0.09, 0.14, 0.18, 0.23, 0.29, 0.36, 0.44, 0.53, 0.64, 0.76];
+        var crackleFreqs = [2800, 3600, 4400, 3100, 4100, 4700, 2900, 3900, 4500, 3400];
+        var crackleGains = [0.08, 0.11, 0.11, 0.10, 0.10, 0.09, 0.09, 0.08, 0.08, 0.07];
+        var cracklePings = [1975.53, 2349.32, 2637.02, 2093.0, 2959.96, 3520.0, 1975.53, 2637.02, 3135.96, 2349.32];
+        for (i = 0; i < crackleTimes.length; i += 1) {
+          playFrostCrackle(crackleTimes[i], crackleFreqs[i], crackleGains[i], cracklePings[i]);
+        }
+
+        // Layer 3: Warm crystalline icicle chimes (no harsh high partials)
+        var icicleNotes = [1174.66, 1318.51, 1760.0, 2093.0, 2349.32];
+        var icicleOffsets = [0.22, 0.36, 0.52, 0.72, 0.94];
+        for (i = 0; i < icicleNotes.length; i += 1) {
+          playTone(icicleNotes[i], icicleOffsets[i], 1.0, {
+            type: "sine",
+            gain: 0.065,
+            attack: 0.005,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.18
+          });
+        }
+
+        // Layer 4: Whisper-soft glass-harmonica fifth pad
+        playTone(587.33, 0.18, 1.9, { type: "sine", gain: 0.028, attack: 0.30, wet: true });
+        playTone(880.0, 0.22, 1.9, { type: "sine", gain: 0.022, attack: 0.30, wet: true });
+      } else if (key === "HS_FEMALE_LETTER") {
+        // 花时来信 · 晴樱漫旅: spring-breeze shimmer + Fmaj9 harp glissando + sunlit chord + butterfly bells
+        playSparkleWhoosh(0, 0.28, 1200, 4600, 0.05);
+        var letterNotes = [349.23, 440.0, 523.25, 783.99, 880.0, 1046.5, 1318.51, 1396.91];
+        for (i = 0; i < letterNotes.length; i += 1) {
+          playTone(letterNotes[i], 0.015 + 0.048 * i, 0.78, {
+            type: "triangle",
+            gain: 0.13,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.24
+          });
+        }
+        var letterPad = [349.23, 440.0, 523.25, 659.25];
+        for (i = 0; i < letterPad.length; i += 1) {
+          playTone(letterPad[i], 0.12, 1.2, { type: "sine", gain: 0.05, attack: 0.08, wet: false });
+        }
+        playTone(1760.0, 0.46, 0.5, { type: "sine", gain: 0.08 });
+        playTone(2093.0, 0.56, 0.5, { type: "sine", gain: 0.08 });
+        playTone(2637.02, 0.68, 0.5, { type: "sine", gain: 0.08 });
+      } else if (key === "HS_MALE_STAGE") {
+        // 练习生舞台羁绊 · 全能偶像模式: spotlight bass punch + upward sweep + 3-step synth fanfare
+        playTone(110.0, 0, 0.15, { type: "sine", gain: 0.22, endFreq: 55.0, attack: 0.004, wet: false });
+        playSparkleWhoosh(0, 0.24, 600, 3600, 0.06);
+        var gmaj = [392.0, 493.88, 587.33];
+        var amaj = [440.0, 554.37, 659.25];
+        var bmaj = [493.88, 622.25, 739.99, 987.77];
+        for (i = 0; i < gmaj.length; i += 1) {
+          playTone(gmaj[i], 0.04, 0.2, { type: "triangle", gain: 0.11, attack: 0.008 });
+        }
+        for (i = 0; i < amaj.length; i += 1) {
+          playTone(amaj[i], 0.2, 0.2, { type: "triangle", gain: 0.11, attack: 0.008 });
+        }
+        for (i = 0; i < bmaj.length; i += 1) {
+          playTone(bmaj[i], 0.36, 0.95, { type: "triangle", gain: 0.11, attack: 0.01 });
+        }
+        playTone(1975.53, 0.38, 0.72, { type: "sine", gain: 0.085, overtoneRatio: 2.0, overtoneGain: 0.18 });
+      } else {
+        // HS_FEMALE_COS（默认）: 雾蓝瓷偶 · 珍珠茶会 — mist shimmer + Cmaj7 pad + celesta arpeggio + pearl trill
+        playSparkleWhoosh(0, 0.3, 950, 4200, 0.055);
+        var cosPad = [261.63, 329.63, 392.0, 493.88];
+        for (i = 0; i < cosPad.length; i += 1) {
+          playTone(cosPad[i], 0.06, 1.25, { type: "sine", gain: 0.055, attack: 0.08, wet: false });
+        }
+        var cosNotes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+        for (i = 0; i < cosNotes.length; i += 1) {
+          playTone(cosNotes[i], 0.02 + 0.065 * i, 0.72, {
+            type: "triangle",
+            gain: 0.14,
+            overtoneRatio: 2.0,
+            overtoneGain: 0.26
+          });
+        }
+        playTone(1975.53, 0.48, 0.55, { type: "sine", gain: 0.09 });
+        playTone(2093.0, 0.58, 0.55, { type: "sine", gain: 0.09 });
+      }
+      return true;
+    } catch (_err) {
+      activeHiddenAudioMaster = null;
+      return false;
+    }
+  }
+
+  function stopHiddenUnlockFx() {
+    stopHiddenUnlockSound();
+    if (state.hiddenFxRafId !== null) {
+      if (typeof global.cancelAnimationFrame === "function") {
+        global.cancelAnimationFrame(state.hiddenFxRafId);
+      } else {
+        clearTimeout(state.hiddenFxRafId);
+      }
+      state.hiddenFxRafId = null;
+    }
+    if (state.hiddenFxTimer !== null) {
+      clearTimeout(state.hiddenFxTimer);
+      state.hiddenFxTimer = null;
+    }
+    if (dom.hiddenUnlockCanvas && typeof dom.hiddenUnlockCanvas.getContext === "function") {
+      try {
+        var ctx = dom.hiddenUnlockCanvas.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, dom.hiddenUnlockCanvas.width, dom.hiddenUnlockCanvas.height);
+        }
+      } catch (_err) {
+        // Ignore canvas cleanup errors
+      }
+    }
+    if (dom.hiddenUnlockFx) {
+      if (dom.hiddenUnlockFx.classList) {
+        dom.hiddenUnlockFx.classList.remove("is-playing");
+        var themeKeys = Object.keys(HIDDEN_CELEBRATION_THEMES);
+        for (var i = 0; i < themeKeys.length; i += 1) {
+          var cls = HIDDEN_CELEBRATION_THEMES[themeKeys[i]].themeClass;
+          if (cls) {
+            dom.hiddenUnlockFx.classList.remove(cls);
+          }
+        }
+      }
+      dom.hiddenUnlockFx.hidden = true;
+    }
+  }
+
+  function createHiddenFxParticles(width, height, palette, particleStyle) {
+    var cx = width * 0.5;
+    var cy = height * 0.48;
+    var minDim = Math.min(width, height);
+    var spread = Math.max(140, Math.min(260, minDim * 0.46));
+    var vxScale = Math.max(0.55, Math.min(1, width / 680));
+    var particles = [];
+    var i;
+
+    if (particleStyle === "heron_sakura") {
+      // 30 branching hexagonal ice snowflakes
+      for (i = 0; i < 30; i += 1) {
+        var fAngle = (Math.PI * 2 * i) / 30 + (Math.random() - 0.5) * 0.35;
+        var fDist = (0.05 + Math.random() * 0.32) * spread;
+        var fSpeed = 75 + Math.random() * 190;
+        particles.push({
+          kind: "snowflake",
+          x: cx + Math.cos(fAngle) * fDist,
+          y: cy + Math.sin(fAngle) * (fDist * 0.58),
+          vx: Math.cos(fAngle) * fSpeed * vxScale,
+          vy: Math.sin(fAngle) * (fSpeed * 0.7) + (18 + Math.random() * 34),
+          size: 9 + Math.random() * 12,
+          color: pickRandom(palette.snowflakes),
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 1.9,
+          swayAmp: 16 + Math.random() * 22,
+          swayFreq: 1.6 + Math.random() * 1.4,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.84 + Math.random() * 0.16
+        });
+      }
+
+      // 36 notched sakura cherry-blossom petals tumbling with 3D flutter
+      for (i = 0; i < 36; i += 1) {
+        var skAngle = -Math.PI * 0.94 + Math.random() * Math.PI * 0.88;
+        var skSpeed = 100 + Math.random() * 225;
+        particles.push({
+          kind: "sakura",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.64, 680),
+          y: cy + (Math.random() - 0.5) * 120,
+          vx: Math.cos(skAngle) * skSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.9 * vxScale,
+          vy: Math.sin(skAngle) * skSpeed * 0.76 - (36 + Math.random() * 44),
+          gravity: 54 + Math.random() * 34,
+          size: 8.5 + Math.random() * 8.0,
+          color: pickRandom(palette.sakura),
+          edge: palette.sakuraEdge || "#D9759A",
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 3.1,
+          flutterFreq: 3.0 + Math.random() * 2.5,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.86 + Math.random() * 0.14
+        });
+      }
+
+      // 36 glacial 4-point & 8-point starlight sparkles
+      for (i = 0; i < 36; i += 1) {
+        var hsAngle = Math.random() * Math.PI * 2;
+        var hsSpeed = 95 + Math.random() * 265;
+        particles.push({
+          kind: i % 3 === 0 ? "star8" : "sparkle",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.6, minDim * 0.92),
+          y: cy + (Math.random() - 0.5) * (height * 0.34),
+          vx: Math.cos(hsAngle) * hsSpeed * vxScale,
+          vy: Math.sin(hsAngle) * (hsSpeed * 0.72) - 20,
+          radius: 7 + Math.random() * 11,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 2.6,
+          twinkleFreq: 6.2 + Math.random() * 4.8,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.74 + Math.random() * 0.26
+        });
+      }
+
+      // 26 frost-crystal dust & diamond flecks
+      for (i = 0; i < 26; i += 1) {
+        var hdAngle = Math.random() * Math.PI * 2;
+        var hdSpeed = 42 + Math.random() * 140;
+        particles.push({
+          kind: i % 2 === 0 ? "diamond" : "dust",
+          x: cx + (Math.random() - 0.5) * (width * 0.72),
+          y: cy + (Math.random() - 0.5) * (height * 0.52),
+          vx: Math.cos(hdAngle) * hdSpeed * vxScale,
+          vy: Math.sin(hdAngle) * hdSpeed - (18 + Math.random() * 34),
+          radius: 2 + Math.random() * 2.8,
+          color: Math.random() < 0.5 ? pickRandom(palette.snowflakes) : pickRandom(palette.sakura),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 4.0,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.82 + Math.random() * 0.18
+        });
+      }
+      return particles;
+    }
+
+    if (particleStyle === "letter_bloom") {
+      // 20 animated flapping golden/champagne butterflies
+      for (i = 0; i < 20; i += 1) {
+        var bfAngle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.35;
+        var bfSpeed = 88 + Math.random() * 195;
+        particles.push({
+          kind: "butterfly",
+          x: cx + Math.cos(bfAngle) * (0.04 + Math.random() * 0.2) * spread,
+          y: cy + Math.sin(bfAngle) * (0.04 + Math.random() * 0.14) * spread,
+          vx: Math.cos(bfAngle) * bfSpeed * vxScale,
+          vy: Math.sin(bfAngle) * (bfSpeed * 0.68) - (42 + Math.random() * 52),
+          size: 11 + Math.random() * 9.5,
+          color: pickRandom(palette.butterflies),
+          edge: palette.butterflyEdge || "#6A4712",
+          rot: (Math.random() - 0.5) * 0.7,
+          rotSpeed: (Math.random() - 0.5) * 0.9,
+          flapFreq: 12 + Math.random() * 5,
+          swayAmp: 22 + Math.random() * 26,
+          swayFreq: 2.2 + Math.random() * 1.6,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.14,
+          life: 0.88 + Math.random() * 0.12
+        });
+      }
+
+      // 34 drifting sakura petals
+      for (i = 0; i < 34; i += 1) {
+        var lpAngle = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+        var lpSpeed = 105 + Math.random() * 215;
+        particles.push({
+          kind: "sakura",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.64, 680),
+          y: cy + (Math.random() - 0.5) * 120,
+          vx: Math.cos(lpAngle) * lpSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.88 * vxScale,
+          vy: Math.sin(lpAngle) * lpSpeed * 0.78 - (40 + Math.random() * 44),
+          gravity: 56 + Math.random() * 34,
+          size: 8.5 + Math.random() * 7.5,
+          color: pickRandom(palette.sakura),
+          edge: palette.sakuraEdge || "#CC6E92",
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 3.0,
+          flutterFreq: 3.1 + Math.random() * 2.4,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.86 + Math.random() * 0.14
+        });
+      }
+
+      // 18 pastel pink & sky-blue satin bows
+      for (i = 0; i < 18; i += 1) {
+        var lbAngle = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
+        var lbSpeed = 110 + Math.random() * 210;
+        particles.push({
+          kind: "bow",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.56, 620),
+          y: cy + (Math.random() - 0.5) * 90,
+          vx: Math.cos(lbAngle) * lbSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.9 * vxScale,
+          vy: Math.sin(lbAngle) * lbSpeed * 0.8 - (48 + Math.random() * 42),
+          gravity: 78 + Math.random() * 40,
+          size: 11 + Math.random() * 8.5,
+          color: pickRandom(palette.bows),
+          highlight: pickRandom(palette.pearls),
+          edge: palette.bowEdge || "#1E3F7A",
+          rot: (Math.random() - 0.5) * 0.8,
+          rotSpeed: (Math.random() - 0.5) * 2.4,
+          flutterFreq: 3.2 + Math.random() * 2.4,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.16,
+          life: 0.86 + Math.random() * 0.14
+        });
+      }
+
+      // 34 sky-gold starlight sparkles
+      for (i = 0; i < 34; i += 1) {
+        var lsAngle = Math.random() * Math.PI * 2;
+        var lsSpeed = 95 + Math.random() * 265;
+        particles.push({
+          kind: i % 3 === 0 ? "star8" : "sparkle",
+          x: cx + (Math.random() - 0.5) * Math.min(width * 0.6, minDim * 0.92),
+          y: cy + (Math.random() - 0.5) * (height * 0.34),
+          vx: Math.cos(lsAngle) * lsSpeed * vxScale,
+          vy: Math.sin(lsAngle) * (lsSpeed * 0.72) - 22,
+          radius: 7 + Math.random() * 11,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 2.8,
+          twinkleFreq: 6.4 + Math.random() * 4.6,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.74 + Math.random() * 0.26
+        });
+      }
+
+      // 22 sunlit diamond confetti & stardust flecks
+      for (i = 0; i < 22; i += 1) {
+        var ldAngle = Math.random() * Math.PI * 2;
+        var ldSpeed = 44 + Math.random() * 140;
+        particles.push({
+          kind: i % 2 === 0 ? "diamond" : "dust",
+          x: cx + (Math.random() - 0.5) * (width * 0.72),
+          y: cy + (Math.random() - 0.5) * (height * 0.52),
+          vx: Math.cos(ldAngle) * ldSpeed * vxScale,
+          vy: Math.sin(ldAngle) * ldSpeed - (20 + Math.random() * 34),
+          radius: 2 + Math.random() * 2.8,
+          color: pickRandom(palette.sparkles),
+          rot: Math.random() * Math.PI,
+          rotSpeed: (Math.random() - 0.5) * 4.2,
+          phase: Math.random() * Math.PI * 2,
+          delay: Math.random() * 0.18,
+          life: 0.82 + Math.random() * 0.18
+        });
+      }
+      return particles;
+    }
+
+    // Default porcelain-blue theme (HS_FEMALE_COS)
+    // 36 luminous glossy pearls bursting outward & floating upward with sine sway
+    for (i = 0; i < 36; i += 1) {
+      var pAngle = (Math.PI * 2 * i) / 36 + (Math.random() - 0.5) * 0.32;
+      var pDist = (0.04 + Math.random() * 0.28) * spread;
+      var pSpeed = 85 + Math.random() * 215;
+      particles.push({
+        kind: "pearl",
+        x: cx + Math.cos(pAngle) * pDist,
+        y: cy + Math.sin(pAngle) * (pDist * 0.56),
+        vx: Math.cos(pAngle) * pSpeed * vxScale,
+        vy: Math.sin(pAngle) * (pSpeed * 0.72) - (38 + Math.random() * 64),
+        radius: 4.5 + Math.random() * 7.0,
+        color: pickRandom(palette.pearls),
+        swayAmp: 12 + Math.random() * 20,
+        swayFreq: 1.9 + Math.random() * 1.9,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.14,
+        life: 0.8 + Math.random() * 0.2
+      });
+    }
+
+    // 36 dramatic 4-point & 8-point starlight sparkles spanning game stage
+    for (i = 0; i < 36; i += 1) {
+      var sAngle = Math.random() * Math.PI * 2;
+      var sSpeed = 100 + Math.random() * 280;
+      particles.push({
+        kind: i % 3 === 0 ? "star8" : "sparkle",
+        x: cx + (Math.random() - 0.5) * Math.min(width * 0.58, minDim * 0.9),
+        y: cy + (Math.random() - 0.5) * (height * 0.32),
+        vx: Math.cos(sAngle) * sSpeed * vxScale,
+        vy: Math.sin(sAngle) * (sSpeed * 0.72) - 24,
+        radius: 7 + Math.random() * 11,
+        color: pickRandom(palette.sparkles),
+        rot: Math.random() * Math.PI,
+        rotSpeed: (Math.random() - 0.5) * 2.8,
+        twinkleFreq: 6.5 + Math.random() * 5.0,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.18,
+        life: 0.74 + Math.random() * 0.26
+      });
+    }
+
+    // 28 prominent mist-blue satin bows & fluttering silk ribbon petals
+    for (i = 0; i < 28; i += 1) {
+      var bAngle = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+      var bSpeed = 115 + Math.random() * 235;
+      var isBow = i % 2 === 0;
+      particles.push({
+        kind: isBow ? "bow" : "petal",
+        x: cx + (Math.random() - 0.5) * Math.min(width * 0.56, 620),
+        y: cy + (Math.random() - 0.5) * 90,
+        vx: Math.cos(bAngle) * bSpeed * (Math.random() < 0.5 ? 1 : -1) * 0.92 * vxScale,
+        vy: Math.sin(bAngle) * bSpeed * 0.84 - (52 + Math.random() * 48),
+        gravity: isBow ? 86 + Math.random() * 48 : 66 + Math.random() * 38,
+        size: isBow ? (11 + Math.random() * 9) : (8.5 + Math.random() * 7.5),
+        color: pickRandom(palette.mistBlues),
+        highlight: pickRandom(palette.pearls),
+        edge: palette.bowEdge || "#1C395E",
+        rot: (Math.random() - 0.5) * 0.8,
+        rotSpeed: (Math.random() - 0.5) * 2.6,
+        flutterFreq: 3.4 + Math.random() * 2.6,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.16,
+        life: 0.86 + Math.random() * 0.14
+      });
+    }
+
+    // 28 glowing fairy-dust bokeh & diamond confetti flecks
+    for (i = 0; i < 28; i += 1) {
+      var dAngle = Math.random() * Math.PI * 2;
+      var dSpeed = 48 + Math.random() * 145;
+      particles.push({
+        kind: i % 2 === 0 ? "diamond" : "dust",
+        x: cx + (Math.random() - 0.5) * (width * 0.72),
+        y: cy + (Math.random() - 0.5) * (height * 0.52),
+        vx: Math.cos(dAngle) * dSpeed * vxScale,
+        vy: Math.sin(dAngle) * dSpeed - (22 + Math.random() * 36),
+        radius: 2 + Math.random() * 2.5,
+        color: Math.random() < 0.5 ? pickRandom(palette.mistBlues) : pickRandom(palette.sparkles),
+        rot: Math.random() * Math.PI,
+        rotSpeed: (Math.random() - 0.5) * 4.2,
+        phase: Math.random() * Math.PI * 2,
+        delay: Math.random() * 0.18,
+        life: 0.82 + Math.random() * 0.18
+      });
+    }
+
+    return particles;
+  }
+
+  function drawFourPointSparkle(ctx, r, color) {
+    var inner = r * 0.24;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(inner * 0.58, -inner * 0.58, r, 0);
+    ctx.quadraticCurveTo(inner * 0.58, inner * 0.58, 0, r);
+    ctx.quadraticCurveTo(-inner * 0.58, inner * 0.58, -r, 0);
+    ctx.quadraticCurveTo(-inner * 0.58, -inner * 0.58, 0, -r);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function drawEightPointStar(ctx, r, color) {
+    drawFourPointSparkle(ctx, r, color);
+    ctx.save();
+    ctx.rotate(Math.PI * 0.25);
+    drawFourPointSparkle(ctx, r * 0.64, "#FFFFFF");
+    ctx.restore();
+  }
+
+  function drawIceSnowflake(ctx, size, color) {
+    ctx.strokeStyle = color;
+    ctx.lineCap = "round";
+    ctx.lineWidth = Math.max(1.2, size * 0.12);
+    for (var arm = 0; arm < 6; arm += 1) {
+      ctx.save();
+      ctx.rotate((Math.PI / 3) * arm);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -size);
+      // Outer chevron branch
+      ctx.moveTo(0, -size * 0.62);
+      ctx.lineTo(-size * 0.28, -size * 0.84);
+      ctx.moveTo(0, -size * 0.62);
+      ctx.lineTo(size * 0.28, -size * 0.84);
+      // Inner chevron branch
+      ctx.moveTo(0, -size * 0.34);
+      ctx.lineTo(-size * 0.18, -size * 0.48);
+      ctx.moveTo(0, -size * 0.34);
+      ctx.lineTo(size * 0.18, -size * 0.48);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = "#FFFFFF";
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(1.4, size * 0.16), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawSakuraPetal(ctx, size, color, edgeColor) {
+    var w = size * 0.56;
+    var h = size;
+    ctx.fillStyle = color;
+    ctx.strokeStyle = edgeColor || "#D9759A";
+    ctx.lineWidth = Math.max(0.7, size * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.55);
+    ctx.bezierCurveTo(-w * 1.15, h * 0.15, -w * 1.12, -h * 0.68, -w * 0.24, -h * 0.62);
+    // Classic cherry-blossom notch at petal tip
+    ctx.lineTo(0, -h * 0.38);
+    ctx.lineTo(w * 0.24, -h * 0.62);
+    ctx.bezierCurveTo(w * 1.12, -h * 0.68, w * 1.15, h * 0.15, 0, h * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+    ctx.beginPath();
+    ctx.ellipse(-w * 0.18, -h * 0.05, w * 0.24, h * 0.22, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawGoldenButterfly(ctx, size, color, edgeColor, wingScale) {
+    var edge = edgeColor || "#6A4712";
+    var ws = Math.max(0.18, wingScale);
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = Math.max(0.85, size * 0.065);
+    ctx.lineJoin = "round";
+
+    for (var side = -1; side <= 1; side += 2) {
+      ctx.save();
+      ctx.scale(side * ws, 1);
+      // Upper forewing
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 0.05);
+      ctx.bezierCurveTo(size * 0.45, -size * 0.95, size * 1.25, -size * 0.72, size * 1.05, -size * 0.02);
+      ctx.bezierCurveTo(size * 0.92, size * 0.22, size * 0.35, size * 0.18, 0, size * 0.04);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Lower hindwing
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.04);
+      ctx.bezierCurveTo(size * 0.48, size * 0.12, size * 0.95, size * 0.38, size * 0.62, size * 0.78);
+      ctx.bezierCurveTo(size * 0.32, size * 0.92, size * 0.08, size * 0.56, 0, size * 0.16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Luminous inner wing glint
+      ctx.fillStyle = "rgba(255, 255, 240, 0.52)";
+      ctx.beginPath();
+      ctx.ellipse(size * 0.52, -size * 0.3, size * 0.28, size * 0.14, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.restore();
+    }
+
+    // Slender butterfly body
+    ctx.fillStyle = edge;
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.06, Math.max(1.2, size * 0.09), size * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMiniSatinBow(ctx, size, color, highlight, edgeColor) {
+    var w = size;
+    var h = size * 0.58;
+    var edge = edgeColor || "#1C395E";
+    var lineW = Math.max(1.0, size * 0.08);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    // Trailing satin tails with crisp contrast border
+    ctx.fillStyle = color;
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = lineW;
+
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.08, h * 0.12);
+    ctx.quadraticCurveTo(-w * 0.36, h * 0.96, -w * 0.62, h * 1.24);
+    ctx.lineTo(-w * 0.32, h * 1.28);
+    ctx.quadraticCurveTo(-w * 0.12, h * 0.82, 0, h * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(w * 0.08, h * 0.12);
+    ctx.quadraticCurveTo(w * 0.36, h * 0.96, w * 0.62, h * 1.24);
+    ctx.lineTo(w * 0.32, h * 1.28);
+    ctx.quadraticCurveTo(w * 0.12, h * 0.82, 0, h * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Left loop (dark edge + inner pearl highlight)
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-w * 0.45, -h * 1.12, -w * 1.18, -h * 0.45, -w * 1.0, h * 0.38);
+    ctx.bezierCurveTo(-w * 0.82, h * 0.88, -w * 0.28, h * 0.48, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Right loop
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(w * 0.45, -h * 1.12, w * 1.18, -h * 0.45, w * 1.0, h * 0.38);
+    ctx.bezierCurveTo(w * 0.82, h * 0.88, w * 0.28, h * 0.48, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Satin highlight arcs inside loops
+    ctx.strokeStyle = highlight;
+    ctx.lineWidth = Math.max(0.75, size * 0.055);
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.24, -h * 0.22);
+    ctx.quadraticCurveTo(-w * 0.62, -h * 0.56, -w * 0.78, -h * 0.12);
+    ctx.moveTo(w * 0.24, -h * 0.22);
+    ctx.quadraticCurveTo(w * 0.62, -h * 0.56, w * 0.78, -h * 0.12);
+    ctx.stroke();
+
+    // Center pearl knot
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.22, 0, Math.PI * 2);
+    ctx.fillStyle = highlight;
+    ctx.fill();
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = Math.max(0.9, size * 0.07);
+    ctx.stroke();
+  }
+
+  function updateHiddenFxSvgText(svgEl, selector, value) {
+    if (!svgEl || typeof svgEl.querySelectorAll !== "function") return;
+    var nodes = svgEl.querySelectorAll(selector);
+    for (var i = 0; i < nodes.length; i += 1) {
+      nodes[i].textContent = value;
+    }
+  }
+
+  function fitHiddenFxTitleToViewBox() {
+    var baseTransform = "translate(540 218) skewX(-5)";
+    var titleGroup = dom.hiddenFxTitleTransform;
+    var maskText = dom.hiddenFxTitleMaskText;
+    if (titleGroup && typeof titleGroup.setAttribute === "function") {
+      titleGroup.setAttribute("transform", baseTransform);
+    }
+    if (maskText && typeof maskText.setAttribute === "function") {
+      maskText.setAttribute("transform", baseTransform);
+    }
+    if (!dom.hiddenFxArtSvg || typeof dom.hiddenFxArtSvg.querySelector !== "function") {
+      return;
+    }
+    var fillNode = dom.hiddenFxArtSvg.querySelector(".hidden-fx-title-fill");
+    if (!fillNode || typeof fillNode.getComputedTextLength !== "function") {
+      return;
+    }
+    var measuredWidth = 0;
+    try {
+      measuredWidth = Number(fillNode.getComputedTextLength()) || 0;
+    } catch (_err) {
+      measuredWidth = 0;
+    }
+    var maxSafeWidth = 930;
+    if (measuredWidth > maxSafeWidth) {
+      var scale = Math.max(0.55, maxSafeWidth / measuredWidth);
+      var clampedTransform = "translate(540 218) scale(" + scale.toFixed(4) + ") skewX(-5)";
+      if (titleGroup && typeof titleGroup.setAttribute === "function") {
+        titleGroup.setAttribute("transform", clampedTransform);
+      }
+      if (maskText && typeof maskText.setAttribute === "function") {
+        maskText.setAttribute("transform", clampedTransform);
+      }
+    }
+  }
+
+  function playHiddenUnlockFx(setId, rule) {
+    var theme = setId ? HIDDEN_CELEBRATION_THEMES[setId] : null;
+    if (!theme || !dom.hiddenUnlockFx) {
+      return false;
+    }
+
+    stopHiddenUnlockFx();
+
+    var eyebrowText = theme.eyebrow || "您发现了隐藏套装！";
+    var titleText = theme.title || (rule && rule.setTitle ? String(rule.setTitle) : "隐藏限定套装");
+    var fullLabel = eyebrowText + " " + titleText;
+
+    if (dom.hiddenFxArtSvg) {
+      updateHiddenFxSvgText(dom.hiddenFxArtSvg, ".hidden-fx-eyebrow-text", eyebrowText);
+      updateHiddenFxSvgText(dom.hiddenFxArtSvg, ".hidden-fx-title-text", titleText);
+      if (typeof dom.hiddenFxArtSvg.setAttribute === "function") {
+        dom.hiddenFxArtSvg.setAttribute("aria-label", fullLabel);
+      }
+    }
+    if (dom.hiddenFxSrText) {
+      dom.hiddenFxSrText.textContent = fullLabel;
+    }
+
+    if (dom.hiddenUnlockFx.classList && theme.themeClass) {
+      dom.hiddenUnlockFx.classList.add(theme.themeClass);
+    }
+    dom.hiddenUnlockFx.hidden = false;
+    // Force layout reflow so container bounds & SVG metrics are live before clamping and replaying keyframes
+    void dom.hiddenUnlockFx.offsetWidth;
+    fitHiddenFxTitleToViewBox();
+    if (dom.hiddenUnlockFx.classList) {
+      dom.hiddenUnlockFx.classList.add("is-playing");
+    }
+    playHiddenUnlockSound(setId);
+
+    var reducedMotion = isReducedMotionPreferred();
+    var durationMs = reducedMotion ? 2250 : (theme.durationMs || 3350);
+
+    var canvas = dom.hiddenUnlockCanvas;
+    if (!reducedMotion && canvas && typeof canvas.getContext === "function") {
+      var fxRect = typeof dom.hiddenUnlockFx.getBoundingClientRect === "function"
+        ? dom.hiddenUnlockFx.getBoundingClientRect()
+        : null;
+      var fallbackW = Math.min(480, Math.max(320, Number(global.innerWidth) || 480));
+      var fallbackH = Math.max(480, Number(global.innerHeight) || 800);
+      var viewW = (fxRect && fxRect.width > 0) ? Math.round(fxRect.width) : fallbackW;
+      var viewH = (fxRect && fxRect.height > 0) ? Math.round(fxRect.height) : fallbackH;
+      var dpr = Math.min(Number(global.devicePixelRatio) || 1, 2);
+      canvas.width = Math.round(viewW * dpr);
+      canvas.height = Math.round(viewH * dpr);
+      canvas.style.width = viewW + "px";
+      canvas.style.height = viewH + "px";
+
+      var ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var particles = createHiddenFxParticles(viewW, viewH, theme.palette, theme.particleStyle);
+        var startTs = (global.performance && typeof global.performance.now === "function")
+          ? global.performance.now()
+          : Date.now();
+        var prevTs = startTs;
+        var totalSec = durationMs / 1000;
+        var requestFrame = typeof global.requestAnimationFrame === "function"
+          ? global.requestAnimationFrame.bind(global)
+          : function (cb) {
+            return setTimeout(function () {
+              cb(Date.now());
+            }, 16);
+          };
+
+        var renderFrame = function (nowTs) {
+          var now = typeof nowTs === "number" ? nowTs : Date.now();
+          var elapsed = (now - startTs) / 1000;
+          var dt = Math.min(0.04, Math.max(0.001, (now - prevTs) / 1000));
+          prevTs = now;
+
+          if (elapsed >= totalSec) {
+            ctx.clearRect(0, 0, viewW, viewH);
+            state.hiddenFxRafId = null;
+            return;
+          }
+
+          ctx.clearRect(0, 0, viewW, viewH);
+
+          var centerX = viewW * 0.5;
+          var centerY = viewH * 0.48;
+
+          // Center luminous SSR aura
+          var haloT = Math.min(1, elapsed / totalSec);
+          var haloAlpha = haloT < 0.12 ? (haloT / 0.12) : Math.max(0, 1 - (haloT - 0.12) / 0.88);
+          var haloRadius = Math.max(viewW, viewH) * (0.28 + haloT * 0.34);
+          var haloGrad = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, haloRadius);
+          haloGrad.addColorStop(0, theme.palette.glowInner);
+          haloGrad.addColorStop(0.42, theme.palette.glowMid);
+          haloGrad.addColorStop(1, "rgba(115, 140, 163, 0)");
+          ctx.save();
+          ctx.globalAlpha = haloAlpha * 0.92;
+          ctx.fillStyle = haloGrad;
+          ctx.fillRect(0, 0, viewW, viewH);
+          ctx.restore();
+
+          // Opening pearl-mist shockwave ring + center cross starburst flash (0 -> 0.75s)
+          if (elapsed < 0.75) {
+            var burstT = elapsed / 0.75;
+            var easeOut = 1 - Math.pow(1 - burstT, 3);
+            var maxRingR = Math.min(viewW, viewH) * 0.48;
+            ctx.save();
+            ctx.strokeStyle = theme.palette.ringStroke || "#EAF5FF";
+            ctx.globalAlpha = (1 - burstT) * 0.82;
+            ctx.lineWidth = Math.max(1.5, 10 * (1 - burstT));
+            ctx.shadowColor = theme.palette.ringShadow || "#C3E0FA";
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 24 + easeOut * maxRingR, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.globalAlpha = Math.pow(1 - burstT, 1.8) * 0.72;
+            ctx.shadowColor = "#FFFFFF";
+            ctx.shadowBlur = 22;
+            drawFourPointSparkle(ctx, 64 + easeOut * 125, "#FFFFFF");
+            ctx.restore();
+          }
+
+          for (var i = 0; i < particles.length; i += 1) {
+            var p = particles[i];
+            var age = elapsed - p.delay;
+            if (age < 0) continue;
+            var lifeSec = totalSec * p.life;
+            var progress = age / lifeSec;
+            if (progress >= 1) continue;
+
+            var alpha;
+            if (progress < 0.08) {
+              alpha = progress / 0.08;
+            } else if (progress > 0.68) {
+              alpha = 1 - (progress - 0.68) / 0.32;
+            } else {
+              alpha = 1;
+            }
+
+            if (p.kind === "pearl") {
+              p.vx *= 0.976;
+              p.vy *= 0.98;
+              p.x += (p.vx + Math.sin(elapsed * p.swayFreq + p.phase) * p.swayAmp) * dt;
+              p.y += p.vy * dt;
+              var pr = p.radius * (0.86 + 0.14 * Math.sin(elapsed * 3.0 + p.phase));
+              ctx.save();
+              ctx.globalAlpha = alpha * 0.96;
+              ctx.shadowColor = "rgba(182, 218, 250, 0.75)";
+              ctx.shadowBlur = 10;
+              var pGrad = ctx.createRadialGradient(p.x - pr * 0.32, p.y - pr * 0.32, pr * 0.08, p.x, p.y, pr);
+              pGrad.addColorStop(0, "#FFFFFF");
+              pGrad.addColorStop(0.55, p.color);
+              pGrad.addColorStop(1, "rgba(122, 158, 194, 0.45)");
+              ctx.fillStyle = pGrad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, pr, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+              ctx.beginPath();
+              ctx.arc(p.x - pr * 0.32, p.y - pr * 0.32, Math.max(1.1, pr * 0.28), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            } else if (p.kind === "sparkle" || p.kind === "star8") {
+              p.vx *= 0.972;
+              p.vy *= 0.974;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              var twinkle = 0.54 + 0.46 * Math.sin(elapsed * p.twinkleFreq + p.phase);
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * twinkle;
+              ctx.shadowColor = p.color;
+              ctx.shadowBlur = 14;
+              var starR = p.radius * (0.76 + 0.34 * twinkle);
+              if (p.kind === "star8") {
+                drawEightPointStar(ctx, starR, p.color);
+              } else {
+                drawFourPointSparkle(ctx, starR, p.color);
+              }
+              ctx.restore();
+            } else if (p.kind === "bow" || p.kind === "petal") {
+              p.vy += p.gravity * dt;
+              p.vx *= 0.982;
+              p.x += (p.vx + Math.sin(elapsed * p.flutterFreq + p.phase) * 24) * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              var flip = 0.45 + 0.55 * Math.abs(Math.cos(elapsed * p.flutterFreq * 0.65 + p.phase));
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.scale(1, p.kind === "petal" ? flip : (0.82 + 0.18 * flip));
+              ctx.globalAlpha = alpha * 0.96;
+              if (p.kind === "bow") {
+                ctx.shadowColor = "rgba(182, 218, 250, 0.55)";
+                ctx.shadowBlur = 8;
+                drawMiniSatinBow(ctx, p.size, p.color, p.highlight, p.edge);
+              } else {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, p.size * 0.88, p.size * 0.38, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+                ctx.beginPath();
+                ctx.ellipse(-p.size * 0.2, -p.size * 0.08, p.size * 0.42, p.size * 0.15, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.restore();
+            } else if (p.kind === "snowflake") {
+              p.vx *= 0.98;
+              p.vy *= 0.986;
+              p.x += (p.vx + Math.sin(elapsed * p.swayFreq + p.phase) * p.swayAmp) * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * 0.94;
+              ctx.shadowColor = "rgba(186, 232, 255, 0.85)";
+              ctx.shadowBlur = 10;
+              drawIceSnowflake(ctx, p.size, p.color);
+              ctx.restore();
+            } else if (p.kind === "sakura") {
+              p.vy += p.gravity * dt;
+              p.vx *= 0.984;
+              p.x += (p.vx + Math.sin(elapsed * p.flutterFreq + p.phase) * 28) * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              var sFlip = 0.42 + 0.58 * Math.abs(Math.cos(elapsed * p.flutterFreq * 0.72 + p.phase));
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.scale(1, sFlip);
+              ctx.globalAlpha = alpha * 0.95;
+              ctx.shadowColor = "rgba(255, 198, 222, 0.65)";
+              ctx.shadowBlur = 6;
+              drawSakuraPetal(ctx, p.size, p.color, p.edge);
+              ctx.restore();
+            } else if (p.kind === "butterfly") {
+              p.vx *= 0.985;
+              p.vy *= 0.986;
+              p.x += (p.vx + Math.sin(elapsed * p.swayFreq + p.phase) * p.swayAmp) * dt;
+              p.y += (p.vy + Math.cos(elapsed * p.swayFreq * 0.8 + p.phase) * 14) * dt;
+              p.rot += p.rotSpeed * dt;
+              var wingBeat = 0.25 + 0.75 * Math.abs(Math.cos(elapsed * p.flapFreq + p.phase));
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * 0.98;
+              ctx.shadowColor = "rgba(255, 228, 138, 0.82)";
+              ctx.shadowBlur = 12;
+              drawGoldenButterfly(ctx, p.size, p.color, p.edge, wingBeat);
+              ctx.restore();
+            } else if (p.kind === "diamond") {
+              p.vx *= 0.98;
+              p.vy *= 0.98;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.rot += p.rotSpeed * dt;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.globalAlpha = alpha * (0.65 + 0.35 * Math.sin(elapsed * 5.0 + p.phase));
+              ctx.fillStyle = p.color;
+              var dr = p.radius * 1.45;
+              ctx.beginPath();
+              ctx.moveTo(0, -dr);
+              ctx.lineTo(dr * 0.65, 0);
+              ctx.lineTo(0, dr);
+              ctx.lineTo(-dr * 0.65, 0);
+              ctx.closePath();
+              ctx.fill();
+              ctx.restore();
+            } else {
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              ctx.save();
+              ctx.globalAlpha = alpha * (0.5 + 0.45 * Math.sin(elapsed * 4.5 + p.phase));
+              ctx.fillStyle = p.color;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          state.hiddenFxRafId = requestFrame(renderFrame);
+        };
+
+        state.hiddenFxRafId = requestFrame(renderFrame);
+      }
+    }
+
+    state.hiddenFxTimer = setTimeout(function () {
+      state.hiddenFxTimer = null;
+      stopHiddenUnlockFx();
+    }, durationMs);
+
+    return true;
+  }
+
   function handleHiddenSetUnlock(payload) {
+    if (state.suppressHiddenUnlockFx) {
+      renderHiddenCollectionBadge();
+      return;
+    }
     var rule = payload && payload.rule ? payload.rule : null;
+    var setId = payload && payload.setId ? String(payload.setId) : "";
     var title = rule && rule.setTitle ? String(rule.setTitle) : "隐藏限定套装";
+    renderHiddenCollectionBadge();
+
+    if (playHiddenUnlockFx(setId, rule)) {
+      if (state.hiddenUnlockTimer) {
+        clearTimeout(state.hiddenUnlockTimer);
+        state.hiddenUnlockTimer = null;
+      }
+      state.hiddenUnlockNotice = null;
+      renderStatusBanners();
+      return;
+    }
+
     if (state.hiddenUnlockTimer) {
       clearTimeout(state.hiddenUnlockTimer);
       state.hiddenUnlockTimer = null;
@@ -2230,7 +3940,7 @@
     state.hiddenUnlockNotice = {
       message: "🎉 恭喜解锁隐藏羁绊套装：" + title
     };
-    renderHiddenCollectionBadge();
+    playHiddenUnlockSound(setId);
     renderStatusBanners();
     state.hiddenUnlockTimer = setTimeout(function () {
       state.hiddenUnlockTimer = null;
@@ -2263,6 +3973,8 @@
     if (!analysis) return "✨";
     if (analysis.hiddenSet) {
       var sid = String(analysis.hiddenSet.setId || "");
+      if (sid.indexOf("HERON") !== -1) return "❄️";
+      if (sid.indexOf("LETTER") !== -1) return "🌸";
       if (sid.indexOf("FEMALE") !== -1 || sid.indexOf("COS") !== -1) return "🌌";
       if (sid.indexOf("MALE") !== -1 || sid.indexOf("STAGE") !== -1) return "🎤";
       return "✨";
@@ -3707,6 +5419,49 @@
      Finals Extensions: Mock Checkout Drawer & Receipt
      ========================================================================== */
 
+  function findBestOwnedCouponForPromo(promoTotalUsd) {
+    var ds = root.DataService;
+    if (!ds || typeof ds.getUserState !== "function" || !state.userId) {
+      return null;
+    }
+    var userState = null;
+    try {
+      userState = ds.getUserState(state.userId);
+    } catch (_err) {
+      return null;
+    }
+    var history = userState && Array.isArray(userState.winHistory) ? userState.winHistory : [];
+    var seen = {};
+    var bestCoupon = null;
+    var bestSaved = 0;
+    var locale = state.activity ? state.activity.default_locale : "zh";
+    for (var i = 0; i < history.length; i += 1) {
+      var entry = history[i];
+      if (!entry || !entry.prize_id) continue;
+      var pid = String(entry.prize_id).trim();
+      if (!pid || seen[pid]) continue;
+      seen[pid] = true;
+      var tier = findTierByPrizeId(pid);
+      var reward = tier && tier.reward ? tier.reward : null;
+      if (!reward || String(reward.type || "").toLowerCase() !== "coupon") continue;
+      var name = entry.prize_name && String(entry.prize_name).trim()
+        ? String(entry.prize_name).trim()
+        : (root.H5ConfigAdapter ? root.H5ConfigAdapter.resolveTierName(tier, locale) : "大促优惠券");
+      var candidate = {
+        id: pid,
+        name: name,
+        reward: reward,
+        rewardInfo: formatCouponRewardDisplay(tier, name)
+      };
+      var preview = computeCouponPreview(promoTotalUsd, candidate);
+      if (preview.eligible && preview.saved > bestSaved) {
+        bestSaved = preview.saved;
+        bestCoupon = candidate;
+      }
+    }
+    return bestCoupon;
+  }
+
   function resolveAutoCoupon(opts) {
     var couponId = opts && opts.couponId ? String(opts.couponId).trim() : "";
     var couponName = opts && opts.couponName ? String(opts.couponName).trim() : "";
@@ -3720,6 +5475,18 @@
             ? String(lastRes.prize_name).trim()
             : (root.H5ConfigAdapter ? root.H5ConfigAdapter.resolveTierName(lastTier, state.activity ? state.activity.default_locale : "zh") : "大促优惠券");
         }
+      }
+    }
+    if (!couponId && (!opts || opts.source !== "gift-win")) {
+      var pairNow = opts && Array.isArray(opts.items) && opts.items.length > 0
+        ? { items: opts.items }
+        : getEquippedOutfitPair();
+      var pricingNow = pairNow && pairNow.items && pairNow.items.length > 0
+        ? computeOutfitPricing({ items: pairNow.items })
+        : null;
+      if (pricingNow) {
+        var owned = findBestOwnedCouponForPromo(pricingNow.promoTotalUsd);
+        if (owned) return owned;
       }
     }
     if (!couponId) return null;
@@ -4217,6 +5984,7 @@
   }
 
   function navigateToPlaza(snap) {
+    saveSessionOutfitSnapshot();
     var url = buildPlazaUrlForSnapshot(snap);
     var loc = global.location;
     if (!loc) return;
@@ -5182,10 +6950,946 @@
     return btn;
   }
 
+  /* ==========================================================================
+     3-Box Shell Game, Lid-Pop Burst, Confetti & Blind-Box Web Audio SFX
+     ========================================================================== */
+
+  var SHELL_GAME_ROUTINES = [
+    {
+      startSlot: 0,
+      swaps: [[0, 1], [1, 2], [0, 2], [0, 1], [2, 1], [0, 2], [1, 0], [2, 0], [1, 2]],
+      swapMs: 98
+    },
+    {
+      startSlot: 1,
+      swaps: [[1, 2], [0, 2], [0, 1], [2, 1], [0, 2], [1, 0], [2, 1], [0, 2], [0, 1]],
+      swapMs: 94
+    },
+    {
+      startSlot: 2,
+      swaps: [[2, 0], [0, 1], [1, 2], [2, 0], [1, 0], [0, 2], [2, 1], [0, 1], [2, 0]],
+      swapMs: 96
+    }
+  ];
+
+  function playGiftBoxSound(kind) {
+    if (state.soundMuted) {
+      return false;
+    }
+    var ctx = getHiddenAudioContext();
+    if (!ctx || typeof ctx.createGain !== "function" || typeof ctx.createOscillator !== "function") {
+      return false;
+    }
+    try {
+      var now = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.005;
+      var master = ctx.createGain();
+      master.gain.setValueAtTime(0.24, now);
+      var out = master;
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-16, now);
+        comp.knee.setValueAtTime(16, now);
+        comp.ratio.setValueAtTime(5, now);
+        comp.attack.setValueAtTime(0.004, now);
+        comp.release.setValueAtTime(0.14, now);
+        master.connect(comp);
+        out = comp;
+      }
+      out.connect(ctx.destination);
+
+      var tone = function (freq, offset, dur, type, peak, endFreq) {
+        var t0 = now + offset;
+        var t1 = t0 + dur;
+        var osc = ctx.createOscillator();
+        var env = ctx.createGain();
+        osc.type = type || "triangle";
+        osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+        if (endFreq && endFreq > 0) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t1);
+        }
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + 0.008);
+        env.gain.exponentialRampToValueAtTime(0.0006, t1);
+        osc.connect(env);
+        env.connect(master);
+        osc.start(t0);
+        osc.stop(t1 + 0.02);
+      };
+
+      var noiseSweep = function (offset, dur, f0, f1, peak) {
+        var buf = getHiddenNoiseBuffer(ctx);
+        if (!buf || typeof ctx.createBufferSource !== "function" || typeof ctx.createBiquadFilter !== "function") {
+          return;
+        }
+        var t0 = now + offset;
+        var t1 = t0 + dur;
+        var src = ctx.createBufferSource();
+        src.buffer = buf;
+        var flt = ctx.createBiquadFilter();
+        flt.type = "bandpass";
+        flt.Q.setValueAtTime(2.2, t0);
+        flt.frequency.setValueAtTime(Math.max(40, f0), t0);
+        flt.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t1);
+        var env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + dur * 0.35);
+        env.gain.exponentialRampToValueAtTime(0.0001, t1);
+        src.connect(flt);
+        flt.connect(env);
+        env.connect(master);
+        src.start(t0);
+        src.stop(t1 + 0.02);
+      };
+
+      if (kind === "orb_drop") {
+        tone(1046.5, 0, 0.14, "sine", 0.14, 1318.51);
+        tone(1567.98, 0.09, 0.24, "triangle", 0.15);
+      } else if (kind === "shuffle_tick") {
+        noiseSweep(0, 0.048, 680, 1450, 0.07);
+      } else if (kind === "ready") {
+        tone(1318.51, 0, 0.18, "sine", 0.12);
+        tone(1760.0, 0.075, 0.2, "sine", 0.13);
+      } else if (kind === "lid_pop") {
+        tone(220.0, 0, 0.11, "sine", 0.18, 640.0);
+        noiseSweep(0.01, 0.2, 1200, 4200, 0.09);
+      } else if (kind === "win") {
+        var winNotes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+        for (var w = 0; w < winNotes.length; w += 1) {
+          tone(winNotes[w], w * 0.06, 0.56, "triangle", 0.12);
+        }
+        tone(523.25, 0.26, 0.85, "sine", 0.06);
+        tone(783.99, 0.26, 0.85, "sine", 0.06);
+        tone(987.77, 0.26, 0.85, "sine", 0.06);
+        tone(2093.0, 0.34, 0.45, "sine", 0.09);
+      } else if (kind === "consolation") {
+        tone(440.0, 0, 0.16, "triangle", 0.11, 415.3);
+        tone(329.63, 0.15, 0.28, "sine", 0.1, 293.66);
+      }
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function pickNextShellRoutineIndex() {
+    if (!Array.isArray(state.giftRoutineBag) || state.giftRoutineBag.length === 0) {
+      var bag = [0, 1, 2];
+      for (var i = bag.length - 1; i > 0; i -= 1) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = bag[i];
+        bag[i] = bag[j];
+        bag[j] = tmp;
+      }
+      if (bag.length > 1 && bag[bag.length - 1] === state.lastShellRoutineIdx) {
+        var swapIdx = 0;
+        var t = bag[bag.length - 1];
+        bag[bag.length - 1] = bag[swapIdx];
+        bag[swapIdx] = t;
+      }
+      state.giftRoutineBag = bag;
+    }
+    var picked = state.giftRoutineBag.pop();
+    state.lastShellRoutineIdx = picked;
+    return picked;
+  }
+
+  function getShellSlotStep() {
+    var arena = dom.giftShellArena;
+    var w = 0;
+    if (arena) {
+      w = Number(arena.clientWidth) || 0;
+      if (!w && typeof arena.getBoundingClientRect === "function") {
+        w = Number(arena.getBoundingClientRect().width) || 0;
+      }
+    }
+    if (!w) {
+      w = 320;
+    }
+    return Math.max(76, Math.min(108, Math.round(w * 0.31)));
+  }
+
+  function setShellBoxTransform(boxEl, x, y, scale, zIndex) {
+    if (!boxEl || !boxEl.style) return;
+    boxEl.style.transform = "translate3d(" + x.toFixed(1) + "px, " + y.toFixed(1) + "px, 0) scale(" + scale.toFixed(3) + ")";
+    if (zIndex !== undefined) {
+      boxEl.style.zIndex = String(zIndex);
+    }
+  }
+
+  function resetShellBoxesToResting(slotStep, disabled, isExhausted) {
+    var boxes = Array.isArray(dom.giftShellBoxes) ? dom.giftShellBoxes : [];
+    var step = slotStep || getShellSlotStep();
+    var slotXs = [-step, 0, step];
+    for (var i = 0; i < boxes.length; i += 1) {
+      var box = boxes[i];
+      if (!box) continue;
+      if (box.classList) {
+        box.classList.remove("is-showcase-target", "is-shuffling", "is-ready", "is-orb-target", "is-opening-shake", "is-lid-popped", "is-dimmed", "is-exhausted");
+        if (isExhausted) {
+          box.classList.add("is-exhausted");
+        }
+      }
+      if (box.style) {
+        box.style.transition = "";
+      }
+      box.disabled = Boolean(disabled);
+      setShellBoxTransform(box, slotXs[i] || 0, 0, 1, 2);
+    }
+    if (dom.giftMysteryOrb) {
+      if (dom.giftMysteryOrb.classList) {
+        dom.giftMysteryOrb.classList.remove("is-showcase-hover");
+      }
+      if (dom.giftMysteryOrb.style) {
+        dom.giftMysteryOrb.style.opacity = "0";
+        dom.giftMysteryOrb.style.transform = "translate3d(0px, -60px, 0) scale(0.9)";
+      }
+    }
+    if (dom.giftBurstGlow && dom.giftBurstGlow.classList) {
+      dom.giftBurstGlow.classList.remove("is-bursting");
+    }
+    if (dom.giftShuffleCtaWrap && isExhausted) {
+      dom.giftShuffleCtaWrap.hidden = true;
+    }
+  }
+
+  function clearGiftConfettiCanvas() {
+    var canvas = dom.giftConfettiCanvas;
+    if (!canvas || typeof canvas.getContext !== "function") return;
+    try {
+      var ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    } catch (_err) {
+      // Ignore canvas clear errors
+    }
+  }
+
+  function stopGiftDealLockTimer() {
+    if (state.giftDealTimerId !== null) {
+      clearInterval(state.giftDealTimerId);
+      state.giftDealTimerId = null;
+    }
+  }
+
+  function formatCountdownMmSs(remainingMs) {
+    var totalSec = Math.max(0, Math.ceil(remainingMs / 1000));
+    var mins = Math.floor(totalSec / 60);
+    var secs = totalSec % 60;
+    return (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
+  }
+
+  function startGiftDealLockTimer(timerEl) {
+    stopGiftDealLockTimer();
+    if (!timerEl) return;
+    var key = state.activeOutfitKey || "current";
+    var now = Date.now();
+    if (!state.giftDealLockExpiresAt || state.giftDealLockExpiresAt <= now || state.giftDealOutfitKey !== key) {
+      state.giftDealLockExpiresAt = now + 15 * 60 * 1000;
+      state.giftDealOutfitKey = key;
+    }
+    var renderTick = function () {
+      if (typeof document !== "undefined" && document.contains && !document.contains(timerEl)) {
+        stopGiftDealLockTimer();
+        return;
+      }
+      var left = state.giftDealLockExpiresAt - Date.now();
+      if (left <= 0) {
+        timerEl.textContent = "⏱ 本套大促锁价 00:00";
+        stopGiftDealLockTimer();
+        return;
+      }
+      timerEl.textContent = "⏱ 本套大促锁价 " + formatCountdownMmSs(left);
+    };
+    renderTick();
+    state.giftDealTimerId = setInterval(renderTick, 1000);
+  }
+
+  function stopGiftBoxAnimations() {
+    stopGiftDealLockTimer();
+    state.giftAnimSeq = (state.giftAnimSeq || 0) + 1;
+    if (state.giftShellRafId !== null) {
+      if (typeof global.cancelAnimationFrame === "function") {
+        global.cancelAnimationFrame(state.giftShellRafId);
+      } else {
+        clearTimeout(state.giftShellRafId);
+      }
+      state.giftShellRafId = null;
+    }
+    if (state.giftOpenTimer !== null) {
+      clearTimeout(state.giftOpenTimer);
+      state.giftOpenTimer = null;
+    }
+    if (state.giftConfettiRafId !== null) {
+      if (typeof global.cancelAnimationFrame === "function") {
+        global.cancelAnimationFrame(state.giftConfettiRafId);
+      } else {
+        clearTimeout(state.giftConfettiRafId);
+      }
+      state.giftConfettiRafId = null;
+    }
+    clearGiftConfettiCanvas();
+  }
+
+  function launchGiftConfetti(isWin) {
+    if (isReducedMotionPreferred()) return;
+    var canvas = dom.giftConfettiCanvas;
+    var dialog = canvas && canvas.parentElement ? canvas.parentElement : null;
+    if (!canvas || !dialog || typeof canvas.getContext !== "function") return;
+    var rect = typeof dialog.getBoundingClientRect === "function" ? dialog.getBoundingClientRect() : null;
+    var w = (rect && rect.width > 0) ? Math.round(rect.width) : 360;
+    var h = (rect && rect.height > 0) ? Math.round(rect.height) : 440;
+    var dpr = Math.min(Number(global.devicePixelRatio) || 1, 2);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var colors = isWin
+      ? ["#FF2D6F", "#F6C453", "#FFE58F", "#FF7AA8", "#FFFFFF", "#7CC8FF"]
+      : ["#9AD5FF", "#FFD1E1", "#FFE7A0", "#FFFFFF"];
+    var count = isWin ? 64 : 32;
+    var originX = w * 0.5;
+    var originY = h * 0.56;
+    var pieces = [];
+    for (var i = 0; i < count; i += 1) {
+      var ang = -Math.PI * 0.9 + Math.random() * Math.PI * 0.8;
+      var spd = (isWin ? 140 : 100) + Math.random() * (isWin ? 240 : 140);
+      pieces.push({
+        x: originX + (Math.random() - 0.5) * 26,
+        y: originY + (Math.random() - 0.5) * 14,
+        vx: Math.cos(ang) * spd * (Math.random() < 0.5 ? 1 : -1) * 0.85,
+        vy: Math.sin(ang) * spd - (65 + Math.random() * 65),
+        gravity: 340 + Math.random() * 140,
+        size: 5 + Math.random() * 6,
+        color: colors[i % colors.length],
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 10,
+        round: i % 3 === 0
+      });
+    }
+
+    var startTs = (global.performance && typeof global.performance.now === "function") ? global.performance.now() : Date.now();
+    var prevTs = startTs;
+    var durSec = isWin ? 1.45 : 1.05;
+    var animSeq = state.giftAnimSeq;
+    var raf = typeof global.requestAnimationFrame === "function"
+      ? global.requestAnimationFrame.bind(global)
+      : function (cb) {
+        return setTimeout(function () {
+          cb(Date.now());
+        }, 16);
+      };
+
+    var tick = function (nowTs) {
+      if (animSeq !== state.giftAnimSeq) return;
+      var now = typeof nowTs === "number" ? nowTs : Date.now();
+      var elapsed = (now - startTs) / 1000;
+      var dt = Math.min(0.04, Math.max(0.001, (now - prevTs) / 1000));
+      prevTs = now;
+      if (elapsed >= durSec) {
+        ctx.clearRect(0, 0, w, h);
+        state.giftConfettiRafId = null;
+        return;
+      }
+      var fade = elapsed > durSec * 0.65 ? Math.max(0, 1 - (elapsed - durSec * 0.65) / (durSec * 0.35)) : 1;
+      ctx.clearRect(0, 0, w, h);
+      for (var k = 0; k < pieces.length; k += 1) {
+        var p = pieces[k];
+        p.vy += p.gravity * dt;
+        p.vx *= 0.985;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.rotSpeed * dt;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = p.color;
+        if (p.round) {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.size * 0.65, -p.size * 0.35, p.size * 1.3, p.size * 0.7);
+        }
+        ctx.restore();
+      }
+      state.giftConfettiRafId = raf(tick);
+    };
+    state.giftConfettiRafId = raf(tick);
+  }
+
+  function prepareGiftShellShowcase() {
+    var boxes = Array.isArray(dom.giftShellBoxes) ? dom.giftShellBoxes : [];
+    if (boxes.length !== 3) return;
+    stopGiftBoxAnimations();
+    state.giftSelectedIdx = -1;
+
+    var slotStep = getShellSlotStep();
+    var slotXs = [-slotStep, 0, slotStep];
+    var inactive = state.timeWindowStatus !== "active";
+    var exhausted = Number(state.remainingChances) <= 0;
+
+    if (dom.giftZeroChancesCta) {
+      dom.giftZeroChancesCta.hidden = !(exhausted && !inactive);
+    }
+    if (dom.giftZeroFeedback) {
+      dom.giftZeroFeedback.hidden = true;
+      dom.giftZeroFeedback.textContent = "";
+    }
+
+    if (inactive || exhausted) {
+      resetShellBoxesToResting(slotStep, true, exhausted && !inactive);
+      if (dom.giftShuffleCtaWrap) {
+        dom.giftShuffleCtaWrap.hidden = true;
+      }
+      state.giftPhase = "idle";
+      state.giftPendingRoutineIdx = -1;
+      if (dom.giftBoxSubtitle) {
+        dom.giftBoxSubtitle.textContent = inactive
+          ? (state.timeWindowStatus === "before_start" ? "活动尚未开始，敬请期待" : "活动已结束，感谢参与")
+          : "本场机会已用完，完成下方任务即可继续拆盒";
+      }
+      return;
+    }
+
+    var routineIdx = pickNextShellRoutineIndex();
+    var routine = SHELL_GAME_ROUTINES[routineIdx] || SHELL_GAME_ROUTINES[0];
+    state.giftPendingRoutineIdx = routineIdx;
+
+    resetShellBoxesToResting(slotStep, true, false);
+    var targetBox = boxes[routine.startSlot];
+    if (targetBox && targetBox.classList) {
+      targetBox.classList.add("is-showcase-target");
+    }
+    if (dom.giftMysteryOrb) {
+      if (dom.giftMysteryOrb.style) {
+        dom.giftMysteryOrb.style.opacity = "1";
+        dom.giftMysteryOrb.style.transform = "translate3d(" + slotXs[routine.startSlot] + "px, -46px, 0) scale(1.06)";
+      }
+      if (dom.giftMysteryOrb.classList) {
+        dom.giftMysteryOrb.classList.add("is-showcase-hover");
+      }
+    }
+
+    state.giftPhase = "showcase";
+    if (dom.giftShuffleCtaWrap) {
+      dom.giftShuffleCtaWrap.hidden = false;
+    }
+    if (dom.btnStartShellShuffle) {
+      dom.btnStartShellShuffle.disabled = false;
+      dom.btnStartShellShuffle.textContent = "🎲 开始抽取（剩 " + state.remainingChances + " 次）";
+    }
+    if (dom.giftBoxSubtitle) {
+      dom.giftBoxSubtitle.textContent = "✨ 神秘礼券已放入第 " + (routine.startSlot + 1) + " 个盲盒，盯紧它！点击下方开始洗牌";
+    }
+  }
+
+  function beginGiftShellShuffle() {
+    if (state.isDrawing || state.giftPhase !== "showcase") return;
+    if (state.timeWindowStatus !== "active" || Number(state.remainingChances) <= 0) {
+      prepareGiftShellShowcase();
+      return;
+    }
+    var boxes = Array.isArray(dom.giftShellBoxes) ? dom.giftShellBoxes : [];
+    if (boxes.length !== 3) return;
+
+    if (dom.giftShuffleCtaWrap) {
+      dom.giftShuffleCtaWrap.hidden = true;
+    }
+    stopGiftBoxAnimations();
+    var animSeq = state.giftAnimSeq;
+    var slotStep = getShellSlotStep();
+    var slotXs = [-slotStep, 0, slotStep];
+
+    if (isReducedMotionPreferred()) {
+      resetShellBoxesToResting(slotStep, false, false);
+      for (var r = 0; r < boxes.length; r += 1) {
+        if (boxes[r] && boxes[r].classList) boxes[r].classList.add("is-ready");
+      }
+      state.giftPhase = "ready";
+      playGiftBoxSound("ready");
+      if (dom.giftBoxSubtitle) {
+        dom.giftBoxSubtitle.textContent = "✨ 任选一个盲盒拆开（剩 " + state.remainingChances + " 次）";
+      }
+      return;
+    }
+
+    var routineIdx = (state.giftPendingRoutineIdx >= 0 && state.giftPendingRoutineIdx < SHELL_GAME_ROUTINES.length)
+      ? state.giftPendingRoutineIdx
+      : pickNextShellRoutineIndex();
+    var routine = SHELL_GAME_ROUTINES[routineIdx] || SHELL_GAME_ROUTINES[0];
+    var boxSlots = [0, 1, 2]; // boxSlots[boxIdx] = current visual slot (0/1/2)
+    var orbMs = 360;
+    var swapMs = routine.swapMs || 96;
+    var totalSwaps = routine.swaps.length;
+    var totalShuffleMs = totalSwaps * swapMs;
+    var lastSwapSoundIdx = -1;
+
+    for (var s = 0; s < boxes.length; s += 1) {
+      if (boxes[s] && boxes[s].classList) {
+        boxes[s].classList.remove("is-ready", "is-orb-target", "is-opening-shake", "is-lid-popped", "is-dimmed", "is-exhausted");
+        boxes[s].classList.add("is-shuffling");
+      }
+      boxes[s].disabled = true;
+    }
+    var targetBox = boxes[routine.startSlot];
+    var orbEl = dom.giftMysteryOrb;
+    if (orbEl && orbEl.classList) {
+      orbEl.classList.remove("is-showcase-hover");
+    }
+    state.giftPhase = "shuffling";
+    if (dom.giftBoxSubtitle) {
+      dom.giftBoxSubtitle.textContent = "✨ 礼券落盒，正在高速洗牌，盯紧它！";
+    }
+    playGiftBoxSound("orb_drop");
+
+    var startTs = (global.performance && typeof global.performance.now === "function") ? global.performance.now() : Date.now();
+    var raf = typeof global.requestAnimationFrame === "function"
+      ? global.requestAnimationFrame.bind(global)
+      : function (cb) {
+        return setTimeout(function () {
+          cb(Date.now());
+        }, 16);
+      };
+
+    var findBoxInSlot = function (slotNum) {
+      for (var bi = 0; bi < 3; bi += 1) {
+        if (boxSlots[bi] === slotNum) return bi;
+      }
+      return slotNum;
+    };
+
+    var lidClosedDuringDrop = false;
+    var tick = function (nowTs) {
+      if (animSeq !== state.giftAnimSeq) return;
+      var now = typeof nowTs === "number" ? nowTs : Date.now();
+      var elapsed = now - startTs;
+
+      // Phase 1: Golden voucher drops smoothly from hovering showcase (-46px) into open box (-6px) and lid snaps shut
+      if (elapsed < orbMs) {
+        var t = Math.max(0, Math.min(1, elapsed / orbMs));
+        var orbX = slotXs[routine.startSlot];
+        var ease = 1 - Math.pow(1 - t, 2.2);
+        var orbY = -46 + ease * 40;
+        var orbOpacity = t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28);
+        if (orbEl && orbEl.style) {
+          orbEl.style.opacity = orbOpacity.toFixed(2);
+          orbEl.style.transform = "translate3d(" + orbX + "px, " + orbY.toFixed(1) + "px, 0) scale(" + (1.06 - 0.22 * ease).toFixed(2) + ")";
+        }
+        if (t >= 0.62 && !lidClosedDuringDrop) {
+          lidClosedDuringDrop = true;
+          if (targetBox && targetBox.classList) {
+            targetBox.classList.remove("is-showcase-target");
+          }
+        }
+        state.giftShellRafId = raf(tick);
+        return;
+      }
+
+      if (orbEl && orbEl.style) {
+        orbEl.style.opacity = "0";
+      }
+      if (targetBox && targetBox.classList) {
+        targetBox.classList.remove("is-showcase-target", "is-orb-target");
+      }
+
+      // Phase 2: Blazing-fast 9-swap arc crossing Shell Game
+      var shElapsed = elapsed - orbMs;
+      if (shElapsed < totalShuffleMs) {
+        var swapIdx = Math.min(totalSwaps - 1, Math.floor(shElapsed / swapMs));
+        var localT = (shElapsed - swapIdx * swapMs) / swapMs;
+        var easeT = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, localT)));
+
+        if (swapIdx > lastSwapSoundIdx) {
+          lastSwapSoundIdx = swapIdx;
+          if (swapIdx % 2 === 0) {
+            playGiftBoxSound("shuffle_tick");
+          }
+        }
+
+        // Compute deterministic box slots right before swapIdx
+        var preSlots = [0, 1, 2];
+        for (var k = 0; k < swapIdx; k += 1) {
+          var prevPair = routine.swaps[k];
+          for (var pbi = 0; pbi < 3; pbi += 1) {
+            if (preSlots[pbi] === prevPair[0]) preSlots[pbi] = prevPair[1];
+            else if (preSlots[pbi] === prevPair[1]) preSlots[pbi] = prevPair[0];
+          }
+        }
+        var activePair = routine.swaps[swapIdx];
+        var slotA = activePair[0];
+        var slotB = activePair[1];
+        var boxA = 0;
+        var boxB = 1;
+        for (var f = 0; f < 3; f += 1) {
+          if (preSlots[f] === slotA) boxA = f;
+          if (preSlots[f] === slotB) boxB = f;
+        }
+        var boxC = 3 - boxA - boxB;
+        var arcPeak = Math.sin(Math.PI * Math.max(0, Math.min(1, localT)));
+
+        var xA = slotXs[slotA] + (slotXs[slotB] - slotXs[slotA]) * easeT;
+        var yA = arcPeak * 26;
+        var xB = slotXs[slotB] + (slotXs[slotA] - slotXs[slotB]) * easeT;
+        var yB = -arcPeak * 26;
+
+        setShellBoxTransform(boxes[boxA], xA, yA, 1 + arcPeak * 0.09, 4);
+        setShellBoxTransform(boxes[boxB], xB, yB, 1 - arcPeak * 0.1, 1);
+        setShellBoxTransform(boxes[boxC], slotXs[preSlots[boxC]], 0, 1, 2);
+
+        state.giftShellRafId = raf(tick);
+        return;
+      }
+
+      // Phase 3: Settle all 3 boxes cleanly and enable clicking
+      for (var n = 0; n < totalSwaps; n += 1) {
+        var pairEnd = routine.swaps[n];
+        var idx1 = findBoxInSlot(pairEnd[0]);
+        var idx2 = findBoxInSlot(pairEnd[1]);
+        var tmpSlot = boxSlots[idx1];
+        boxSlots[idx1] = boxSlots[idx2];
+        boxSlots[idx2] = tmpSlot;
+      }
+      for (var m = 0; m < 3; m += 1) {
+        var b = boxes[m];
+        if (!b) continue;
+        if (b.classList) {
+          b.classList.remove("is-showcase-target", "is-shuffling", "is-orb-target");
+          b.classList.add("is-ready");
+        }
+        b.disabled = false;
+        setShellBoxTransform(b, slotXs[boxSlots[m]], 0, 1, 2);
+      }
+      state.giftShellRafId = null;
+      state.giftPhase = "ready";
+      playGiftBoxSound("ready");
+      if (dom.giftBoxSubtitle) {
+        dom.giftBoxSubtitle.textContent = "✨ 盲盒已洗好，快点选一个拆开！（剩 " + state.remainingChances + " 次）";
+      }
+    };
+
+    state.giftShellRafId = raf(tick);
+  }
+
+  function restartGiftBoxShellRound() {
+    if (state.isDrawing) return;
+    if (state.remainingChances <= 0 || state.timeWindowStatus !== "active") {
+      renderGiftModal();
+      return;
+    }
+    state.lastDrawResult = null;
+    state.drawError = null;
+    state.reconcileMessage = null;
+    if (dom.drawResultContainer) {
+      dom.drawResultContainer.hidden = true;
+      clearChildren(dom.drawResultContainer);
+    }
+    if (dom.giftBoxStage) {
+      dom.giftBoxStage.hidden = false;
+    }
+    renderGiftErrorRegion();
+    prepareGiftShellShowcase();
+  }
+
+  function handleShellBoxClick(boxIdx) {
+    if (state.isDrawing || state.giftPhase !== "ready") return;
+    if (state.timeWindowStatus !== "active" || state.remainingChances <= 0) {
+      renderGiftModal();
+      renderStatusBanners();
+      return;
+    }
+
+    var boxes = Array.isArray(dom.giftShellBoxes) ? dom.giftShellBoxes : [];
+    var chosen = boxes[boxIdx] || boxes[0];
+    state.isDrawing = true;
+    state.giftPhase = "opening";
+    state.giftSelectedIdx = boxIdx;
+    state.drawError = null;
+    state.reconcileMessage = null;
+    state.bannerDismissed = false;
+    var animSeq = state.giftAnimSeq;
+
+    for (var i = 0; i < boxes.length; i += 1) {
+      var bx = boxes[i];
+      if (!bx) continue;
+      bx.disabled = true;
+      if (bx.classList) {
+        bx.classList.remove("is-ready");
+        if (i !== boxIdx) {
+          bx.classList.add("is-dimmed");
+        }
+      }
+    }
+    if (chosen && chosen.style) {
+      chosen.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+      setShellBoxTransform(chosen, 0, 4, 1.22, 5);
+    }
+    if (dom.giftBoxSubtitle) {
+      dom.giftBoxSubtitle.textContent = "正在拆开你选中的盲盒...";
+    }
+    state.giftOpenTimer = setTimeout(function () {
+      state.giftOpenTimer = null;
+      if (animSeq !== state.giftAnimSeq) return;
+      if (chosen && chosen.classList) {
+        chosen.classList.add("is-opening-shake");
+      }
+    }, 160);
+    renderGiftErrorRegion();
+    renderStatusBanners();
+
+    Promise.all([
+      root.DataService.draw(state.userId),
+      delayMs(520)
+    ]).then(function (results) {
+      if (animSeq !== state.giftAnimSeq) return;
+      if (state.giftOpenTimer !== null) {
+        clearTimeout(state.giftOpenTimer);
+        state.giftOpenTimer = null;
+      }
+      var res = results[0];
+
+      if (res && res.ok) {
+        var isWon = Boolean(res.won);
+        if (chosen && chosen.classList) {
+          chosen.classList.remove("is-opening-shake");
+          chosen.classList.add("is-lid-popped");
+        }
+        playGiftBoxSound("lid_pop");
+        if (isWon) {
+          if (dom.giftBurstGlow && dom.giftBurstGlow.classList) {
+            dom.giftBurstGlow.classList.remove("is-bursting");
+            void dom.giftBurstGlow.offsetWidth;
+            dom.giftBurstGlow.classList.add("is-bursting");
+          }
+          launchGiftConfetti(true);
+        }
+
+        state.giftOpenTimer = setTimeout(function () {
+          state.giftOpenTimer = null;
+          if (animSeq !== state.giftAnimSeq) return;
+          state.isDrawing = false;
+          state.giftPhase = "revealed";
+          state.remainingChances = Math.max(0, Number(res.remaining_chances || 0));
+
+          if (res.won && res.prize_id && state.activity && Array.isArray(state.activity.tiers)) {
+            for (var tIdx = 0; tIdx < state.activity.tiers.length; tIdx += 1) {
+              var tier = state.activity.tiers[tIdx];
+              if (tier && tier.prize_id === res.prize_id) {
+                tier.issued = Number(tier.issued || 0) + 1;
+                tier.remaining = Math.max(0, Number(tier.stock_total || 0) - tier.issued);
+                break;
+              }
+            }
+          }
+
+          state.lastDrawResult = {
+            result: res,
+            pricing: state.revealedPricing,
+            evaluation: state.guessEvaluation,
+            analysis: state.stylistAnalysis || (state.guessEvaluation && state.guessEvaluation.styleTitle ? state.guessEvaluation : null)
+          };
+
+          playGiftBoxSound(res.won ? "win" : "consolation");
+          renderCornerMeta();
+          renderGiftModal();
+          renderStatusBanners();
+          if (dom.poolModal && !dom.poolModal.hidden) {
+            renderPoolModal();
+          }
+        }, 260);
+        return;
+      }
+
+      state.isDrawing = false;
+      state.giftPhase = "idle";
+      resetShellBoxesToResting(getShellSlotStep(), false, false);
+
+      if (res && res.status === 403) {
+        var msg403 = res.message ? String(res.message) : "";
+        var twStatus = (root.DataService && typeof root.DataService.getTimeWindowStatus === "function" && state.activity && state.activity.time_window)
+          ? root.DataService.getTimeWindowStatus(state.activity.time_window)
+          : "";
+        var isBeforeStart = msg403.indexOf("尚未开始") !== -1 ||
+          msg403.indexOf("未开始") !== -1 ||
+          twStatus === "before_start";
+        state.timeWindowStatus = isBeforeStart ? "before_start" : "ended";
+        renderCornerMeta();
+        renderGiftModal();
+        renderStatusBanners();
+        return;
+      }
+
+      if (res && res.status === 429) {
+        state.remainingChances = 0;
+        renderCornerMeta();
+        renderGiftModal();
+        renderStatusBanners();
+        return;
+      }
+
+      state.drawError = (res && res.message) || "网络开小差了，请重试（不会误扣次数或虚报中奖）";
+      prepareGiftShellShowcase();
+      renderGiftModal();
+      renderStatusBanners();
+    }).catch(function () {
+      if (animSeq !== state.giftAnimSeq) return;
+      if (state.giftOpenTimer !== null) {
+        clearTimeout(state.giftOpenTimer);
+        state.giftOpenTimer = null;
+      }
+      state.isDrawing = false;
+      state.giftPhase = "idle";
+      state.drawError = "网络开小差了，请重试（不会误扣次数或虚报中奖）";
+      prepareGiftShellShowcase();
+      renderGiftModal();
+      renderStatusBanners();
+    });
+  }
+
+  function buildResultDealCard(opts) {
+    var pricing = opts && opts.pricing ? opts.pricing : null;
+    var items = opts && Array.isArray(opts.items) ? opts.items.filter(Boolean) : [];
+    var activeCoupon = opts && opts.activeCoupon ? opts.activeCoupon : null;
+    var winTier = opts && opts.winTier ? opts.winTier : null;
+    var isWin = Boolean(opts && opts.isWin);
+
+    var origTotal = pricing ? roundUsd(pricing.origTotalUsd) : 0;
+    var promoTotal = pricing ? roundUsd(pricing.promoTotalUsd) : 0;
+    var couponPreview = activeCoupon
+      ? computeCouponPreview(promoTotal, activeCoupon)
+      : { saved: 0, note: "", eligible: false, value: 0, minSpend: 0 };
+    var finalPay = roundUsd(Math.max(0, promoTotal - couponPreview.saved));
+    var totalSaved = roundUsd(Math.max(0, origTotal - finalPay));
+
+    var dealCard = el("div", "result-deal-card");
+    var header = el("div", "result-deal-header");
+    header.appendChild(el("span", "result-deal-title", "🛍️ 本套同款直降清单"));
+    var timerEl = el("span", "deal-lock-timer", "⏱ 本套大促锁价 15:00");
+    header.appendChild(timerEl);
+    dealCard.appendChild(header);
+
+    if (items.length > 0) {
+      var listEl = el("ul", "result-deal-items");
+      for (var i = 0; i < items.length; i += 1) {
+        var it = items[i];
+        var li = el("li", "result-deal-item");
+        var thumbWrap = el("div", "result-deal-thumb");
+        var thumbEl = buildGarmentThumbElement(it);
+        if (thumbEl) {
+          thumbWrap.appendChild(thumbEl);
+        }
+        li.appendChild(thumbWrap);
+        var info = el("div", "result-deal-item-info");
+        info.appendChild(el("div", "result-deal-item-name", it.nameZh || it.itemId || "精选单品"));
+        var prices = el("div", "result-deal-item-prices");
+        prices.appendChild(el("span", "price-orig-strike", formatUsd(it.origPriceUsd)));
+        prices.appendChild(el("span", "price-promo-now", formatUsd(it.priceUsd)));
+        info.appendChild(prices);
+        li.appendChild(info);
+        listEl.appendChild(li);
+      }
+      dealCard.appendChild(listEl);
+    }
+
+    var priceBar = el("div", "result-deal-price-bar");
+    var finalWrap = el("div", "deal-final-price-wrap");
+    finalWrap.appendChild(el("span", "deal-final-label", couponPreview.saved > 0 ? "叠券到手" : "大促到手"));
+    finalWrap.appendChild(el("strong", "deal-final-amount", formatUsd(finalPay)));
+    if (origTotal > finalPay) {
+      finalWrap.appendChild(el("span", "deal-orig-strike", "原价 " + formatUsd(origTotal)));
+    }
+    priceBar.appendChild(finalWrap);
+
+    if (totalSaved > 0) {
+      var pillText = "共省 " + formatUsd(totalSaved);
+      if (origTotal > 0 && finalPay < origTotal) {
+        var fold = Math.max(0.1, Math.min(9.9, (finalPay / origTotal) * 10));
+        pillText += " · 享 " + fold.toFixed(1) + " 折";
+      }
+      priceBar.appendChild(el("span", "deal-save-pill", pillText));
+    }
+    dealCard.appendChild(priceBar);
+
+    if (isWin && activeCoupon && !couponPreview.eligible && couponPreview.minSpend > promoTotal) {
+      var gapUsd = roundUsd(couponPreview.minSpend - promoTotal);
+      dealCard.appendChild(el(
+        "div",
+        "result-deal-tip is-gap",
+        "💡 本券满 " + formatUsd(couponPreview.minSpend) + " 减 " + formatUsd(couponPreview.value) +
+        "，再凑 " + formatUsd(gapUsd) + " 即可立减（可换高价单品或去购物车凑单）"
+      ));
+    } else if (!isWin && activeCoupon && couponPreview.eligible && couponPreview.saved > 0) {
+      dealCard.appendChild(el(
+        "div",
+        "result-deal-tip is-owned",
+        "✨ 已自动匹配账户已领券「" + activeCoupon.name + "」，下单再减 " + formatUsd(couponPreview.saved)
+      ));
+    } else if (isWin && winTier && winTier.reward && String(winTier.reward.type || "").toLowerCase() === "free_shipping") {
+      dealCard.appendChild(el(
+        "div",
+        "result-deal-tip is-owned",
+        "✨ 已附加本场免邮权益，本套下单免运费直发"
+      ));
+    }
+
+    startGiftDealLockTimer(timerEl);
+    return {
+      cardEl: dealCard,
+      finalPay: finalPay,
+      totalSaved: totalSaved,
+      couponPreview: couponPreview
+    };
+  }
+
+  function createResultSocialBar(cardEl, shareText, feedbackEl, snap) {
+    var bar = el("div", "result-social-bar");
+
+    var posterBtn = el("button", "result-social-btn", "📸 海报");
+    posterBtn.type = "button";
+    posterBtn.id = "btn-result-poster";
+    posterBtn.addEventListener("click", function () {
+      openPosterModal(snap);
+    });
+    bar.appendChild(posterBtn);
+
+    var inviteBtn = el("button", "result-social-btn", "🔗 邀请");
+    inviteBtn.type = "button";
+    inviteBtn.id = "btn-result-invite";
+    inviteBtn.addEventListener("click", function () {
+      copyInviteLinkWithFeedback(feedbackEl, cardEl);
+    });
+    bar.appendChild(inviteBtn);
+
+    var plazaBtn = el("button", "result-social-btn", "🏆 投稿");
+    plazaBtn.type = "button";
+    plazaBtn.id = "btn-result-plaza";
+    plazaBtn.addEventListener("click", function () {
+      navigateToPlaza(snap);
+    });
+    bar.appendChild(plazaBtn);
+
+    var copyBtn = el("button", "result-social-btn", "📋 战绩");
+    copyBtn.type = "button";
+    copyBtn.id = "btn-share-result";
+    copyBtn.addEventListener("click", function () {
+      copyShareSummary(shareText, feedbackEl, cardEl);
+    });
+    bar.appendChild(copyBtn);
+
+    return bar;
+  }
+
   function renderGiftModalResultCard() {
     var host = dom.drawResultContainer;
     if (!host) return;
     clearChildren(host);
+    stopGiftDealLockTimer();
 
     if (!state.lastDrawResult) {
       host.hidden = true;
@@ -5201,11 +7905,10 @@
         pricing = computeOutfitPricing(fallbackPair);
       }
     }
-    var evalRes = snap.evaluation || state.guessEvaluation;
-    var savingsUsd = evalRes
-      ? evalRes.savingsUsd
-      : (pricing ? roundUsd(Math.max(0, pricing.origTotalUsd - pricing.promoTotalUsd)) : 0);
-
+    var pairNow = getEquippedOutfitPair();
+    var checkoutItems = pricing && Array.isArray(pricing.items) && pricing.items.length > 0
+      ? pricing.items
+      : (pairNow.items || []);
     var isExhaustedAfterDraw = Number(state.remainingChances) <= 0;
 
     if (res.won) {
@@ -5216,31 +7919,33 @@
         : (root.H5ConfigAdapter ? root.H5ConfigAdapter.resolveTierName(tier, locale) : "大促优惠券");
 
       var rewardInfo = formatCouponRewardDisplay(tier, prizeName);
+      var winCouponObj = (tier && tier.reward && String(tier.reward.type || "").toLowerCase() === "coupon")
+        ? { id: res.prize_id, name: prizeName, reward: tier.reward, rewardInfo: rewardInfo }
+        : null;
       var couponCard = el("div", "coupon-card draw-result-card is-win");
 
-      couponCard.appendChild(el("span", "coupon-badge", "礼盒开启 · 恭喜获得"));
+      couponCard.appendChild(el("span", "coupon-badge", "礼盒开启 · 恭喜中奖"));
       couponCard.appendChild(el("div", "modal-title", prizeName));
       couponCard.appendChild(el("div", "coupon-face-value", rewardInfo.faceValue));
+      couponCard.appendChild(el("div", "coupon-ticket-divider"));
       couponCard.appendChild(el("div", "coupon-rule", rewardInfo.ruleText));
-      couponCard.appendChild(el(
-        "div",
-        "coupon-usage",
-        "使用规则：可用于刚搭配的穿搭单品（本套大促直省 " + formatUsd(savingsUsd) + "）"
-      ));
 
-      var dealText = buildWinOutfitDealText(tier, pricing);
-      if (dealText) {
-        couponCard.appendChild(el("div", "win-deal-banner", dealText));
-      }
+      var winDeal = buildResultDealCard({
+        pricing: pricing,
+        items: checkoutItems,
+        activeCoupon: winCouponObj,
+        winTier: tier,
+        isWin: true
+      });
+      couponCard.appendChild(winDeal.cardEl);
 
-      var buyNowBtn = el("button", "btn-primary", "💳 立即用券入手整套同款");
+      var buyNowLabel = winDeal.couponPreview.saved > 0
+        ? ("🛍️ 立即用券入手整套（到手 " + formatUsd(winDeal.finalPay) + "）")
+        : ("🛍️ 立即入手整套同款（到手 " + formatUsd(winDeal.finalPay) + "）");
+      var buyNowBtn = el("button", "btn-primary result-buy-primary-btn", buyNowLabel);
       buyNowBtn.type = "button";
       buyNowBtn.id = "btn-win-buy-now";
       buyNowBtn.addEventListener("click", function () {
-        var pairNow = getEquippedOutfitPair();
-        var checkoutItems = pricing && Array.isArray(pricing.items) && pricing.items.length > 0
-          ? pricing.items
-          : (pairNow.items || []);
         openCheckoutDrawer({
           items: checkoutItems,
           couponId: res.prize_id,
@@ -5248,29 +7953,49 @@
           source: "gift-win"
         });
       });
+      couponCard.appendChild(buyNowBtn);
 
-      var winBtn = el("button", "btn-secondary", "收下并再搭一套");
+      var winSecondaryRow = el("div", "result-secondary-row");
+      if (!isExhaustedAfterDraw && state.timeWindowStatus === "active") {
+        var winAgainBtn = el("button", "btn-secondary btn-draw-again-highlight", "🎁 再拆一次（剩 " + state.remainingChances + " 次）");
+        winAgainBtn.type = "button";
+        winAgainBtn.id = "btn-gift-draw-again";
+        winAgainBtn.addEventListener("click", restartGiftBoxShellRound);
+        winSecondaryRow.appendChild(winAgainBtn);
+      }
+      var winBtn = el("button", "btn-secondary", "👗 收下并再搭一套");
       winBtn.type = "button";
       winBtn.addEventListener("click", function () {
         closeGiftModal(true);
       });
+      winSecondaryRow.appendChild(winBtn);
+      couponCard.appendChild(winSecondaryRow);
 
-      var winShare = createShareButtonAndFeedback(couponCard, buildShareSummaryText(snap, prizeName));
-      var winActionsRow = el("div", "result-actions-row");
-      winActionsRow.appendChild(buyNowBtn);
-      winActionsRow.appendChild(createGotoPayButton(snap, res));
-      winActionsRow.appendChild(winBtn);
-      winActionsRow.appendChild(winShare.button);
-      appendResultExtraActionButtons(winActionsRow, couponCard, winShare.feedback, snap);
-      couponCard.appendChild(winActionsRow);
-      couponCard.appendChild(winShare.feedback);
+      var winFeedbackEl = el("div", "share-feedback-note");
+      winFeedbackEl.id = "share-feedback-note";
+      winFeedbackEl.hidden = true;
+      couponCard.appendChild(createGotoPayButton(snap, res));
+      couponCard.appendChild(createResultSocialBar(couponCard, buildShareSummaryText(snap, prizeName), winFeedbackEl, snap));
+      couponCard.appendChild(winFeedbackEl);
 
       if (isExhaustedAfterDraw) {
-        couponCard.appendChild(el(
-          "div",
-          "inline-e06-note",
-          "本场参与机会已用完（剩余 0 次），你可以继续浏览与搭配更多 OOTD！"
-        ));
+        var winZeroCta = el("div", "gift-zero-chances-cta");
+        winZeroCta.appendChild(el("div", "gift-zero-title", "本场机会已用完，完成任一小任务立得 +1 次拆盒机会"));
+        var winZeroRow = el("div", "gift-zero-actions");
+        var winZeroInvite = el("button", "btn-secondary", "🔗 复制邀请链 (+1次)");
+        winZeroInvite.type = "button";
+        winZeroInvite.addEventListener("click", function () {
+          copyInviteLinkWithFeedback(winFeedbackEl, couponCard);
+        });
+        var winZeroPlaza = el("button", "btn-primary", "🏆 投稿穿搭榜 (+1次)");
+        winZeroPlaza.type = "button";
+        winZeroPlaza.addEventListener("click", function () {
+          navigateToPlaza(snap);
+        });
+        winZeroRow.appendChild(winZeroInvite);
+        winZeroRow.appendChild(winZeroPlaza);
+        winZeroCta.appendChild(winZeroRow);
+        couponCard.appendChild(winZeroCta);
       }
 
       host.appendChild(couponCard);
@@ -5278,65 +8003,79 @@
       return;
     }
 
-    // Consolation card (CX-E05)
+    // Consolation / Miss card (CX-E05) — unmistakable non-win state + conversion deal card
+    var ownedCoupon = pricing ? findBestOwnedCouponForPromo(pricing.promoTotalUsd) : null;
     var consCard = el("div", "consolation-card draw-result-card is-miss");
-    consCard.appendChild(el("span", "coupon-badge", "礼盒开启 · 穿搭省钱攻略"));
-    consCard.appendChild(el(
-      "div",
-      "coupon-rule",
-      "这次礼盒虽未开出额外加码券，但你的搭配眼光超棒，刚锁定的穿搭单品大促直省 " + formatUsd(savingsUsd) + "："
-    ));
+    consCard.appendChild(el("span", "coupon-badge is-miss", "本次未中加码券"));
+    consCard.appendChild(el("div", "miss-result-headline", "差一点点！本次未开出加码券"));
+    consCard.appendChild(el("div", "miss-result-sub", "礼盒虽空但眼光超棒，当前搭配已锁定大促直降价："));
 
-    var items = pricing && Array.isArray(pricing.items) ? pricing.items : [];
-    if (items.length > 0) {
-      var listEl = el("ul", "consolation-items-list");
-      for (var i = 0; i < items.length; i += 1) {
-        var it = items[i];
-        var itemSaving = roundUsd(Math.max(0, Number(it.origPriceUsd || 0) - Number(it.priceUsd || 0)));
-        var row = el("li", "consolation-item-row");
-        row.appendChild(el("span", null, it.nameZh));
-        row.appendChild(el(
-          "span",
-          null,
-          "原价 " + formatUsd(it.origPriceUsd) + " → 折后 " + formatUsd(it.priceUsd) + "（省 " + formatUsd(itemSaving) + "）"
-        ));
-        listEl.appendChild(row);
-      }
-      consCard.appendChild(listEl);
+    var missDeal = buildResultDealCard({
+      pricing: pricing,
+      items: checkoutItems,
+      activeCoupon: ownedCoupon,
+      winTier: null,
+      isWin: false
+    });
+    consCard.appendChild(missDeal.cardEl);
+
+    var missBuyLabel = (ownedCoupon && missDeal.couponPreview.saved > 0)
+      ? ("💳 用已领券入手整套（到手 " + formatUsd(missDeal.finalPay) + "）")
+      : ("🛍️ 趁大促直省 " + formatUsd(missDeal.totalSaved) + " · 入手整套（" + formatUsd(missDeal.finalPay) + "）");
+    var missBuyBtn = el("button", "btn-primary result-buy-primary-btn", missBuyLabel);
+    missBuyBtn.type = "button";
+    missBuyBtn.id = "btn-miss-buy-now";
+    missBuyBtn.addEventListener("click", function () {
+      openCheckoutDrawer({
+        items: checkoutItems,
+        couponId: ownedCoupon ? ownedCoupon.id : null,
+        couponName: ownedCoupon ? ownedCoupon.name : null,
+        source: "gift-miss"
+      });
+    });
+    consCard.appendChild(missBuyBtn);
+
+    var missSecondaryRow = el("div", "result-secondary-row");
+    if (!isExhaustedAfterDraw && state.timeWindowStatus === "active") {
+      var missAgainBtn = el("button", "btn-secondary btn-draw-again-highlight", "🎁 再拆一次冲加码券（剩 " + state.remainingChances + " 次）");
+      missAgainBtn.type = "button";
+      missAgainBtn.id = "btn-gift-draw-again";
+      missAgainBtn.addEventListener("click", restartGiftBoxShellRound);
+      missSecondaryRow.appendChild(missAgainBtn);
     }
-
-    var retryBtn = el("button", "btn-primary", "再搭一套试试");
+    var retryBtn = el("button", "btn-secondary", "👗 再搭一套试试");
     retryBtn.type = "button";
     retryBtn.addEventListener("click", function () {
       closeGiftModal(true);
     });
+    missSecondaryRow.appendChild(retryBtn);
+    consCard.appendChild(missSecondaryRow);
 
-    var missShare = createShareButtonAndFeedback(consCard, buildShareSummaryText(snap, null));
-    var missActionsRow = el("div", "result-actions-row");
-    missActionsRow.appendChild(retryBtn);
-    missActionsRow.appendChild(createGotoPayButton(snap, res));
-    missActionsRow.appendChild(missShare.button);
-    appendResultExtraActionButtons(missActionsRow, consCard, missShare.feedback, snap);
-    consCard.appendChild(missActionsRow);
-    consCard.appendChild(missShare.feedback);
-
-    var missHint = el("div", "miss-plaza-hint");
-    missHint.appendChild(el("div", null, "投稿到穿搭广场集赞满 3 次可再解锁 1 次开盒机会"));
-    var missGotoBtn = el("button", "btn-secondary", "🏆 去投稿");
-    missGotoBtn.type = "button";
-    missGotoBtn.id = "btn-miss-goto-plaza";
-    missGotoBtn.addEventListener("click", function () {
-      navigateToPlaza(snap);
-    });
-    missHint.appendChild(missGotoBtn);
-    consCard.appendChild(missHint);
+    var missFeedbackEl = el("div", "share-feedback-note");
+    missFeedbackEl.id = "share-feedback-note";
+    missFeedbackEl.hidden = true;
+    consCard.appendChild(createGotoPayButton(snap, res));
+    consCard.appendChild(createResultSocialBar(consCard, buildShareSummaryText(snap, null), missFeedbackEl, snap));
+    consCard.appendChild(missFeedbackEl);
 
     if (isExhaustedAfterDraw) {
-      consCard.appendChild(el(
-        "div",
-        "inline-e06-note",
-        "本场参与机会已用完（剩余 0 次），你可以继续在舞台自由试穿搭配。"
-      ));
+      var missZeroCta = el("div", "gift-zero-chances-cta");
+      missZeroCta.appendChild(el("div", "gift-zero-title", "本场机会已用完，完成任一小任务立得 +1 次拆盒机会"));
+      var missZeroRow = el("div", "gift-zero-actions");
+      var missZeroInvite = el("button", "btn-secondary", "🔗 复制邀请链 (+1次)");
+      missZeroInvite.type = "button";
+      missZeroInvite.addEventListener("click", function () {
+        copyInviteLinkWithFeedback(missFeedbackEl, consCard);
+      });
+      var missZeroPlaza = el("button", "btn-primary", "🏆 投稿穿搭榜 (+1次)");
+      missZeroPlaza.type = "button";
+      missZeroPlaza.addEventListener("click", function () {
+        navigateToPlaza(snap);
+      });
+      missZeroRow.appendChild(missZeroInvite);
+      missZeroRow.appendChild(missZeroPlaza);
+      missZeroCta.appendChild(missZeroRow);
+      consCard.appendChild(missZeroCta);
     }
 
     host.appendChild(consCard);
@@ -5376,43 +8115,28 @@
       dom.giftBoxStage.hidden = hasResult;
     }
 
-    if (dom.giftBoxBtn && dom.giftBoxEmblemBtn) {
-      if (state.isDrawing) {
-        dom.giftBoxBtn.disabled = true;
-        dom.giftBoxEmblemBtn.disabled = true;
-        dom.giftBoxBtn.classList.add("is-loading");
-        dom.giftBoxEmblemBtn.classList.add("is-loading");
-        dom.giftBoxBtn.textContent = "正在开启礼盒...";
-        if (dom.giftBoxSubtitle) {
-          dom.giftBoxSubtitle.textContent = "礼盒开启中，祝你好运...";
-        }
-      } else {
-        dom.giftBoxBtn.classList.remove("is-loading");
-        dom.giftBoxEmblemBtn.classList.remove("is-loading");
-
-        if (state.timeWindowStatus !== "active") {
-          dom.giftBoxBtn.disabled = true;
-          dom.giftBoxEmblemBtn.disabled = true;
-          dom.giftBoxBtn.textContent = state.timeWindowStatus === "before_start"
-            ? "活动未开始，暂不可开"
-            : "活动已结束，暂不可开";
-          if (dom.giftBoxSubtitle) {
-            dom.giftBoxSubtitle.textContent = "当前不在活动开放时间内";
-          }
-        } else if (state.remainingChances <= 0) {
-          dom.giftBoxBtn.disabled = true;
-          dom.giftBoxEmblemBtn.disabled = true;
-          dom.giftBoxBtn.textContent = "本场机会已用完";
-          if (dom.giftBoxSubtitle) {
-            dom.giftBoxSubtitle.textContent = "本场机会已全部使用";
-          }
+    var inactive = state.timeWindowStatus !== "active";
+    var exhausted = Number(state.remainingChances) <= 0;
+    if (!hasResult && dom.giftZeroChancesCta) {
+      dom.giftZeroChancesCta.hidden = !(exhausted && !inactive);
+    }
+    if (!hasResult && state.giftPhase === "showcase" && dom.btnStartShellShuffle) {
+      dom.btnStartShellShuffle.textContent = "🎲 开始抽取（剩 " + state.remainingChances + " 次）";
+    }
+    if (!hasResult && !state.isDrawing && state.giftPhase !== "showcase" && state.giftPhase !== "shuffling" && state.giftPhase !== "ready") {
+      resetShellBoxesToResting(getShellSlotStep(), inactive || exhausted, exhausted && !inactive);
+      if (dom.giftShuffleCtaWrap) {
+        dom.giftShuffleCtaWrap.hidden = true;
+      }
+      if (dom.giftBoxSubtitle) {
+        if (inactive) {
+          dom.giftBoxSubtitle.textContent = state.timeWindowStatus === "before_start"
+            ? "活动尚未开始，敬请期待"
+            : "活动已结束，感谢参与";
+        } else if (exhausted) {
+          dom.giftBoxSubtitle.textContent = "本场机会已用完，完成下方任务即可继续拆盒";
         } else {
-          dom.giftBoxBtn.disabled = false;
-          dom.giftBoxEmblemBtn.disabled = false;
-          dom.giftBoxBtn.textContent = "打开礼盒";
-          if (dom.giftBoxSubtitle) {
-            dom.giftBoxSubtitle.textContent = "点击礼盒拆开，有机会赢取大促优惠券（剩 " + state.remainingChances + " 次）";
-          }
+          dom.giftBoxSubtitle.textContent = "✨ 任选一个盲盒拆开（剩 " + state.remainingChances + " 次）";
         }
       }
     }
@@ -5448,7 +8172,7 @@
     lastFocusedBeforeGiftModal = (typeof document !== "undefined" && document.activeElement) ? document.activeElement : null;
 
     var pricing = computeOutfitPricing(pair);
-    var guessVal = dom.guessSlider ? Number(dom.guessSlider.value) : pricing.origTotalUsd * 0.7;
+    var guessVal = dom.guessSlider ? Number(dom.guessSlider.value) : pricing.origTotalUsd;
     var evalRes = root.H5ConfigAdapter.evaluateGuess(guessVal, pricing.origTotalUsd, pricing.promoTotalUsd);
     var outfitItems = Array.isArray(pricing.items) ? pricing.items : [];
     if (outfitItems.length === 1) {
@@ -5462,23 +8186,27 @@
     state.drawError = null;
     state.reconcileMessage = null;
     state.bannerDismissed = false;
+    state.giftPhase = "idle";
 
     dom.giftBoxModal.hidden = false;
     renderGiftModal();
     renderStatusBanners();
+    prepareGiftShellShowcase();
 
-    if (dom.giftBoxBtn && !dom.giftBoxBtn.disabled && typeof dom.giftBoxBtn.focus === "function") {
-      dom.giftBoxBtn.focus();
-    } else if (dom.btnCloseGiftModal && typeof dom.btnCloseGiftModal.focus === "function") {
+    if (dom.btnCloseGiftModal && typeof dom.btnCloseGiftModal.focus === "function") {
       dom.btnCloseGiftModal.focus();
     }
   }
 
   function closeGiftModal(clearResult) {
     if (!dom.giftBoxModal || state.isDrawing) return;
+    stopGiftBoxAnimations();
+    state.giftPhase = "idle";
     dom.giftBoxModal.hidden = true;
     if (clearResult) {
       state.lastDrawResult = null;
+      state.giftDealLockExpiresAt = 0;
+      state.giftDealOutfitKey = "";
     }
     state.drawError = null;
     state.reconcileMessage = null;
@@ -5489,89 +8217,14 @@
   }
 
   function handleDrawClick() {
-    if (state.isDrawing) return;
-    if (state.timeWindowStatus !== "active" || state.remainingChances <= 0) {
-      renderGiftModal();
-      renderStatusBanners();
-      return;
+    if (state.giftPhase === "showcase") {
+      beginGiftShellShuffle();
+    } else if (state.giftPhase === "ready") {
+      handleShellBoxClick(1);
+    } else if (state.giftPhase === "idle") {
+      prepareGiftShellShowcase();
     }
 
-    state.isDrawing = true;
-    state.drawError = null;
-    state.reconcileMessage = null;
-    state.bannerDismissed = false;
-    renderGiftModal();
-    renderStatusBanners();
-
-    Promise.all([
-      root.DataService.draw(state.userId),
-      delayMs(280)
-    ]).then(function (results) {
-      var res = results[0];
-      state.isDrawing = false;
-
-      if (res && res.ok) {
-        state.remainingChances = Math.max(0, Number(res.remaining_chances || 0));
-
-        if (res.won && res.prize_id && state.activity && Array.isArray(state.activity.tiers)) {
-          for (var i = 0; i < state.activity.tiers.length; i += 1) {
-            var tier = state.activity.tiers[i];
-            if (tier && tier.prize_id === res.prize_id) {
-              tier.issued = Number(tier.issued || 0) + 1;
-              tier.remaining = Math.max(0, Number(tier.stock_total || 0) - tier.issued);
-              break;
-            }
-          }
-        }
-
-        state.lastDrawResult = {
-          result: res,
-          pricing: state.revealedPricing,
-          evaluation: state.guessEvaluation,
-          analysis: state.stylistAnalysis || (state.guessEvaluation && state.guessEvaluation.styleTitle ? state.guessEvaluation : null)
-        };
-
-        renderCornerMeta();
-        renderGiftModal();
-        renderStatusBanners();
-        if (dom.poolModal && !dom.poolModal.hidden) {
-          renderPoolModal();
-        }
-        return;
-      }
-
-      if (res && res.status === 403) {
-        var msg403 = res.message ? String(res.message) : "";
-        var twStatus = (root.DataService && typeof root.DataService.getTimeWindowStatus === "function" && state.activity && state.activity.time_window)
-          ? root.DataService.getTimeWindowStatus(state.activity.time_window)
-          : "";
-        var isBeforeStart = msg403.indexOf("尚未开始") !== -1 ||
-          msg403.indexOf("未开始") !== -1 ||
-          twStatus === "before_start";
-        state.timeWindowStatus = isBeforeStart ? "before_start" : "ended";
-        renderCornerMeta();
-        renderGiftModal();
-        renderStatusBanners();
-        return;
-      }
-
-      if (res && res.status === 429) {
-        state.remainingChances = 0;
-        renderCornerMeta();
-        renderGiftModal();
-        renderStatusBanners();
-        return;
-      }
-
-      state.drawError = (res && res.message) || "网络开小差了，请点击重试（不会误扣次数或虚报中奖）";
-      renderGiftModal();
-      renderStatusBanners();
-    }).catch(function () {
-      state.isDrawing = false;
-      state.drawError = "网络开小差了，请点击重试（不会误扣次数或虚报中奖）";
-      renderGiftModal();
-      renderStatusBanners();
-    });
   }
 
   function handleRefreshState() {
@@ -5796,6 +8449,7 @@
       }
 
       renderRacks();
+      tryRestoreSessionOutfit(false);
       renderCornerMeta();
       syncBottomGuessBar();
       renderStatusBanners();
@@ -5943,6 +8597,31 @@
       });
     }
 
+    if (Array.isArray(dom.giftShellBoxes)) {
+      dom.giftShellBoxes.forEach(function (boxEl, idx) {
+        if (!boxEl) return;
+        boxEl.addEventListener("click", function () {
+          handleShellBoxClick(idx);
+        });
+      });
+    }
+    if (dom.btnStartShellShuffle) {
+      dom.btnStartShellShuffle.addEventListener("click", beginGiftShellShuffle);
+    }
+    if (dom.btnGiftZeroInvite) {
+      dom.btnGiftZeroInvite.addEventListener("click", function () {
+        copyInviteLinkWithFeedback(dom.giftZeroFeedback, dom.giftZeroChancesCta);
+      });
+    }
+    if (dom.btnGiftZeroPlaza) {
+      dom.btnGiftZeroPlaza.addEventListener("click", function () {
+        navigateToPlaza({
+          pricing: state.revealedPricing,
+          evaluation: state.guessEvaluation,
+          analysis: state.stylistAnalysis || (state.guessEvaluation && state.guessEvaluation.styleTitle ? state.guessEvaluation : null)
+        });
+      });
+    }
     if (dom.giftBoxBtn) {
       dom.giftBoxBtn.addEventListener("click", handleDrawClick);
     }
@@ -5982,6 +8661,9 @@
     }
 
     bindExtendedEvents();
+
+    document.addEventListener("pointerdown", unlockHiddenAudioContext, { passive: true });
+    document.addEventListener("keydown", unlockHiddenAudioContext, { passive: true });
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
@@ -6052,8 +8734,11 @@
         });
       }
 
-      // 初始固定女档：不记忆上次性别，每次进入默认女模
-      state.mannequinGender = "female";
+      // 新标签页默认空身女模；同标签页从广场返回或刷新则恢复上次搭配
+      var savedOutfit = readSessionOutfitSnapshot();
+      state.pendingSessionRestore = savedOutfit;
+      state.suppressRestoreWardrobeFx = Boolean(savedOutfit);
+      state.mannequinGender = (savedOutfit && savedOutfit.gender === "male") ? "male" : "female";
       root.MannequinEngine.setGender(state.mannequinGender);
       syncGenderSwitchUI();
       syncFeedCategoryTab(state.mannequinGender);
@@ -6076,6 +8761,8 @@
       global.addEventListener("beforeunload", function () {
         stopWardrobePoll();
         stopCartTryonPolling();
+        stopHiddenUnlockFx();
+        stopGiftBoxAnimations();
         if (state.hiddenUnlockTimer) {
           clearTimeout(state.hiddenUnlockTimer);
           state.hiddenUnlockTimer = null;
@@ -6106,7 +8793,16 @@
     closeCheckoutDrawer: closeCheckoutDrawer,
     openPosterModal: openPosterModal,
     closePosterModal: closePosterModal,
-    refreshStylistAnalysis: refreshStylistAnalysisForCurrentOutfit
+    refreshStylistAnalysis: refreshStylistAnalysisForCurrentOutfit,
+    previewHiddenUnlockFx: playHiddenUnlockFx,
+    playHiddenUnlockSound: playHiddenUnlockSound,
+    triggerGiftShellPreview: prepareGiftShellShowcase,
+    setSoundMuted: function (muted) {
+      state.soundMuted = Boolean(muted);
+      if (state.soundMuted) {
+        stopHiddenUnlockSound();
+      }
+    }
   };
 
   if (typeof module !== "undefined" && module.exports) {

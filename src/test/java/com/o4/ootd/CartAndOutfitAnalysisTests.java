@@ -183,45 +183,49 @@ class CartAndOutfitAnalysisTests {
         JsonNode all = objectMapper.readTree(allRes.getResponse().getContentAsString());
         assertEquals(30, all.path("maxItems").asInt());
         JsonNode items = all.path("items");
-        assertEquals(8, items.size());
+        assertEquals(12, items.size());
         assertEquals("EGG_F_COS_TOP", items.get(0).path("itemId").asString());
         assertEquals("EGG_F_COS_BOTTOM", items.get(1).path("itemId").asString());
-        assertEquals("EGG_M_STAGE_TOP", items.get(2).path("itemId").asString());
-        assertEquals("EGG_M_STAGE_BOTTOM", items.get(3).path("itemId").asString());
-        assertEquals("C004", items.get(4).path("itemId").asString());
-        assertEquals("C002", items.get(5).path("itemId").asString());
-        assertEquals("C013", items.get(6).path("itemId").asString());
-        assertEquals("C016", items.get(7).path("itemId").asString());
+        assertEquals("EGG_F_HERON_TOP", items.get(2).path("itemId").asString());
+        assertEquals("EGG_F_HERON_BOTTOM", items.get(3).path("itemId").asString());
+        assertEquals("EGG_F_LETTER_TOP", items.get(4).path("itemId").asString());
+        assertEquals("EGG_F_LETTER_BOTTOM", items.get(5).path("itemId").asString());
+        assertEquals("EGG_M_STAGE_TOP", items.get(6).path("itemId").asString());
+        assertEquals("EGG_M_STAGE_BOTTOM", items.get(7).path("itemId").asString());
+        assertEquals("C004", items.get(8).path("itemId").asString());
+        assertEquals("C002", items.get(9).path("itemId").asString());
+        assertEquals("C013", items.get(10).path("itemId").asString());
+        assertEquals("C016", items.get(11).path("itemId").asString());
 
         JsonNode eggFemaleTop = items.get(0);
         assertTrue(eggFemaleTop.has("isEasterEgg"));
         assertTrue(eggFemaleTop.path("isEasterEgg").asBoolean());
-        assertEquals("轻奇幻旅人 Cos 斗篷开衫", eggFemaleTop.path("nameZh").asString());
+        assertEquals("雾蓝珍珠蕾丝胸衣", eggFemaleTop.path("nameZh").asString());
         assertEquals("female", eggFemaleTop.path("gender").asString());
         assertEquals("top", eggFemaleTop.path("slot").asString());
-        assertEquals(18.99, eggFemaleTop.path("priceUsd").asDouble(), 0.0001);
-        assertEquals(28.99, eggFemaleTop.path("origPriceUsd").asDouble(), 0.0001);
-        assertEquals("#E5D8C5", eggFemaleTop.path("colorHex").asString());
-        assertEquals("assets/tryon/thumbs/C003.webp", eggFemaleTop.path("thumbUrl").asString());
-        assertEquals("轻奇幻旅人 Cos 套装", eggFemaleTop.path("eggTag").asString());
+        assertEquals(29.99, eggFemaleTop.path("priceUsd").asDouble(), 0.0001);
+        assertEquals(42.99, eggFemaleTop.path("origPriceUsd").asDouble(), 0.0001);
+        assertEquals("#738CA3", eggFemaleTop.path("colorHex").asString());
+        assertEquals("assets/tryon/thumbs/C091.webp", eggFemaleTop.path("thumbUrl").asString());
+        assertEquals("雾蓝瓷偶 · 珍珠茶会", eggFemaleTop.path("eggTag").asString());
         assertFalse(eggFemaleTop.path("cropped").asBoolean());
         assertFalse(eggFemaleTop.path("custom").asBoolean());
         assertEquals("egg", eggFemaleTop.path("source").asString());
-        assertEquals("C003", eggFemaleTop.path("equipTopId").asString());
-        assertEquals("C062", eggFemaleTop.path("equipBottomId").asString());
+        assertEquals("C091", eggFemaleTop.path("equipTopId").asString());
+        assertEquals("C101", eggFemaleTop.path("equipBottomId").asString());
         assertTrue(eggFemaleTop.path("cropMode").isNull());
 
         JsonNode eggFemaleBottom = items.get(1);
-        assertEquals("星穹百褶半身裙", eggFemaleBottom.path("nameZh").asString());
-        assertEquals("#22252A", eggFemaleBottom.path("colorHex").asString());
-        assertEquals(27.99, eggFemaleBottom.path("origPriceUsd").asDouble(), 0.0001);
-        assertEquals(19.99, eggFemaleBottom.path("priceUsd").asDouble(), 0.0001);
-        assertEquals("assets/tryon/thumbs/C062.webp", eggFemaleBottom.path("thumbUrl").asString());
-        assertEquals("轻奇幻旅人 Cos 套装", eggFemaleBottom.path("eggTag").asString());
-        assertEquals("C003", eggFemaleBottom.path("equipTopId").asString());
-        assertEquals("C062", eggFemaleBottom.path("equipBottomId").asString());
+        assertEquals("雾蓝蕾丝六层蓬蓬裙", eggFemaleBottom.path("nameZh").asString());
+        assertEquals("#7A93AA", eggFemaleBottom.path("colorHex").asString());
+        assertEquals(48.99, eggFemaleBottom.path("origPriceUsd").asDouble(), 0.0001);
+        assertEquals(34.99, eggFemaleBottom.path("priceUsd").asDouble(), 0.0001);
+        assertEquals("assets/tryon/thumbs/C101.webp", eggFemaleBottom.path("thumbUrl").asString());
+        assertEquals("雾蓝瓷偶 · 珍珠茶会", eggFemaleBottom.path("eggTag").asString());
+        assertEquals("C091", eggFemaleBottom.path("equipTopId").asString());
+        assertEquals("C101", eggFemaleBottom.path("equipBottomId").asString());
 
-        JsonNode eggMaleTop = items.get(2);
+        JsonNode eggMaleTop = items.get(6);
         assertEquals("舞台内搭象牙白针织 Polo", eggMaleTop.path("nameZh").asString());
         assertEquals("#FFFFF0", eggMaleTop.path("colorHex").asString());
         assertEquals(29.99, eggMaleTop.path("origPriceUsd").asDouble(), 0.0001);
@@ -231,7 +235,7 @@ class CartAndOutfitAnalysisTests {
         assertEquals("C018", eggMaleTop.path("equipTopId").asString());
         assertEquals("M002", eggMaleTop.path("equipBottomId").asString());
 
-        JsonNode eggMaleBottom = items.get(3);
+        JsonNode eggMaleBottom = items.get(7);
         assertEquals("潮酷复古背带裤 · 练习生限定", eggMaleBottom.path("nameZh").asString());
         assertEquals("#722F37", eggMaleBottom.path("colorHex").asString());
         assertEquals(29.99, eggMaleBottom.path("origPriceUsd").asDouble(), 0.0001);
@@ -239,7 +243,7 @@ class CartAndOutfitAnalysisTests {
         assertEquals("assets/tryon-male/thumbs/M002.webp", eggMaleBottom.path("thumbUrl").asString());
         assertEquals("潮酷复古背带裤 · 练习生限定", eggMaleBottom.path("eggTag").asString());
 
-        JsonNode builtinC004 = items.get(4);
+        JsonNode builtinC004 = items.get(8);
         assertFalse(builtinC004.path("isEasterEgg").asBoolean());
         assertEquals("builtin", builtinC004.path("source").asString());
         assertEquals("墨绿缎面衬衫", builtinC004.path("nameZh").asString());
@@ -259,11 +263,15 @@ class CartAndOutfitAnalysisTests {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode femaleItems = objectMapper.readTree(femaleRes.getResponse().getContentAsString()).path("items");
-        assertEquals(4, femaleItems.size());
+        assertEquals(8, femaleItems.size());
         assertEquals("EGG_F_COS_TOP", femaleItems.get(0).path("itemId").asString());
         assertEquals("EGG_F_COS_BOTTOM", femaleItems.get(1).path("itemId").asString());
-        assertEquals("C004", femaleItems.get(2).path("itemId").asString());
-        assertEquals("C002", femaleItems.get(3).path("itemId").asString());
+        assertEquals("EGG_F_HERON_TOP", femaleItems.get(2).path("itemId").asString());
+        assertEquals("EGG_F_HERON_BOTTOM", femaleItems.get(3).path("itemId").asString());
+        assertEquals("EGG_F_LETTER_TOP", femaleItems.get(4).path("itemId").asString());
+        assertEquals("EGG_F_LETTER_BOTTOM", femaleItems.get(5).path("itemId").asString());
+        assertEquals("C004", femaleItems.get(6).path("itemId").asString());
+        assertEquals("C002", femaleItems.get(7).path("itemId").asString());
 
         MvcResult maleRes = mockMvc.perform(get("/api/cart/items").param("gender", "male"))
                 .andExpect(status().isOk())
@@ -332,9 +340,9 @@ class CartAndOutfitAnalysisTests {
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode femaleItems = objectMapper.readTree(femaleRes.getResponse().getContentAsString()).path("items");
-        assertEquals(5, femaleItems.size());
-        assertEquals("CI201", femaleItems.get(4).path("itemId").asString());
-        assertEquals("worker", femaleItems.get(4).path("cropMode").asString());
+        assertEquals(9, femaleItems.size());
+        assertEquals("CI201", femaleItems.get(8).path("itemId").asString());
+        assertEquals("worker", femaleItems.get(8).path("cropMode").asString());
 
         Path metaFile = currentCartRoot.resolve("cart-meta.json");
         assertTrue(Files.isRegularFile(metaFile));
@@ -666,17 +674,28 @@ class CartAndOutfitAnalysisTests {
         assertEquals(45.98, maleHidden.path("promoTotalUsd").asDouble(), 0.0001);
         assertEquals(14.0, maleHidden.path("savedUsd").asDouble(), 0.0001);
 
-        // 3. Hidden female set C003 + C062 (C062 metadata fallback works)
-        JsonNode femaleHidden = analyzeJson("{\"gender\":\"female\",\"topId\":\"C003\",\"bottomId\":\"C062\"}");
-        assertEquals("🌟 隐藏限定 · 星穹旅人", femaleHidden.path("styleTitle").asString());
+        // 3. Hidden female set C091 + C101
+        JsonNode femaleHidden = analyzeJson("{\"gender\":\"female\",\"topId\":\"C091\",\"bottomId\":\"C101\"}");
+        assertEquals("🌟 隐藏限定 · 雾蓝瓷偶", femaleHidden.path("styleTitle").asString());
         assertEquals("HS_FEMALE_COS", femaleHidden.path("hiddenSet").path("setId").asString());
-        assertEquals("轻奇幻旅人羁绊 · 星穹漫游模式", femaleHidden.path("hiddenSet").path("setTitle").asString());
+        assertEquals("雾蓝珍珠羁绊 · 瓷偶茶会模式", femaleHidden.path("hiddenSet").path("setTitle").asString());
         assertEquals(3, femaleHidden.path("highlights").size());
-        assertEquals("燕麦色斗篷感开衫与黑色百褶裙触发隐藏羁绊，造型师为您换上旅人发型与轻旋 Pose！",
+        assertEquals("雾蓝珍珠蕾丝胸衣与六层蕾丝蓬蓬裙触发隐藏羁绊，造型师为您换上瓷偶茶会发型、玛丽珍鞋与轻旋 Pose！",
                 femaleHidden.path("highlights").get(0).asString());
-        assertEquals(56.98, femaleHidden.path("origTotalUsd").asDouble(), 0.0001);
-        assertEquals(38.98, femaleHidden.path("promoTotalUsd").asDouble(), 0.0001);
-        assertEquals(18.0, femaleHidden.path("savedUsd").asDouble(), 0.0001);
+        assertEquals(91.98, femaleHidden.path("origTotalUsd").asDouble(), 0.0001);
+        assertEquals(64.98, femaleHidden.path("promoTotalUsd").asDouble(), 0.0001);
+        assertEquals(27.0, femaleHidden.path("savedUsd").asDouble(), 0.0001);
+
+        // 3b. Hidden female sets C111 + C121 (Heron) & C112 + C122 (Letter)
+        JsonNode heronHidden = analyzeJson("{\"gender\":\"female\",\"topId\":\"C111\",\"bottomId\":\"C121\"}");
+        assertEquals("HS_FEMALE_HERON", heronHidden.path("hiddenSet").path("setId").asString());
+        assertEquals("霜雪白鹭 · 绯樱雅舞", heronHidden.path("hiddenSet").path("setTitle").asString());
+        assertEquals("🌟 隐藏限定 · 霜雪白鹭", heronHidden.path("styleTitle").asString());
+
+        JsonNode letterHidden = analyzeJson("{\"gender\":\"female\",\"topId\":\"C112\",\"bottomId\":\"C122\"}");
+        assertEquals("HS_FEMALE_LETTER", letterHidden.path("hiddenSet").path("setId").asString());
+        assertEquals("花时来信 · 晴樱漫旅", letterHidden.path("hiddenSet").path("setTitle").asString());
+        assertEquals("🌟 隐藏限定 · 花时来信", letterHidden.path("styleTitle").asString());
 
         // 4. Custom uploaded item must never trigger hidden set even if unlockedHiddenSetId is forged
         byte[] png = createImageBytes("png", 24, 24);

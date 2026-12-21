@@ -32,4 +32,10 @@ public class ReferralController {
             @RequestBody(required = false) Map<String, Object> body) {
         return ResponseEntity.ok(referralService.claim(body));
     }
+
+    @PostMapping(value = "/share-bonus", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ReferralClaimResponse> claimShareBonus(
+            @RequestBody(required = false) Map<String, Object> body) {
+        return ResponseEntity.ok(referralService.claimFirstShare(body));
+    }
 }

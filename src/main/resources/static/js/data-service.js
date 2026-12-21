@@ -469,6 +469,8 @@
         userId: userId,
         drawsUsed: 0,
         winsUsed: 0,
+        bonusDraws: 0,
+        firstShareClaimed: false,
         winHistory: []
       };
     }
@@ -1242,6 +1244,86 @@
         });
     },
 
+    claimShareBonus: function (userId) {
+      var self = this;
+      var uid = userId !== undefined && userId !== null ? String(userId).trim() : self.getOrCreateUserId();
+      if (!uid) {
+        return Promise.resolve({ ok: false, reason: "invalid_user" });
+      }
+      if (self.mode !== "api") {
+        var act = ensureMockInitialized();
+        var perUserDraws = act.limits && act.limits.per_user_draws != null
+          ? Math.max(0, Number(act.limits.per_user_draws))
+          : 3;
+        var userRec = getMockUserRecord(uid);
+        var granted = !userRec.firstShareClaimed;
+        if (granted) {
+          userRec.firstShareClaimed = true;
+          userRec.bonusDraws = Math.max(0, Number(userRec.bonusDraws || 0)) + 1;
+        }
+        var mockRemaining = Math.max(0, perUserDraws + Number(userRec.bonusDraws || 0) - Number(userRec.drawsUsed || 0));
+        return Promise.resolve({
+          ok: true,
+          granted: granted,
+          reason: granted ? null : "already_claimed",
+          bonusTotal: Number(userRec.bonusDraws || 0),
+          remainingChances: mockRemaining
+        });
+      }
+      var url = self.apiBase + "/api/referral/share-bonus";
+      return self.fetchWithTimeout(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          userId: uid
+        })
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          if (!res || typeof res.text !== "function") {
+            return null;
+          }
+          return res.text().then(function (text) {
+            var body = parseJsonSafe(text);
+            if (isSuccessStatus(res)) {
+              var safeBody = body && typeof body === "object" ? body : {};
+              var rawRemaining = safeBody.inviterRemainingChances;
+              if (rawRemaining === undefined) {
+                rawRemaining = safeBody.inviter_remaining_chances;
+              }
+              if (rawRemaining === undefined) {
+                rawRemaining = safeBody.remainingChances;
+              }
+              var rawBonus = safeBody.inviterBonusTotal;
+              if (rawBonus === undefined) {
+                rawBonus = safeBody.inviter_bonus_total;
+              }
+              var remNum = rawRemaining !== undefined && rawRemaining !== null ? Number(rawRemaining) : NaN;
+              if (Number.isFinite(remNum) && remNum >= 0) {
+                writeStoredApiChances(currentActivityId, uid, Math.floor(remNum));
+              }
+              return {
+                ok: true,
+                granted: Boolean(safeBody.granted),
+                reason: safeBody.reason || null,
+                bonusTotal: rawBonus !== undefined && rawBonus !== null ? Number(rawBonus) : null,
+                remainingChances: Number.isFinite(remNum) && remNum >= 0 ? Math.floor(remNum) : null
+              };
+            }
+            return {
+              ok: false,
+              status: Number(res.status),
+              reason: (body && typeof body === "object" && (body.code || body.reason)) || null
+            };
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+    },
+
     loadRewardsChances: function (userId) {
       var self = this;
       if (self.mode !== "api") {
@@ -1795,7 +1877,7 @@
           ? Math.max(0, Number(act.limits.per_user_draws))
           : 3;
         var userRec = getMockUserRecord(uid);
-        return Math.max(0, perUserDraws - userRec.drawsUsed);
+        return Math.max(0, perUserDraws + Number(userRec.bonusDraws || 0) - userRec.drawsUsed);
       }
 
       var stored = readStoredApiChances(currentActivityId, uid);

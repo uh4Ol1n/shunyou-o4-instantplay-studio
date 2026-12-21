@@ -135,25 +135,26 @@ class PlazaReferralBonusTests {
         assertTrue(fifth.path("isHiddenSet").asBoolean());
 
         // 2. Savings sorting: savedUsd + (S?5:A?2:0) desc -> likes desc -> createdAt asc
+        // P5 saved=27+2(A)=29 tops the savings ranking after switching to C091+C101
         JsonNode savings = getJson("/api/plaza/posts", "sort", "savings");
         assertEquals("savings", savings.path("sort").asString());
         assertEquals(7, savings.path("total").asInt());
-        String[] expectedSavingsOrder = {"P3", "P1", "P2", "P4", "P6", "P7", "P5"};
+        String[] expectedSavingsOrder = {"P5", "P3", "P1", "P2", "P4", "P6", "P7"};
         for (int i = 0; i < expectedSavingsOrder.length; i++) {
             JsonNode post = savings.path("posts").get(i);
             assertEquals(expectedSavingsOrder[i], post.path("postId").asString());
             assertEquals(i + 1, post.path("rank").asInt());
             assertEquals(i < 3 ? "全站高定穿搭官" : "潮流风向标", post.path("rankTitle").asString());
         }
-        assertEquals(4, savings.path("posts").get(6).path("likes").asInt());
-        assertEquals("A", savings.path("posts").get(6).path("guessGrade").asString());
+        assertEquals(0, savings.path("posts").get(6).path("likes").asInt());
+        assertEquals("C", savings.path("posts").get(6).path("guessGrade").asString());
 
         // 3. Leaderboard top10 + myCard
         JsonNode leaderboard = getJson("/api/plaza/leaderboard", "userId", "seed_user_4");
         assertEquals(7, leaderboard.path("hotTop10").size());
         assertEquals(7, leaderboard.path("savingsTop10").size());
         assertEquals("P1", leaderboard.path("hotTop10").get(0).path("postId").asString());
-        assertEquals("P3", leaderboard.path("savingsTop10").get(0).path("postId").asString());
+        assertEquals("P5", leaderboard.path("savingsTop10").get(0).path("postId").asString());
         JsonNode myCard = leaderboard.path("myCard");
         assertEquals(4, myCard.path("rank").asInt());
         assertEquals(42.9, myCard.path("beatPercent").asDouble(), 0.0001);
@@ -422,10 +423,10 @@ class PlazaReferralBonusTests {
         assertEquals(4, afterTrigger.path("effectiveLimit").asInt());
         assertEquals(4, afterTrigger.path("remainingChances").asInt());
 
-        // 4th like: no second grant; likes=4 ties seed P5 (likes 4) but saved 11 > 8 -> rank 5
+        // 4th like: no second grant; likes=4 ties seed P5 (likes 4) but saved 11 < 27 -> rank 6
         JsonNode likeD = postPayload("/api/plaza/posts/P7/like", Map.of("userId", "user_d"));
         assertEquals(4, likeD.path("likes").asInt());
-        assertEquals(5, likeD.path("rank").asInt());
+        assertEquals(6, likeD.path("rank").asInt());
         assertFalse(likeD.path("authorBonusTriggered").asBoolean());
         assertEquals(0, likeD.path("authorBonusDelta").asInt());
 
@@ -751,6 +752,34 @@ class PlazaReferralBonusTests {
         map.put("guessGrade", guessGrade);
         map.put("hiddenSetId", hiddenSetId);
         return map;
+    }
+
+    @Test
+    void firstShareBonusIsIdempotentAndCombinesWithFriendReferral() throws Exception {
+        Map<String, Object> shareBody = Map.of("userId", "u_share_1");
+
+        JsonNode first = postPayload("/api/referral/share-bonus", shareBody);
+        assertTrue(first.path("granted").asBoolean());
+        assertTrue(first.path("reason").isNull());
+        assertEquals(1, first.path("inviterBonusTotal").asInt());
+        assertEquals(4, first.path("inviterRemainingChances").asInt());
+
+        JsonNode chances = getJson("/api/rewards/chances", "userId", "u_share_1");
+        assertEquals(1, chances.path("bonusDraws").asInt());
+        assertEquals(4, chances.path("remainingChances").asInt());
+
+        JsonNode second = postPayload("/api/referral/share-bonus", shareBody);
+        assertFalse(second.path("granted").asBoolean());
+        assertEquals("already_claimed", second.path("reason").asString());
+        assertEquals(1, second.path("inviterBonusTotal").asInt());
+        assertEquals(4, second.path("inviterRemainingChances").asInt());
+
+        JsonNode referral = postPayload("/api/referral/claim", referralBody("u_share_1", "u_friend_1"));
+        assertTrue(referral.path("granted").asBoolean());
+        assertEquals(2, referral.path("inviterBonusTotal").asInt());
+        assertEquals(5, referral.path("inviterRemainingChances").asInt());
+
+        expectPostError("/api/referral/share-bonus", Map.of("userId", "   "), 400, "INVALID_PARAM");
     }
 
     private static Map<String, Object> referralBody(String inviterId, String visitorId) {

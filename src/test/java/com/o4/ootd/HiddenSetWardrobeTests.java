@@ -87,40 +87,60 @@ class HiddenSetWardrobeTests {
         // 1. Female wardrobe
         MvcResult femaleRes = mockMvc.perform(get("/api/tryon/wardrobe").param("gender", "female"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.hiddenSets.length()").value(1))
+                .andExpect(jsonPath("$.hiddenSets.length()").value(3))
                 .andReturn();
         TryonWardrobeResponse female = objectMapper.readValue(
                 femaleRes.getResponse().getContentAsString(), TryonWardrobeResponse.class);
         assertEquals("female", female.gender());
         assertEquals(5, female.maxCustomItems());
         assertEquals(0, female.customCount());
-        assertEquals(List.of("C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075"),
+        assertEquals(List.of("C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075", "C091", "C111", "C112"),
                 female.tops().stream().map(TryonWardrobeItem::itemId).toList());
-        assertEquals(List.of("C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085"),
+        assertEquals(List.of("C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085", "C101", "C121", "C122"),
                 female.bottoms().stream().map(TryonWardrobeItem::itemId).toList());
-        assertEquals(81, female.matrixMap().size());
+        assertEquals(144, female.matrixMap().size());
         assertEquals("assets/tryon/NONE_NONE.webp", female.matrixMap().get("NONE_NONE"));
-        assertEquals("assets/tryon/C003_C062.webp", female.matrixMap().get("C003_C062"));
+        assertEquals("assets/tryon/C091_C101.webp", female.matrixMap().get("C091_C101"));
+        assertEquals("assets/tryon/C111_C121.webp", female.matrixMap().get("C111_C121"));
+        assertEquals("assets/tryon/C112_C122.webp", female.matrixMap().get("C112_C122"));
+        assertEquals("assets/tryon/C111_C122.webp", female.matrixMap().get("C111_C122"));
+        assertEquals("assets/tryon/C112_C121.webp", female.matrixMap().get("C112_C121"));
 
-        assertEquals(1, female.hiddenSets().size());
+        assertEquals(3, female.hiddenSets().size());
         HiddenSetRule femaleRule = female.hiddenSets().get(0);
         assertEquals("HS_FEMALE_COS", femaleRule.setId());
         assertEquals("female", femaleRule.gender());
-        assertEquals("C003", femaleRule.requiredTopId());
-        assertEquals("C062", femaleRule.requiredBottomId());
-        assertEquals(List.of("斗篷感开衫", "百褶裙"), femaleRule.requiredTraits());
+        assertEquals("C091", femaleRule.requiredTopId());
+        assertEquals("C101", femaleRule.requiredBottomId());
+        assertEquals(List.of("雾蓝胸衣", "六层蓬蓬裙"), femaleRule.requiredTraits());
         assertEquals("/runtime-assets/tryon/female/HIDDEN_COS.webp", femaleRule.transformImageUrl());
-        assertEquals("轻奇幻旅人羁绊 · 星穹漫游模式", femaleRule.setTitle());
-        assertEquals("轻盈微卷长发", femaleRule.hairDesc());
-        assertEquals("玛丽珍厚底鞋", femaleRule.shoesDesc());
-        assertEquals("旅人回眸轻旋 Pose", femaleRule.poseDesc());
+        assertEquals("雾蓝珍珠羁绊 · 瓷偶茶会模式", femaleRule.setTitle());
+        assertEquals("雾蓝蕾丝蝴蝶结珍珠发箍黑长直", femaleRule.hairDesc());
+        assertEquals("白蕾丝短袜配雾蓝交叉绑带玛丽珍鞋", femaleRule.shoesDesc());
+        assertEquals("双手轻提六层蓬蓬裙摆茶会 Pose", femaleRule.poseDesc());
         assertEquals("✨ 隐藏限定", femaleRule.plazaBadgeText());
-        assertTrue(femaleRule.placeholder());
+        assertFalse(femaleRule.placeholder());
         assertNotNull(femaleRule.analysisOverride());
-        assertEquals("🌟 隐藏限定 · 星穹旅人", femaleRule.analysisOverride().styleTag());
+        assertEquals("🌟 隐藏限定 · 雾蓝瓷偶", femaleRule.analysisOverride().styleTag());
         assertEquals(1, femaleRule.analysisOverride().highlights().size());
-        assertEquals("燕麦色斗篷感开衫与黑色百褶裙触发隐藏羁绊，造型师为您换上旅人发型与轻旋 Pose！",
+        assertEquals("雾蓝珍珠蕾丝胸衣与六层蕾丝蓬蓬裙触发隐藏羁绊，造型师为您换上瓷偶茶会发型、玛丽珍鞋与轻旋 Pose！",
                 femaleRule.analysisOverride().highlights().get(0));
+
+        HiddenSetRule heronRule = female.hiddenSets().get(1);
+        assertEquals("HS_FEMALE_HERON", heronRule.setId());
+        assertEquals("C111", heronRule.requiredTopId());
+        assertEquals("C121", heronRule.requiredBottomId());
+        assertEquals("/runtime-assets/tryon/female/HIDDEN_HERON.webp", heronRule.transformImageUrl());
+        assertEquals("霜雪白鹭 · 绯樱雅舞", heronRule.setTitle());
+        assertFalse(heronRule.placeholder());
+
+        HiddenSetRule letterRule = female.hiddenSets().get(2);
+        assertEquals("HS_FEMALE_LETTER", letterRule.setId());
+        assertEquals("C112", letterRule.requiredTopId());
+        assertEquals("C122", letterRule.requiredBottomId());
+        assertEquals("/runtime-assets/tryon/female/HIDDEN_LETTER.webp", letterRule.transformImageUrl());
+        assertEquals("花时来信 · 晴樱漫旅", letterRule.setTitle());
+        assertFalse(letterRule.placeholder());
 
         // 2. Male wardrobe
         MvcResult maleRes = mockMvc.perform(get("/api/tryon/wardrobe").param("gender", "male"))
@@ -161,15 +181,25 @@ class HiddenSetWardrobeTests {
     void placeholderImagesGeneratedAndServedThroughRuntimeAssetEndpoint() throws Exception {
         Path malePlaceholder = currentTryonRoot.resolve("male").resolve("HIDDEN_STAGE.webp");
         Path femalePlaceholder = currentTryonRoot.resolve("female").resolve("HIDDEN_COS.webp");
+        Path heronPlaceholder = currentTryonRoot.resolve("female").resolve("HIDDEN_HERON.webp");
+        Path letterPlaceholder = currentTryonRoot.resolve("female").resolve("HIDDEN_LETTER.webp");
         assertTrue(Files.isRegularFile(malePlaceholder), "male HIDDEN_STAGE.webp must be generated");
         assertTrue(Files.isRegularFile(femalePlaceholder), "female HIDDEN_COS.webp must be generated");
+        assertTrue(Files.isRegularFile(heronPlaceholder), "female HIDDEN_HERON.webp must be generated");
+        assertTrue(Files.isRegularFile(letterPlaceholder), "female HIDDEN_LETTER.webp must be generated");
 
         byte[] sourceMale = Files.readAllBytes(
                 Path.of("src/main/resources/static/assets/tryon-male/C018_M002.webp"));
         byte[] sourceFemale = Files.readAllBytes(
-                Path.of("src/main/resources/static/assets/tryon/C003_C062.webp"));
+                Path.of("src/main/resources/static/assets/tryon/HIDDEN_COS.webp"));
+        byte[] sourceHeron = Files.readAllBytes(
+                Path.of("src/main/resources/static/assets/tryon/HIDDEN_HERON.webp"));
+        byte[] sourceLetter = Files.readAllBytes(
+                Path.of("src/main/resources/static/assets/tryon/HIDDEN_LETTER.webp"));
         assertArrayEquals(sourceMale, Files.readAllBytes(malePlaceholder));
         assertArrayEquals(sourceFemale, Files.readAllBytes(femalePlaceholder));
+        assertArrayEquals(sourceHeron, Files.readAllBytes(heronPlaceholder));
+        assertArrayEquals(sourceLetter, Files.readAllBytes(letterPlaceholder));
 
         MvcResult maleRes = mockMvc.perform(get("/runtime-assets/tryon/male/HIDDEN_STAGE.webp"))
                 .andExpect(status().isOk())
@@ -180,6 +210,16 @@ class HiddenSetWardrobeTests {
                 .andExpect(status().isOk())
                 .andReturn();
         assertArrayEquals(sourceFemale, femaleRes.getResponse().getContentAsByteArray());
+
+        MvcResult heronRes = mockMvc.perform(get("/runtime-assets/tryon/female/HIDDEN_HERON.webp"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertArrayEquals(sourceHeron, heronRes.getResponse().getContentAsByteArray());
+
+        MvcResult letterRes = mockMvc.perform(get("/runtime-assets/tryon/female/HIDDEN_LETTER.webp"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertArrayEquals(sourceLetter, letterRes.getResponse().getContentAsByteArray());
     }
 
     @Test
@@ -198,7 +238,7 @@ class HiddenSetWardrobeTests {
         assertTrue(Files.isRegularFile(isolated.resolve("female").resolve("HIDDEN_COS.webp")),
                 "Missing female placeholder must still be generated");
         assertEquals(1, service.listForGender("male").size());
-        assertEquals(1, service.listForGender("female").size());
+        assertEquals(3, service.listForGender("female").size());
     }
 
     @Test
@@ -294,17 +334,23 @@ class HiddenSetWardrobeTests {
         assertEquals(1, backups.size(), "Corrupt hidden-sets.json must be backed up");
 
         assertTrue(Files.isRegularFile(configFile), "Clean hidden-sets.json must be recreated");
-        assertEquals(1, service.listForGender("female").size());
+        assertEquals(3, service.listForGender("female").size());
         assertEquals(1, service.listForGender("male").size());
         assertEquals("练习生舞台羁绊 · 全能偶像模式", service.listForGender("male").get(0).setTitle());
         assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_STAGE.webp")));
         assertTrue(Files.isRegularFile(isolated.resolve("female").resolve("HIDDEN_COS.webp")));
+        assertTrue(Files.isRegularFile(isolated.resolve("female").resolve("HIDDEN_HERON.webp")));
+        assertTrue(Files.isRegularFile(isolated.resolve("female").resolve("HIDDEN_LETTER.webp")));
 
         // Exact builtin matching; custom IDs never trigger hidden sets
         assertTrue(service.matchRule("male", "C018", "M002").isPresent());
-        assertTrue(service.matchRule("female", "C003", "C062").isPresent());
+        assertTrue(service.matchRule("female", "C091", "C101").isPresent());
+        assertTrue(service.matchRule("female", "C111", "C121").isPresent());
+        assertTrue(service.matchRule("female", "C112", "C122").isPresent());
+        assertTrue(service.matchRule("female", "C111", "C122").isEmpty());
+        assertTrue(service.matchRule("female", "C003", "C062").isEmpty());
         assertTrue(service.matchRule("male", "U201", "M002").isEmpty());
-        assertTrue(service.matchRule("female", "C003", "CI201").isEmpty());
+        assertTrue(service.matchRule("female", "C091", "CI201").isEmpty());
         assertTrue(service.matchRule("male", "C018", "C002").isEmpty());
         assertTrue(service.matchRule("unknown", "C018", "M002").isEmpty());
     }

@@ -258,7 +258,7 @@ class MallCartFlowTests {
         JsonNode all = getItems(null);
         assertEquals(30, all.path("maxItems").asInt());
         JsonNode items = all.path("items");
-        assertEquals(11, items.size());
+        assertEquals(15, items.size());
         assertEquals("C008", items.get(0).path("itemId").asString());
         assertEquals("C006", items.get(1).path("itemId").asString());
         assertEquals("C014", items.get(2).path("itemId").asString());
@@ -267,15 +267,19 @@ class MallCartFlowTests {
         assertEquals(c014.path("addedAt").asLong(), items.get(2).path("addedAt").asLong());
         assertEquals("mall", items.get(0).path("source").asString());
 
-        // Eggs then builtins, seed addedAt must be null
+        // 8 eggs then 4 builtins, seed addedAt must be null
         assertEquals("EGG_F_COS_TOP", items.get(3).path("itemId").asString());
         assertEquals("EGG_F_COS_BOTTOM", items.get(4).path("itemId").asString());
-        assertEquals("EGG_M_STAGE_TOP", items.get(5).path("itemId").asString());
-        assertEquals("EGG_M_STAGE_BOTTOM", items.get(6).path("itemId").asString());
-        assertEquals("C004", items.get(7).path("itemId").asString());
-        assertEquals("C002", items.get(8).path("itemId").asString());
-        assertEquals("C013", items.get(9).path("itemId").asString());
-        assertEquals("C016", items.get(10).path("itemId").asString());
+        assertEquals("EGG_F_HERON_TOP", items.get(5).path("itemId").asString());
+        assertEquals("EGG_F_HERON_BOTTOM", items.get(6).path("itemId").asString());
+        assertEquals("EGG_F_LETTER_TOP", items.get(7).path("itemId").asString());
+        assertEquals("EGG_F_LETTER_BOTTOM", items.get(8).path("itemId").asString());
+        assertEquals("EGG_M_STAGE_TOP", items.get(9).path("itemId").asString());
+        assertEquals("EGG_M_STAGE_BOTTOM", items.get(10).path("itemId").asString());
+        assertEquals("C004", items.get(11).path("itemId").asString());
+        assertEquals("C002", items.get(12).path("itemId").asString());
+        assertEquals("C013", items.get(13).path("itemId").asString());
+        assertEquals("C016", items.get(14).path("itemId").asString());
         for (int i = 3; i < items.size(); i++) {
             assertTrue(items.get(i).path("addedAt").isNull(), "Seed item addedAt must be null");
         }
@@ -283,13 +287,17 @@ class MallCartFlowTests {
         // Gender filter applies to added mall items too
         JsonNode female = getItems("female");
         JsonNode fItems = female.path("items");
-        assertEquals(6, fItems.size());
+        assertEquals(10, fItems.size());
         assertEquals("C008", fItems.get(0).path("itemId").asString());
         assertEquals("C006", fItems.get(1).path("itemId").asString());
         assertEquals("EGG_F_COS_TOP", fItems.get(2).path("itemId").asString());
         assertEquals("EGG_F_COS_BOTTOM", fItems.get(3).path("itemId").asString());
-        assertEquals("C004", fItems.get(4).path("itemId").asString());
-        assertEquals("C002", fItems.get(5).path("itemId").asString());
+        assertEquals("EGG_F_HERON_TOP", fItems.get(4).path("itemId").asString());
+        assertEquals("EGG_F_HERON_BOTTOM", fItems.get(5).path("itemId").asString());
+        assertEquals("EGG_F_LETTER_TOP", fItems.get(6).path("itemId").asString());
+        assertEquals("EGG_F_LETTER_BOTTOM", fItems.get(7).path("itemId").asString());
+        assertEquals("C004", fItems.get(8).path("itemId").asString());
+        assertEquals("C002", fItems.get(9).path("itemId").asString());
 
         JsonNode male = getItems("male");
         JsonNode mItems = male.path("items");
@@ -310,7 +318,7 @@ class MallCartFlowTests {
         // 1. Delete added mall item
         addItem("C008");
         JsonNode afterAddedDelete = deleteItem("C008");
-        assertEquals(8, afterAddedDelete.path("items").size());
+        assertEquals(12, afterAddedDelete.path("items").size());
         assertFalse(containsItem(afterAddedDelete.path("items"), "C008"));
         assertEquals(0, readMeta().path("addedItems").size());
 
@@ -341,27 +349,28 @@ class MallCartFlowTests {
 
         // 3. Delete static builtin / egg items -> removedIds tombstone, idempotent repeat 200
         JsonNode afterBuiltinDelete = deleteItem("C004");
-        assertEquals(7, afterBuiltinDelete.path("items").size());
+        assertEquals(11, afterBuiltinDelete.path("items").size());
         assertFalse(containsItem(afterBuiltinDelete.path("items"), "C004"));
         JsonNode metaAfterBuiltin = readMeta();
         assertEquals(1, metaAfterBuiltin.path("removedIds").size());
         assertEquals("C004", metaAfterBuiltin.path("removedIds").get(0).asString());
 
         JsonNode afterEggDelete = deleteItem("EGG_F_COS_TOP");
-        assertEquals(6, afterEggDelete.path("items").size());
+        assertEquals(10, afterEggDelete.path("items").size());
         assertFalse(containsItem(afterEggDelete.path("items"), "EGG_F_COS_TOP"));
         JsonNode metaAfterEgg = readMeta();
         assertEquals(2, metaAfterEgg.path("removedIds").size());
         assertTrue(metaAfterEgg.path("removedIds").toString().contains("EGG_F_COS_TOP"));
 
         JsonNode repeatDelete = deleteItem("EGG_F_COS_TOP");
-        assertEquals(6, repeatDelete.path("items").size());
+        assertEquals(10, repeatDelete.path("items").size());
         assertEquals(2, readMeta().path("removedIds").size());
 
         JsonNode female = getItems("female");
-        assertEquals(2, female.path("items").size());
+        assertEquals(6, female.path("items").size());
         assertEquals("EGG_F_COS_BOTTOM", female.path("items").get(0).path("itemId").asString());
-        assertEquals("C002", female.path("items").get(1).path("itemId").asString());
+        assertEquals("EGG_F_HERON_TOP", female.path("items").get(1).path("itemId").asString());
+        assertEquals("C002", female.path("items").get(5).path("itemId").asString());
 
         // 4. Unknown delete -> 404 ITEM_NOT_FOUND
         mockMvc.perform(delete("/api/cart/items/C999"))
@@ -385,9 +394,9 @@ class MallCartFlowTests {
 
         CartItemsResponse response = service.listCartItems(null);
         assertEquals(30, response.maxItems());
-        assertEquals(8, response.items().size());
+        assertEquals(12, response.items().size());
         assertEquals("EGG_F_COS_TOP", response.items().get(0).itemId());
-        assertEquals("C004", response.items().get(4).itemId());
+        assertEquals("C004", response.items().get(8).itemId());
         for (CartItem item : response.items()) {
             assertNull(item.addedAt(), "Seed items keep null addedAt after legacy meta load");
         }
@@ -438,7 +447,7 @@ class MallCartFlowTests {
         assertEquals("C004", healedRemoved.get(0).asString());
 
         CartItemsResponse response = service.listCartItems(null);
-        assertEquals(8, response.items().size());
+        assertEquals(12, response.items().size());
         assertEquals("C008", response.items().get(0).itemId());
         assertEquals("mall", response.items().get(0).source());
         assertEquals(Long.valueOf(111L), response.items().get(0).addedAt());
@@ -492,7 +501,7 @@ class MallCartFlowTests {
         assertFalse(containsItem(afterFirstDelete.path("items"), "C008"));
         JsonNode afterSecondDelete = deleteItem("C006");
         assertFalse(containsItem(afterSecondDelete.path("items"), "C006"));
-        assertEquals(8, afterSecondDelete.path("items").size());
+        assertEquals(12, afterSecondDelete.path("items").size());
         assertEquals(1, Files.readAllLines(ordersFile, StandardCharsets.UTF_8).size());
     }
 
@@ -557,7 +566,7 @@ class MallCartFlowTests {
         // GET merge: added items first sorted by addedAt asc, then 4 eggs + 4 builtins
         JsonNode all = getItems(null);
         JsonNode items = all.path("items");
-        assertEquals(11, items.size());
+        assertEquals(15, items.size());
         assertEquals("C071", items.get(0).path("itemId").asString());
         assertEquals("C081", items.get(1).path("itemId").asString());
         assertEquals("M002", items.get(2).path("itemId").asString());
@@ -573,7 +582,7 @@ class MallCartFlowTests {
 
         // Gender filter resolves builtin-only items with expected gender
         JsonNode female = getItems("female");
-        assertEquals(6, female.path("items").size());
+        assertEquals(10, female.path("items").size());
         assertEquals("C071", female.path("items").get(0).path("itemId").asString());
         assertEquals("C081", female.path("items").get(1).path("itemId").asString());
         JsonNode male = getItems("male");
@@ -582,7 +591,7 @@ class MallCartFlowTests {
 
         // DELETE removes only requested builtin-only item and persists meta
         JsonNode afterDeleteC071 = deleteItem("C071");
-        assertEquals(10, afterDeleteC071.path("items").size());
+        assertEquals(14, afterDeleteC071.path("items").size());
         assertFalse(containsItem(afterDeleteC071.path("items"), "C071"));
         assertTrue(containsItem(afterDeleteC071.path("items"), "C081"));
         assertTrue(containsItem(afterDeleteC071.path("items"), "M002"));
@@ -592,7 +601,7 @@ class MallCartFlowTests {
         CartService reloaded = newIsolatedCartService(currentCartRoot, 30);
         reloaded.init();
         CartItemsResponse reloadedResponse = reloaded.listCartItems(null);
-        assertEquals(10, reloadedResponse.items().size());
+        assertEquals(14, reloadedResponse.items().size());
         CartItem reloadedC081 = reloadedResponse.items().stream()
                 .filter(i -> "C081".equals(i.itemId())).findFirst().orElseThrow();
         assertEquals("灰蓝垂感阔腿裤", reloadedC081.nameZh());

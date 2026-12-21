@@ -94,10 +94,18 @@ public class CartService {
     private static final DateTimeFormatter ORDER_TIME_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private static final List<EggSeed> EGG_SEEDS = List.of(
-            new EggSeed("EGG_F_COS_TOP", "轻奇幻旅人 Cos 斗篷开衫", "female", "top", "C003",
-                    "assets/tryon/thumbs/C003.webp", "轻奇幻旅人 Cos 套装", "C003", "C062"),
-            new EggSeed("EGG_F_COS_BOTTOM", "星穹百褶半身裙", "female", "bottom", "C062",
-                    "assets/tryon/thumbs/C062.webp", "轻奇幻旅人 Cos 套装", "C003", "C062"),
+            new EggSeed("EGG_F_COS_TOP", "雾蓝珍珠蕾丝胸衣", "female", "top", "C091",
+                    "assets/tryon/thumbs/C091.webp", "雾蓝瓷偶 · 珍珠茶会", "C091", "C101"),
+            new EggSeed("EGG_F_COS_BOTTOM", "雾蓝蕾丝六层蓬蓬裙", "female", "bottom", "C101",
+                    "assets/tryon/thumbs/C101.webp", "雾蓝瓷偶 · 珍珠茶会", "C091", "C101"),
+            new EggSeed("EGG_F_HERON_TOP", "月白交领冰蓝披帛上衣", "female", "top", "C111",
+                    "assets/tryon/thumbs/C111.webp", "霜雪白鹭 · 绯樱雅舞", "C111", "C121"),
+            new EggSeed("EGG_F_HERON_BOTTOM", "藏青樱粉流苏百褶长裙", "female", "bottom", "C121",
+                    "assets/tryon/thumbs/C121.webp", "霜雪白鹭 · 绯樱雅舞", "C111", "C121"),
+            new EggSeed("EGG_F_LETTER_TOP", "冰蓝金边樱粉结马甲衬衫", "female", "top", "C112",
+                    "assets/tryon/thumbs/C112.webp", "花时来信 · 晴樱漫旅", "C112", "C122"),
+            new EggSeed("EGG_F_LETTER_BOTTOM", "冰蓝云纹金边荷叶半裙", "female", "bottom", "C122",
+                    "assets/tryon/thumbs/C122.webp", "花时来信 · 晴樱漫旅", "C112", "C122"),
             new EggSeed("EGG_M_STAGE_TOP", "舞台内搭象牙白针织 Polo", "male", "top", "C018",
                     "assets/tryon-male/thumbs/C018.webp", "潮酷复古背带裤 · 练习生限定", "C018", "M002"),
             new EggSeed("EGG_M_STAGE_BOTTOM", "潮酷复古背带裤 · 练习生限定", "male", "bottom", "M002",
