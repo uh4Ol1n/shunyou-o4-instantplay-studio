@@ -1,0 +1,17 @@
+item_id,name_zh,name_en,category,price_usd,orig_price_usd,color,image_placeholder,tags,rating
+T001,奶白圆领针织毛衣,Cream Crewneck Knit Sweater,男装,21.99,29.99,奶白,【素材图】缩略图 assets/tryon-male/thumbs/T001.webp；矩阵组合 assets/tryon-male/T001_K001.webp 等,新款|男装|秋冬|针织|百搭,4.8
+T002,蓝白拼色立领运动夹克,Blue & White Stand-Collar Track Jacket,男装,27.99,35.99,宝蓝,【素材图】缩略图 assets/tryon-male/thumbs/T002.webp；矩阵组合 assets/tryon-male/T002_K001.webp 等,新款|男装|秋冬|运动|街头,4.7
+T003,深灰V领叠穿针织毛衣,Charcoal V-Neck Layered Knit Sweater,男装,19.99,26.99,深灰,【素材图】缩略图 assets/tryon-male/thumbs/T003.webp；矩阵组合 assets/tryon-male/T003_K001.webp 等,新款|男装|秋冬|叠穿|通勤,4.6
+T004,浅灰连帽羽绒服,Light Grey Hooded Puffer Jacket,男装,24.99,32.99,浅灰,【素材图】缩略图 assets/tryon-male/thumbs/T004.webp；矩阵组合 assets/tryon-male/T004_K001.webp 等,新款|男装|秋冬|保暖|质感,4.9
+T005,黑色单排扣西装外套,Black Single-Breasted Blazer,男装,17.99,23.99,黑色,【素材图】缩略图 assets/tryon-male/thumbs/T005.webp；矩阵组合 assets/tryon-male/T005_K001.webp 等,新款|男装|四季|通勤|正装,4.5
+T006,黑色连帽羽绒服（浅灰内衬）,Black Hooded Puffer Jacket with Light Grey Lining,男装,16.99,22.99,黑色,【素材图】缩略图 assets/tryon-male/thumbs/T006.webp；矩阵组合 assets/tryon-male/T006_K001.webp 等,新款|男装|秋冬|保暖|街头,4.6
+T007,黑色圆领卫衣,Black Crewneck Sweatshirt,男装,26.99,34.99,黑色,【素材图】缩略图 assets/tryon-male/thumbs/T007.webp；矩阵组合 assets/tryon-male/T007_K001.webp 等,新款|男装|秋冬|基础款|百搭,4.8
+T008,黑白拼色连帽冲锋衣,Black & White Colorblock Hooded Windbreaker,男装,18.99,25.99,黑白,【素材图】缩略图 assets/tryon-male/thumbs/T008.webp；矩阵组合 assets/tryon-male/T008_K001.webp 等,新款|男装|秋冬|户外|机能,4.7
+K001,卡其工装阔腿裤,Khaki Wide-Leg Cargo Pants,男装,23.99,31.99,卡其,【素材图】缩略图 assets/tryon-male/thumbs/K001.webp；矩阵组合 assets/tryon-male/T001_K001.webp 等,新款|男装|四季|工装|街头,4.8
+K002,黑色抽绳阔腿卫裤,Black Drawstring Wide-Leg Sweatpants,男装,19.99,26.99,黑色,【素材图】缩略图 assets/tryon-male/thumbs/K002.webp；矩阵组合 assets/tryon-male/T001_K002.webp 等,新款|男装|四季|休闲|百搭,4.7
+K003,浅灰束脚工装裤,Light Grey Cuffed Cargo Joggers,男装,22.99,29.99,浅灰,【素材图】缩略图 assets/tryon-male/thumbs/K003.webp；矩阵组合 assets/tryon-male/T001_K003.webp 等,新款|男装|四季|工装|机能,4.6
+K004,黑橙拼色工装束脚裤,Black & Orange Colorblock Cargo Joggers,男装,24.99,32.99,黑橙,【素材图】缩略图 assets/tryon-male/thumbs/K004.webp；矩阵组合 assets/tryon-male/T001_K004.webp 等,新款|男装|秋冬|工装|街头,4.9
+K005,炭黑高腰阔腿西裤,Charcoal High-Waist Wide-Leg Trousers,男装,21.99,28.99,炭黑,【素材图】缩略图 assets/tryon-male/thumbs/K005.webp；矩阵组合 assets/tryon-male/T001_K005.webp 等,新款|男装|四季|通勤|正装,4.5
+K006,浅蓝水洗做旧微喇牛仔裤,Light Blue Washed Flared Jeans,男装,20.99,27.99,浅蓝,【素材图】缩略图 assets/tryon-male/thumbs/K006.webp；矩阵组合 assets/tryon-male/T001_K006.webp 等,新款|男装|四季|丹宁|复古,4.7
+K007,宝蓝色运动卫裤,Royal Blue Track Pants,男装,18.99,24.99,宝蓝,【素材图】缩略图 assets/tryon-male/thumbs/K007.webp；矩阵组合 assets/tryon-male/T001_K007.webp 等,新款|男装|四季|运动|休闲,4.6
+K008,棕色格纹背带西裤,Brown Plaid Trousers with Suspenders,男装,22.99,29.99,棕色,【素材图】缩略图 assets/tryon-male/thumbs/K008.webp；矩阵组合 assets/tryon-male/T001_K008.webp 等,新款|男装|秋冬|复古|学院,4.8

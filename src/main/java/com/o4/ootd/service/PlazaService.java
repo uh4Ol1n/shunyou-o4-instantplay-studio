@@ -57,6 +57,7 @@ public class PlazaService {
     private static final Logger log = LoggerFactory.getLogger(PlazaService.class);
 
     private static final String PLAZA_META_FILENAME = "plaza-meta.json";
+    private static final String EMPTY_ITEM_SLOT = "NONE";
     private static final int INITIAL_SEQUENCE = 101;
     private static final Pattern POST_SEQ_PATTERN = Pattern.compile("^P(\\d+)$");
     private static final DateTimeFormatter ISO_OFFSET_FMT = DateTimeFormatter.ISO_OFFSET_DATE_TIME;
@@ -144,6 +145,9 @@ public class PlazaService {
         String gender = requireGender(body.get("gender"));
         String topId = requireItemId(body.get("topId"), "topId");
         String bottomId = requireItemId(body.get("bottomId"), "bottomId");
+        if (EMPTY_ITEM_SLOT.equals(topId) && EMPTY_ITEM_SLOT.equals(bottomId)) {
+            throw invalidParam("topId 与 bottomId 不能同时为 NONE");
+        }
         String styleTitle = requireLimitedText(body.get("styleTitle"), "styleTitle", 40);
         String comment = requireLimitedText(body.get("comment"), "comment", 120);
         String previewImageUrl = requirePreviewImageUrl(body.get("previewImageUrl"));

@@ -210,6 +210,14 @@ public class ActivityController {
         return ApiResponse.ok(catalogService.listCatalog(tag, slot, limit));
     }
 
+    /**
+     * H13 路径A：独立补充目录（男装16新款）。加性端点，/api/catalog 保持 base-only。
+     */
+    @GetMapping("/catalog/extra")
+    public ApiResponse<List<CatalogItem>> listExtraCatalog() {
+        return ApiResponse.ok(catalogService.listExtraCatalog());
+    }
+
     @GetMapping("/outfits")
     public ResponseEntity<ApiResponse<List<OutfitSet>>> listOutfits(
             @RequestParam(value = "activityId", required = false) String activityId,

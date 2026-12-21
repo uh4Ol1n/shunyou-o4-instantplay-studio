@@ -28,6 +28,8 @@ import java.util.Optional;
 /**
  * 启动时加载 classpath:data/sites.csv 与 classpath:data/catalog.csv，
  * 供活动规则校验、跨站点复用与 OOTD 互动挑品使用。
+ * 另加载独立补充目录 classpath:data/catalog-extra.csv（H13 路径A：男装16新款，缺失容忍空），
+ * 仅供 findCatalogItem 兜底与 listExtraCatalog 使用，base 列表/精选套装保持原样。
  */
 @Service
 public class DataCatalogService {
@@ -109,7 +111,42 @@ public class DataCatalogService {
             Map.entry("C057", "OTHER"),
             Map.entry("C058", "OTHER"),
             Map.entry("C059", "OTHER"),
-            Map.entry("C060", "OTHER")
+            Map.entry("C060", "OTHER"),
+            // H13 路径A：男装16新款（独立补充目录 catalog-extra.csv），T→TOP、K→BOTTOM
+            Map.entry("T001", "TOP"),
+            Map.entry("T002", "TOP"),
+            Map.entry("T003", "TOP"),
+            Map.entry("T004", "TOP"),
+            Map.entry("T005", "TOP"),
+            Map.entry("T006", "TOP"),
+            Map.entry("T007", "TOP"),
+            Map.entry("T008", "TOP"),
+            Map.entry("K001", "BOTTOM"),
+            Map.entry("K002", "BOTTOM"),
+            Map.entry("K003", "BOTTOM"),
+            Map.entry("K004", "BOTTOM"),
+            Map.entry("K005", "BOTTOM"),
+            Map.entry("K006", "BOTTOM"),
+            Map.entry("K007", "BOTTOM"),
+            Map.entry("K008", "BOTTOM")
+    );
+
+    /**
+     * 补充目录专用色板：与 base 12 色完全隔离，避免改动 base colorHex 断言。
+     * 同名颜色（藏青/黑色/焦糖等）在补充目录中使用新款专属色值。
+     */
+    private static final Map<String, String> EXTRA_COLOR_HEX_MAP = Map.ofEntries(
+            Map.entry("奶白", "#F2EDE4"),
+            Map.entry("宝蓝", "#2748A0"),
+            Map.entry("深灰", "#4A4E55"),
+            Map.entry("浅灰", "#CBD0D6"),
+            Map.entry("黑色", "#22252A"),
+            Map.entry("黑白", "#34373D"),
+            Map.entry("卡其", "#B79B72"),
+            Map.entry("黑橙", "#C5601F"),
+            Map.entry("炭黑", "#2A2B2F"),
+            Map.entry("浅蓝", "#8EAED0"),
+            Map.entry("棕色", "#8A5A33")
     );
 
     private final Map<String, SiteInfo> sitesByRegion = new LinkedHashMap<>();
@@ -117,11 +154,15 @@ public class DataCatalogService {
     private final List<CatalogItem> catalogItems = new ArrayList<>();
     private final Map<String, CatalogItem> catalogById = new LinkedHashMap<>();
     private final List<OutfitSet> curatedOutfits = new ArrayList<>();
+    /** H13 路径A：独立补充目录（男装16新款），与 base catalog 完全隔离。 */
+    private final List<CatalogItem> extraCatalogItems = new ArrayList<>();
+    private final Map<String, CatalogItem> extraCatalogById = new LinkedHashMap<>();
 
     @PostConstruct
     public void init() {
         loadSites();
         loadCatalog();
+        loadExtraCatalog();
     }
 
     private void loadSites() {
@@ -205,6 +246,64 @@ public class DataCatalogService {
             throw new IllegalStateException("无法加载商品目录 classpath:data/catalog.csv", e);
         }
         buildCuratedOutfits();
+    }
+
+    /**
+     * 加载独立补充目录 classpath:data/catalog-extra.csv（H13 路径A：男装16新款）。
+     * 文件缺失或不可读时容忍为空，不影响 base catalog 与精选套装。
+     * 补充款仅进入 extraCatalogItems/extraCatalogById，绝不混入 base 列表。
+     */
+    private void loadExtraCatalog() {
+        ClassPathResource resource = new ClassPathResource("data/catalog-extra.csv");
+        if (!resource.exists()) {
+            return;
+        }
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
+            String line = reader.readLine(); // skip header
+            while ((line = reader.readLine()) != null) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                String[] cols = line.split(",", -1);
+                if (cols.length < 10) {
+                    continue;
+                }
+                String itemId = cols[0].trim();
+                String nameZh = cols[1].trim();
+                String nameEn = cols[2].trim();
+                String category = cols[3].trim();
+                double priceUsd = Double.parseDouble(cols[4].trim());
+                double origPriceUsd = Double.parseDouble(cols[5].trim());
+                String color = cols[6].trim();
+                String imagePlaceholder = cols[7].trim();
+                List<String> tags = splitPipe(cols[8]);
+                double rating = Double.parseDouble(cols[9].trim());
+                String slot = resolveSlot(itemId, category, nameZh);
+                String colorHex = EXTRA_COLOR_HEX_MAP.getOrDefault(color, resolveColorHex(color));
+
+                CatalogItem item = new CatalogItem(
+                        itemId,
+                        nameZh,
+                        nameEn,
+                        category,
+                        priceUsd,
+                        origPriceUsd,
+                        color,
+                        imagePlaceholder,
+                        tags,
+                        rating,
+                        slot,
+                        colorHex
+                );
+                extraCatalogItems.add(item);
+                extraCatalogById.put(itemId, item);
+            }
+        } catch (IOException | RuntimeException e) {
+            // 补充目录为加性扩展：加载失败时保持空列表，base 行为不受影响
+            extraCatalogItems.clear();
+            extraCatalogById.clear();
+        }
     }
 
     private void buildCuratedOutfits() {
@@ -319,7 +418,13 @@ public class DataCatalogService {
         if (itemId == null || itemId.isBlank()) {
             return Optional.empty();
         }
-        return Optional.ofNullable(catalogById.get(itemId.trim()));
+        String key = itemId.trim();
+        CatalogItem base = catalogById.get(key);
+        if (base != null) {
+            return Optional.of(base);
+        }
+        // H13 路径A：base 优先，补充目录（男装16新款）兜底
+        return Optional.ofNullable(extraCatalogById.get(key));
     }
 
     public List<CatalogItem> listCatalog(String tag, int limit) {
@@ -342,6 +447,14 @@ public class DataCatalogService {
                         || item.nameEn().toLowerCase(Locale.ROOT).contains(keyword))
                 .limit(safeLimit)
                 .toList();
+    }
+
+    /**
+     * H13 路径A：仅返回独立补充目录（男装16新款）。
+     * listCatalog/curateOutfitSets/filterOutfits 保持 base-only，不受本方法影响。
+     */
+    public List<CatalogItem> listExtraCatalog() {
+        return Collections.unmodifiableList(new ArrayList<>(extraCatalogItems));
     }
 
     public List<OutfitSet> curateOutfitSets(int limit) {

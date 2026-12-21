@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>SHEIN 商城 · 好物特惠</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles/mall.css">
+</head>
+<body data-page="mall">
+  <div id="mall-app" class="page-shell">
+    <header class="top-bar">
+      <button type="button" id="top-back-btn" class="top-back-btn" aria-label="返回">‹</button>
+      <h1 class="top-title">SHEIN 商城</h1>
+      <a id="mall-plaza-link" class="top-plaza-link" href="plaza.html">✨ 穿搭广场</a>
+      <a id="top-cart-link" class="top-cart-btn" href="cart.html" aria-label="购物车，共 0 件">🛒<span id="top-cart-badge" class="cart-badge" aria-hidden="true">0</span></a>
+    </header>
+
+    <div class="search-row">
+      <input id="mall-search-input" class="search-input" type="text" placeholder="搜索商品、穿搭或搭配..." disabled aria-disabled="true" aria-label="搜索（演示占位）">
+      <span class="search-camera" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 8h2.5l1.4-2.2A1.5 1.5 0 0 1 9.2 5h5.6a1.5 1.5 0 0 1 1.3.8L17.5 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </span>
+    </div>
+
+    <section class="ootd-banner" aria-label="OOTD 穿搭猜价推荐">
+      <div class="ootd-banner-head">
+        <h2 class="ootd-banner-title">👗 OOTD 穿搭猜价 · 边试边省</h2>
+        <span class="ootd-banner-hot">HOT</span>
+      </div>
+      <div class="ootd-scroll">
+        <a class="ootd-card" href="play.html?stay=1&amp;recommend=C003,C062" data-recommend="C003,C062">
+          <span class="ootd-card-badge ootd-card-badge--gold">👑 NO.1 人气</span>
+          <span class="ootd-card-media"><img class="ootd-card-img" src="assets/tryon/C003_C062.webp" alt="米色针织开衫搭配黑色A字短裙的模特穿搭" decoding="async"></span>
+          <span class="ootd-card-btn-row"><span class="ootd-card-btn">试穿同款</span></span>
+        </a>
+        <a class="ootd-card" href="play.html?stay=1&amp;recommend=C008,C084" data-recommend="C008,C084">
+          <span class="ootd-card-badge ootd-card-badge--pink">🎁 猜价拆礼盒</span>
+          <span class="ootd-card-media"><img class="ootd-card-img" src="assets/tryon/C008_C084.webp" alt="金色亮片T恤搭配深蓝阔腿牛仔裤的模特穿搭" decoding="async"></span>
+          <span class="ootd-card-btn-row"><span class="ootd-card-btn">试穿同款</span></span>
+        </a>
+        <a class="ootd-card" href="play.html?stay=1&amp;recommend=C004,C002" data-recommend="C004,C002">
+          <span class="ootd-card-badge ootd-card-badge--purple">👍 高赞搭配</span>
+          <span class="ootd-card-media"><img class="ootd-card-img" src="assets/tryon/C004_C002.webp" alt="墨绿缎面衬衫搭配酒红阔腿长裤的模特穿搭" decoding="async"></span>
+          <span class="ootd-card-btn-row"><span class="ootd-card-btn">试穿同款</span></span>
+        </a>
+        <a class="ootd-card" href="play.html?stay=1&amp;recommend=T001,K001" data-recommend="T001,K001">
+          <span class="ootd-card-badge ootd-card-badge--new">🆕 新款上架</span>
+          <span class="ootd-card-media"><img class="ootd-card-img" src="assets/tryon-male/T001_K001.webp" alt="奶白圆领针织毛衣搭配卡其工装阔腿裤的男模新款穿搭" decoding="async"></span>
+          <span class="ootd-card-btn-row"><span class="ootd-card-btn">试穿同款</span></span>
+        </a>
+      </div>
+    </section>
+
+    <nav class="category-tabs" role="tablist" aria-label="商品分类">
+      <button type="button" id="tab-all" class="category-tab is-active" role="tab" aria-selected="true" data-gender="all">全部<span id="count-all" class="tab-count"></span></button>
+      <button type="button" id="tab-female" class="category-tab" role="tab" aria-selected="false" data-gender="female">女装<span id="count-female" class="tab-count"></span></button>
+      <button type="button" id="tab-male" class="category-tab" role="tab" aria-selected="false" data-gender="male">男装<span id="count-male" class="tab-count"></span></button>
+      <span class="tabs-filter" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" focusable="false"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+      </span>
+    </nav>
+
+    <main id="mall-main" class="mall-main">
+      <div id="mall-grid" class="product-grid" role="tabpanel" aria-label="商品列表" aria-busy="false" hidden></div>
+
+      <div id="mall-loading" class="state-panel loading-panel" role="status" aria-live="polite">
+        <div class="loading-head">
+          <span class="spinner" aria-hidden="true"></span>
+          <span>正在加载商城商品…</span>
+        </div>
+        <div id="skeleton-grid" class="skeleton-grid" aria-hidden="true"></div>
+      </div>
+
+      <div id="mall-error" class="state-panel error-panel" role="alert" hidden>
+        <div class="state-emoji" aria-hidden="true">🛰️</div>
+        <h2 class="state-title">商城暂时连不上</h2>
+        <p id="mall-error-msg" class="state-desc">网络开小差了，请稍后重试。</p>
+        <div class="state-actions">
+          <button type="button" id="mall-retry-btn" class="btn-primary">重新加载</button>
+          <a id="mall-error-back" class="btn-secondary" href="play.html?mode=api">← 返回穿搭活动</a>
+        </div>
+      </div>
+
+      <div id="mall-empty" class="state-panel empty-panel" hidden>
+        <div class="state-emoji" aria-hidden="true">🛍️</div>
+        <h2 class="state-title">该分类暂无上架商品</h2>
+        <p class="state-desc">换一个分类逛逛吧。</p>
+        <button type="button" id="mall-empty-reset" class="btn-primary">查看全部</button>
+      </div>
+    </main>
+
+    <footer class="mall-footer">演示环境 · 非真实交易 · 素材为项目透明衣橱资产</footer>
+
+    <nav class="mall-tabbar" aria-label="快捷入口">
+      <span class="mall-tabbar-item is-current" aria-current="page">
+        <span class="mall-tabbar-icon" aria-hidden="true">🏠</span>
+        <span class="mall-tabbar-label">商城</span>
+      </span>
+      <a id="mall-game-link" class="mall-tabbar-game" href="play.html?stay=1">AI试衣猜价<span class="mall-tabbar-coupon">领券</span></a>
+      <a id="mall-plaza-tab" class="mall-tabbar-item" href="plaza.html">
+        <span class="mall-tabbar-icon" aria-hidden="true">🔥</span>
+        <span class="mall-tabbar-label">穿搭广场</span>
+      </a>
+    </nav>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <div class="state-panel">
+      <h2 class="state-title">请开启 JavaScript 后浏览商城</h2>
+      <a class="btn-secondary" href="play.html">← 返回穿搭活动</a>
+    </div>
+  </noscript>
+
+  <script defer src="js/mock-data.js"></script>
+  <script defer src="js/adapter.js"></script>
+  <script defer src="js/data-service.js"></script>
+  <script defer src="js/mall-app.js"></script>
+</body>
+</html>

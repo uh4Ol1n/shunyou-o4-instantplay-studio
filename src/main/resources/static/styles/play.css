@@ -102,6 +102,18 @@ input {
   box-shadow: 0 0 36px rgba(0, 0, 0, 0.16);
 }
 
+/* 真实商城背景 iframe（src 由 play-app.js 设为 mall.html?embed=1）：
+   占满 header 与 footer 之间的剩余高度；半透明、不可交互，仅作氛围底图 */
+.mall-bg-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .feed-top-bar {
   flex: 0 0 auto;
   background: #FFFFFF;
@@ -455,6 +467,10 @@ input {
   opacity: 0;
 }
 
+.rack-scroll-hint:disabled {
+  opacity: 0.55;
+}
+
 .rack-scroll-list {
   width: 100%;
   max-height: calc(3 * clamp(88px, 15.5dvh, 122px) + 20px);
@@ -504,7 +520,12 @@ input {
   background: #FFFFFF;
 }
 
-.rack-card.is-selected,
+.rack-card.is-selected {
+  border-color: rgba(30, 33, 40, 0.35);
+  background: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+
 .rack-card.is-worn {
   border-color: #FF2D6F;
   background: #FFFFFF;
@@ -579,6 +600,7 @@ input {
   position: absolute;
   top: 3px;
   right: 3px;
+  z-index: 3;
   padding: 1px 5px;
   border-radius: var(--radius-pill);
   background: #FF2D6F;
@@ -892,7 +914,8 @@ input {
 .guess-bar-main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
+  /* H5: row1 固定高度——未就绪文案/就绪价格两态面板等高，舞台几何不随状态变化 */
+  grid-template-rows: 22px auto;
   column-gap: 10px;
   row-gap: 2px;
   align-items: center;
@@ -928,7 +951,9 @@ input {
 
 .guess-prices-row {
   display: flex;
-  align-items: baseline;
+  /* H5: 与 row1 固定高度对齐（22px），保证就绪/未就绪两态面板等高 */
+  height: 22px;
+  align-items: center;
   justify-content: space-between;
   gap: 6px;
   font-size: 11.5px;
@@ -2004,6 +2029,16 @@ input {
   box-shadow: 0 8px 18px rgba(255, 45, 111, 0.3);
 }
 
+.result-goto-pay-btn {
+  width: 100%;
+  min-height: 38px;
+  margin-top: 6px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
 .result-secondary-row {
   display: flex;
   flex-wrap: wrap;
@@ -2491,12 +2526,21 @@ input {
   flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-end;
   gap: 5px;
   padding: 2px 2px 4px;
   position: relative;
   z-index: 20;
+}
+
+.top-quick-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  /* H5: 上移一个单位长度（一个快捷按钮高度） */
+  transform: translateY(-24px);
 }
 
 .top-quick-spacer {
@@ -2518,6 +2562,7 @@ input {
   white-space: nowrap;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
   margin-right: auto;
+  transform: translateY(-100%);
 }
 
 .top-quick-btn {
@@ -2532,27 +2577,44 @@ input {
   background: #FFF1F5;
 }
 
-/* AI Stylist Capsule (top edge of stage, non-blocking, shimmer sweep) */
+/* AI Stylist Capsule (dedicated row above stage, non-blocking, shimmer sweep) */
+.stylist-row {
+  /* H7: 左侧画框区域（左半宽、tab 横带）伸出的评价面板容器；绝对定位不占流式高度，
+     模特身高与舞台几何不随评价显隐变化；右缘让出快捷入口列 */
+  position: absolute;
+  top: 51px;
+  left: 0;
+  /* H8: 加长至红线处——右缘抵快捷入口列左侧（保留 1s 滑入） */
+  right: 105px;
+  height: 58px;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  z-index: 8;
+  margin: 0;
+}
+
 .mannequin-column.has-stylist-capsule {
-  padding-top: 44px;
+  padding-top: 0;
 }
 
 .stylist-capsule {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  margin: 0 auto;
   z-index: 8;
-  width: max-content;
-  max-width: min(340px, calc(100vw - 24px));
-  height: 42px;
-  padding: 4px 10px;
-  border-radius: 14px;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  padding: 6px 10px;
+  border-radius: 0 14px 14px 0;
   border: 1px solid rgba(255, 255, 255, 0.34);
   background: linear-gradient(135deg, rgba(30, 33, 40, 0.82), rgba(66, 36, 78, 0.8));
   color: #FFFFFF;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
   text-align: left;
   cursor: pointer;
@@ -2560,12 +2622,26 @@ input {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   appearance: none;
   -webkit-appearance: none;
+}
+
+/* H7: 从左往右滑入显示，用时 1 秒 */
+.stylist-capsule:not([hidden]) {
+  animation: stylistSlideIn 1s ease-out;
+}
+
+@keyframes stylistSlideIn {
+  from {
+    transform: translateX(-102%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 
 .stylist-capsule::after {
@@ -2594,7 +2670,10 @@ input {
 }
 
 .stylist-capsule-row {
-  display: flex;
+  /* H9/H10: 三列 grid——符号左列末、标题中列独立居中、隐藏标签右列首；
+     居中只按文字计算，✨ 符号与标签宽度不影响标题中心 */
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 4px;
   min-width: 0;
@@ -2602,16 +2681,25 @@ input {
 }
 
 .stylist-capsule-emoji {
+  justify-self: end;
+}
+
+.stylist-capsule-hidden {
+  justify-self: start;
+}
+
+.stylist-capsule-emoji {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1;
 }
 
 .stylist-capsule-title {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: 14px;
   font-weight: 800;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2634,8 +2722,10 @@ input {
 .stylist-capsule-scores {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  width: 100%;
   gap: 6px;
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 600;
   color: rgba(255, 255, 255, 0.9);
   white-space: nowrap;
@@ -2673,7 +2763,7 @@ input {
 /* Stylist expanded analysis card */
 .stylist-card {
   position: absolute;
-  top: 48px;
+  top: 60px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 35;
@@ -3982,6 +4072,11 @@ input {
   pointer-events: none;
 }
 
+.play-toast-region--top {
+  top: 6px;
+  bottom: auto;
+}
+
 .play-toast {
   max-width: 100%;
   padding: 8px 14px;
@@ -4133,6 +4228,7 @@ input {
 
 @media (prefers-reduced-motion: reduce) {
   .stylist-capsule::after,
+  .stylist-capsule:not([hidden]),
   .side-drawer,
   .mannequin-stage.is-hidden-transform::before,
   .mannequin-stage.is-hidden-transform::after,
@@ -4167,4 +4263,23 @@ input {
   .cart-item-action {
     transition: none;
   }
+}
+
+/* Finals extension (G6): cart-pinned rack cards & badge */
+/* .rack-card.is-cart keeps its class for logic/tests but no extra border or shadow */
+.rack-cart-badge {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 2;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  /* H8: 购物车中徽标改金色（与隐藏图鉴金色系一致） */
+  background: linear-gradient(135deg, #F5C451, #FF9F43);
+  color: #4A2600;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
 }

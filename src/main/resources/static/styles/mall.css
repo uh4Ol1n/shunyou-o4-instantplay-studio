@@ -1,0 +1,1761 @@
+/* ==========================================================================
+   商城二级页与演示付款（mall / item / cart / pay）共用样式
+   浅色电商风：白卡 / 浅灰底 #F5F5F5 / 红色价格 #E4393C
+   375px 移动视口优先，桌面居中限宽 480px
+   ========================================================================== */
+
+:root {
+  --mall-bg: #F5F5F5;
+  --mall-card: #FFFFFF;
+  --mall-red: #E4393C;
+  --mall-red-dark: #C62E31;
+  --mall-text: #222222;
+  --mall-muted: #888888;
+  --mall-light: #AAAAAA;
+  --mall-border: #EEEEEE;
+  --mall-orange: #FF7A00;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--mall-bg);
+  color: var(--mall-text);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.page-shell {
+  position: relative;
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  background: var(--mall-bg);
+  padding-bottom: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   D6 白底商品图容器：白底 + contain 完整展示透明单件图
+   -------------------------------------------------------------------------- */
+
+.goods-img {
+  background: #fff;
+  overflow: hidden;
+  position: relative;
+}
+
+.goods-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* --------------------------------------------------------------------------
+   顶栏
+   -------------------------------------------------------------------------- */
+
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 6px;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--mall-border);
+}
+
+.top-back-btn {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #333333;
+  font-size: 28px;
+  line-height: 36px;
+  text-align: center;
+}
+
+.top-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--mall-text);
+}
+
+/* mall.html（H11）：标题左对齐 + 右侧紫色渐变「穿搭广场」胶囊。
+   mall.css 为 mall / item / cart / pay 共用，页面级差异一律用 body[data-page="mall"] 限定。 */
+body[data-page="mall"] {
+  --mall-pink: #FF2D6F;
+  --mall-pink-light: #FF5588;
+}
+
+body[data-page="mall"] .top-title {
+  padding-left: 2px;
+  text-align: left;
+}
+
+.top-plaza-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  margin-right: 2px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.28);
+}
+
+.top-plaza-link:active {
+  opacity: 0.85;
+}
+
+.top-cart-btn {
+  position: relative;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.cart-badge {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: var(--mall-red);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   通用按钮 / 状态面板 / 页脚 / Toast
+   -------------------------------------------------------------------------- */
+
+.btn-primary,
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 19px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--mall-red);
+  color: #FFFFFF;
+}
+
+.btn-primary:active {
+  background: var(--mall-red-dark);
+}
+
+.btn-secondary {
+  background: #FFFFFF;
+  color: #333333;
+  border-color: #DDDDDD;
+}
+
+.state-panel {
+  margin: 16px 12px;
+  padding: 30px 18px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.loading-panel {
+  text-align: left;
+}
+
+.loading-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #666666;
+  font-size: 14px;
+}
+
+.spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #EEEEEE;
+  border-top-color: var(--mall-red);
+  border-radius: 50%;
+  animation: mallSpin 0.8s linear infinite;
+}
+
+@keyframes mallSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.skeleton-card {
+  background: #FAFAFA;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.skeleton-block {
+  height: 150px;
+  background: #EEEEEE;
+}
+
+.skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+}
+
+.skeleton-line {
+  height: 10px;
+  border-radius: 4px;
+  background: #EEEEEE;
+}
+
+.skeleton-line--short {
+  width: 35%;
+}
+
+.skeleton-line--title {
+  width: 85%;
+}
+
+.skeleton-line--medium {
+  width: 60%;
+}
+
+.state-emoji {
+  margin-bottom: 8px;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.state-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--mall-text);
+}
+
+.state-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--mall-muted);
+}
+
+.state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.guide-panel .state-desc {
+  color: var(--mall-red);
+  font-weight: 600;
+}
+
+.mall-footer {
+  padding: 16px 12px 24px;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--mall-light);
+}
+
+/* Toast：最多 3 条，3200ms 自动消失 */
+.toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: 86px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: calc(100% - 24px);
+  max-width: 440px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(30, 30, 30, 0.88);
+  color: #FFFFFF;
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.is-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.toast-text {
+  word-break: break-word;
+}
+
+.toast-action {
+  flex: 0 0 auto;
+  color: #FFD166;
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+
+/* --------------------------------------------------------------------------
+   mall.html 浏览页
+   -------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------
+   OOTD 穿搭猜价横幅（mall.html）：深紫渐变卡 + 横向滚动模特卡
+   头行右侧刻意留空、不放跳转链接；活动小游戏主入口在底部 .mall-tabbar 中间胶囊
+   -------------------------------------------------------------------------- */
+
+.ootd-banner {
+  margin: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% -10%, rgba(255, 45, 111, 0.38) 0%, rgba(255, 45, 111, 0) 52%),
+    linear-gradient(135deg, #2A1B3D 0%, #4B2A6B 100%);
+  box-shadow: 0 6px 18px rgba(42, 27, 61, 0.28);
+}
+
+.ootd-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ootd-banner-title {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ootd-banner-hot {
+  flex: 0 0 auto;
+  padding: 1px 7px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--mall-pink, #FF2D6F) 0%, var(--mall-pink-light, #FF5588) 100%);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+  letter-spacing: 0.5px;
+}
+
+.ootd-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.ootd-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.ootd-card {
+  position: relative;
+  flex: 0 0 46%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #FFF8F1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+/* 徽标绝对定位叠在模特图左上角（H11 裁决 F；.ootd-card 为其包含块） */
+.ootd-card-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 2;
+  padding: 1px 7px;
+  border-radius: 9px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  white-space: nowrap;
+}
+
+.ootd-card-badge--gold {
+  background: linear-gradient(135deg, #FFD86B 0%, #F5A623 100%);
+  color: #5A3A00;
+}
+
+.ootd-card-badge--pink {
+  background: linear-gradient(135deg, var(--mall-pink, #FF2D6F) 0%, var(--mall-pink-light, #FF5588) 100%);
+  color: #FFFFFF;
+}
+
+.ootd-card-badge--purple {
+  background: #7B6A99;
+  color: #FFFFFF;
+}
+
+/* H13 路径A：男装16新款横幅卡 badge */
+.ootd-card-badge--new {
+  background: linear-gradient(135deg, #34C77B 0%, #1FA463 100%);
+  color: #FFFFFF;
+}
+
+.ootd-card-media {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  height: 150px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFF1E4 100%);
+}
+
+/* 模特图为 344x1080 透明底全身图：铺满卡片宽度 + cover + 顶部对齐，
+   150px 高显示头顶至腰部（H11 裁决 F：贴近目标样张） */
+.ootd-card-img {
+  display: block;
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* 底部渐隐，弱化腿部被裁切的硬边 */
+.ootd-card-media::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 12px;
+  background: linear-gradient(180deg, rgba(255, 248, 241, 0) 0%, #FFF8F1 100%);
+  pointer-events: none;
+}
+
+.ootd-card-btn-row {
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  justify-content: center;
+  margin-top: -14px;
+  padding-bottom: 10px;
+}
+
+.ootd-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--mall-pink, #FF2D6F) 0%, var(--mall-pink-light, #FF5588) 100%);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgba(255, 45, 111, 0.35);
+}
+
+.search-row {
+  position: relative;
+  padding: 8px 12px;
+  background: #FFFFFF;
+}
+
+.search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 40px 0 14px;
+  border: 1px solid var(--mall-border);
+  border-radius: 17px;
+  background: #F7F7F7;
+  color: #999999;
+  font-size: 13px;
+  outline: none;
+}
+
+.search-input:disabled {
+  opacity: 1;
+  color: #999999;
+  -webkit-text-fill-color: #999999;
+  cursor: not-allowed;
+}
+
+.search-input::placeholder {
+  color: #AAAAAA;
+}
+
+/* 搜索框右侧相机图标：纯装饰（aria-hidden） */
+.search-camera {
+  position: absolute;
+  top: 50%;
+  right: 24px;
+  display: inline-flex;
+  margin-top: -9px;
+  color: #AAAAAA;
+  pointer-events: none;
+}
+
+.category-tabs {
+  position: sticky;
+  top: 48px;
+  z-index: 40;
+  display: flex;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--mall-border);
+}
+
+.category-tab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 4px;
+  border: none;
+  background: transparent;
+  color: #555555;
+  font-size: 14px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 选中态：粉色文字 + 粉色下划线 */
+.category-tab.is-active {
+  color: var(--mall-pink, #FF2D6F);
+  font-weight: 700;
+}
+
+.category-tab.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: var(--mall-pink, #FF2D6F);
+}
+
+.tab-count {
+  margin-left: 2px;
+  font-size: 12px;
+}
+
+/* tabs 行右侧筛选图标：纯装饰（aria-hidden） */
+.tabs-filter {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  border-left: 1px solid var(--mall-border);
+  color: #555555;
+}
+
+.mall-main {
+  padding: 8px 8px 4px;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.product-card {
+  display: block;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.product-card .goods-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+}
+
+.product-card-body {
+  padding: 8px;
+}
+
+/* 商品名单行省略 */
+.product-name {
+  margin: 0 0 6px;
+  overflow: hidden;
+  color: var(--mall-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.product-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.price-now {
+  color: var(--mall-red);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sales-text {
+  color: #999999;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.tag-chip {
+  display: inline-block;
+  padding: 0 4px;
+  border: 1px solid rgba(228, 57, 60, 0.35);
+  border-radius: 3px;
+  background: rgba(228, 57, 60, 0.05);
+  color: var(--mall-red);
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.tag-chip--gray {
+  border-color: #EEEEEE;
+  background: #F7F7F7;
+  color: #888888;
+}
+
+/* mall.html 专属粉色配色（.price-now / .tag-chip / .page-shell 为共用类，限定 data-page="mall"） */
+body[data-page="mall"] .price-now {
+  color: var(--mall-pink, #FF2D6F);
+}
+
+body[data-page="mall"] .tag-chip {
+  border-color: rgba(255, 45, 111, 0.35);
+  background: rgba(255, 45, 111, 0.06);
+  color: var(--mall-pink, #FF2D6F);
+}
+
+/* 底部悬浮栏高 56 + 下边距 12 = 68px。页脚在 main 之后，留白加在 page-shell 上
+   才能让网格与页脚小字都停在悬浮栏上方（同 item/cart/pay 的 *-shell padding-bottom 模式） */
+body[data-page="mall"] .page-shell {
+  padding-bottom: calc(56px + env(safe-area-inset-bottom));
+}
+
+/* --------------------------------------------------------------------------
+   底部悬浮三入口（mall.html）：左「商城」当前态 / 中粉色渐变「AI试衣猜价」
+   活动主入口（右上金标「领券」）/ 右「穿搭广场」
+   -------------------------------------------------------------------------- */
+
+.mall-tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: calc(100% - 24px);
+  max-width: 456px;
+  height: 56px;
+  padding: 0 10px;
+  border-radius: 24px;
+  background: rgba(58, 58, 60, 0.8);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transform: translateX(-50%);
+}
+
+.mall-tabbar-item {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 100%;
+  color: #FFFFFF;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mall-tabbar-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* 当前页粉点：贴在图标右上角 */
+.mall-tabbar-item.is-current::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  right: calc(50% - 17px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mall-pink, #FF2D6F);
+  box-shadow: 0 0 0 1px rgba(58, 58, 60, 0.8);
+}
+
+.mall-tabbar-game {
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  margin: 0 4px;
+  padding: 0 18px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--mall-pink, #FF2D6F) 0%, var(--mall-pink-light, #FF5588) 100%);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(255, 45, 111, 0.4);
+}
+
+.mall-tabbar-game:active {
+  opacity: 0.88;
+}
+
+/* 「领券」小金标 */
+.mall-tabbar-coupon {
+  position: absolute;
+  top: -9px;
+  right: -8px;
+  padding: 0 6px;
+  border-radius: 8px 8px 8px 2px;
+  background: linear-gradient(135deg, #FFE08A 0%, #F5C451 100%);
+  color: #5A3A00;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* --------------------------------------------------------------------------
+   embed 模式（play.html 背景层 iframe：mall.html?embed=1，由 mall-app.js init 置 body.is-embed）
+   只保留分类 tabs + 商品网格：隐藏顶栏 / 搜索 / OOTD 横幅 / 底部悬浮栏 / 页脚；
+   tabs 吸顶偏移归零；page-shell 不再为悬浮栏留白（须排在上方 body[data-page="mall"] 规则之后）
+   -------------------------------------------------------------------------- */
+
+body.is-embed .top-bar,
+body.is-embed .search-row,
+body.is-embed .ootd-banner,
+body.is-embed .mall-tabbar,
+body.is-embed .mall-footer {
+  display: none;
+}
+
+body.is-embed .page-shell {
+  padding-bottom: 0;
+}
+
+body.is-embed .category-tabs {
+  top: 0;
+}
+
+/* --------------------------------------------------------------------------
+   item.html 详情页
+   -------------------------------------------------------------------------- */
+
+.item-shell {
+  padding-bottom: 86px;
+}
+
+.item-content {
+  padding-bottom: 8px;
+}
+
+.item-gallery {
+  background: #FFFFFF;
+}
+
+.item-hero-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 420px;
+}
+
+.item-thumb-row {
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  overflow-x: auto;
+  background: #FFFFFF;
+}
+
+.item-thumb-item {
+  flex: 0 0 auto;
+  width: 54px;
+  height: 54px;
+  padding: 2px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+
+.item-thumb-item.is-active {
+  border-color: var(--mall-red);
+}
+
+.item-thumb-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.item-price-bar {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 10px 14px;
+  background: var(--mall-red);
+  color: #FFFFFF;
+}
+
+.item-price-now {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.item-price-orig {
+  font-size: 13px;
+  opacity: 0.85;
+  text-decoration: line-through;
+}
+
+.item-sales {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+.item-info-card {
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: #FFFFFF;
+}
+
+.item-title {
+  margin: 0 0 8px;
+  color: var(--mall-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.item-deco-section {
+  margin-top: 8px;
+  padding: 12px 14px;
+  background: #FFFFFF;
+}
+
+.deco-title {
+  margin: 0 0 8px;
+  color: var(--mall-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.deco-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.deco-list li {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #F7F7F7;
+  color: #666666;
+  font-size: 12px;
+}
+
+.deco-placeholder {
+  margin-bottom: 8px;
+  color: #999999;
+  font-size: 12px;
+}
+
+.deco-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.deco-btn {
+  padding: 6px 12px;
+  border: 1px solid #E5E5E5;
+  border-radius: 14px;
+  background: #F7F7F7;
+  color: #999999;
+  font-size: 12px;
+}
+
+.deco-btn.is-disabled,
+.detail-icon-btn.is-disabled {
+  cursor: not-allowed;
+}
+
+.detail-icon-btn.is-disabled {
+  color: #BBBBBB;
+}
+
+.detail-action-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 480px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: #FFFFFF;
+  border-top: 1px solid var(--mall-border);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+  transform: translateX(-50%);
+}
+
+.detail-icon-group {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 2px;
+}
+
+.detail-icon-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 42px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #555555;
+  font-size: 10px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.detail-cart-link {
+  font-size: 18px;
+}
+
+.detail-cart-link .cart-badge {
+  top: 1px;
+  right: 0;
+  font-size: 9px;
+  min-width: 15px;
+  height: 15px;
+  line-height: 15px;
+}
+
+.detail-buy-group {
+  flex: 1 1 auto;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.btn-add-cart,
+.btn-buy-now {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px;
+  border: none;
+  border-radius: 20px;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.btn-add-cart {
+  background: var(--mall-orange);
+}
+
+.btn-buy-now {
+  background: var(--mall-red);
+}
+
+.btn-add-cart:disabled,
+.btn-buy-now:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+#item-mock-guide {
+  margin-top: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   cart.html 购物车页
+   -------------------------------------------------------------------------- */
+
+.cart-shell {
+  padding-bottom: 86px;
+}
+
+.cart-main {
+  padding: 8px;
+}
+
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cart-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.cart-check {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--mall-red);
+}
+
+.cart-thumb {
+  flex: 0 0 auto;
+  width: 68px;
+  height: 68px;
+  border: 1px solid #F0F0F0;
+  border-radius: 6px;
+  background: #FFFFFF;
+}
+
+.cart-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cart-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 0;
+  overflow: hidden;
+  color: var(--mall-text);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.cart-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.cart-badge-chip {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid #EEEEEE;
+  border-radius: 3px;
+  background: #F5F5F5;
+  color: #777777;
+  font-size: 10px;
+  line-height: 16px;
+}
+
+.cart-badge-chip--gender {
+  border-color: #F2D7D9;
+  background: #FFF5F5;
+  color: var(--mall-red);
+}
+
+.cart-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.cart-price {
+  color: var(--mall-red);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.cart-orig {
+  color: #AAAAAA;
+  font-size: 11px;
+  text-decoration: line-through;
+}
+
+.cart-qty {
+  color: #888888;
+  font-size: 12px;
+}
+
+.cart-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cart-remove {
+  padding: 4px 9px;
+  border: 1px solid #DDDDDD;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #666666;
+  font-size: 12px;
+}
+
+.cart-remove:disabled {
+  opacity: 0.5;
+}
+
+.cart-bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 480px;
+  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  background: #FFFFFF;
+  border-top: 1px solid var(--mall-border);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+  transform: translateX(-50%);
+}
+
+.cart-select-all-wrap {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #555555;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cart-select-all-wrap input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--mall-red);
+}
+
+.cart-total-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  color: #555555;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cart-total {
+  margin-left: 4px;
+  color: var(--mall-red);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.btn-cart-checkout {
+  flex: 0 0 auto;
+  min-width: 86px;
+  height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 19px;
+  background: var(--mall-red);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.btn-cart-checkout:disabled {
+  background: #CCCCCC;
+  color: #FFFFFF;
+}
+
+/* --------------------------------------------------------------------------
+   pay.html 演示付款页
+   -------------------------------------------------------------------------- */
+
+.pay-shell {
+  padding-bottom: 92px;
+}
+
+.guess-banner {
+  padding: 8px 14px;
+  border-bottom: 1px solid #FFE0B2;
+  background: #FFF4E5;
+  color: #D46B08;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.pay-main {
+  padding: 8px;
+}
+
+.store-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.store-arrow {
+  color: #BBBBBB;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.pay-card {
+  padding: 12px 12px 10px;
+  border: 1px solid var(--mall-red);
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(228, 57, 60, 0.08);
+}
+
+.pay-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.pay-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pay-item-img {
+  flex: 0 0 auto;
+  width: 60px;
+  height: 60px;
+  border: 1px solid #F0F0F0;
+  border-radius: 6px;
+  background: #FFFFFF;
+}
+
+.pay-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pay-item-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 0 0 4px;
+  overflow: hidden;
+  color: var(--mall-text);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.pay-item-spec {
+  color: #888888;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.pay-item-price {
+  flex: 0 0 auto;
+  color: var(--mall-text);
+  font-size: 13px;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.pay-detail-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px dashed #F0D6D6;
+}
+
+.pay-detail-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #555555;
+  font-size: 13px;
+}
+
+.pay-detail-row .discount-value {
+  color: var(--mall-red);
+  font-weight: 600;
+}
+
+.pay-detail-row--final {
+  padding-top: 4px;
+}
+
+.pay-final-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mall-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.saved-pct-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(228, 57, 60, 0.1);
+  color: var(--mall-red);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pay-final-value {
+  color: var(--mall-red);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.pay-free-ship-note {
+  color: #999999;
+  font-size: 11px;
+  text-align: right;
+}
+
+.coupon-note {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #FFF8E1;
+  color: #996800;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pay-methods-card {
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #FFFFFF;
+}
+
+.pay-methods-title {
+  margin: 0 0 4px;
+  color: var(--mall-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pay-methods {
+  display: flex;
+  flex-direction: column;
+}
+
+.pay-method {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0;
+  border: none;
+  border-top: 1px solid #F3F3F3;
+  background: transparent;
+  color: #333333;
+  font-size: 14px;
+  text-align: left;
+}
+
+.pay-method:first-child {
+  border-top: none;
+}
+
+.pay-method-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #F5F5F5;
+  color: #555555;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pay-method-name {
+  flex: 1 1 auto;
+}
+
+.pay-method-check {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #CCCCCC;
+  border-radius: 50%;
+  color: transparent;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.pay-method.is-selected .pay-method-check {
+  border-color: var(--mall-red);
+  background: var(--mall-red);
+  color: #FFFFFF;
+}
+
+.pay-methods-note {
+  margin: 8px 0 0;
+  color: #AAAAAA;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.pay-safety-note {
+  margin: 12px 0 0;
+  color: #AAAAAA;
+  font-size: 11px;
+  text-align: center;
+}
+
+.pay-bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  max-width: 480px;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: #FFFFFF;
+  border-top: 1px solid var(--mall-border);
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+  transform: translateX(-50%);
+}
+
+.pay-bottom-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.pay-bottom-line {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: #888888;
+  font-size: 11px;
+}
+
+.pay-bottom-final {
+  color: var(--mall-red);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.pay-bottom-saved {
+  color: var(--mall-red);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.btn-go-pay {
+  flex: 0 0 auto;
+  min-width: 120px;
+  height: 42px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 21px;
+  background: var(--mall-red);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.btn-go-pay:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 支付演示处理动画浮层 */
+.processing-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.processing-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 28px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #444444;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.processing-box p {
+  margin: 0;
+}
+
+/* 支付成功浮层 */
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.success-dialog {
+  width: 100%;
+  max-width: 330px;
+  padding: 22px 18px 18px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.success-title {
+  margin: 0 0 8px;
+  color: var(--mall-text);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.success-desc {
+  margin: 0 0 14px;
+  color: #888888;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.success-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #FAFAFA;
+}
+
+.receipt-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: #666666;
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.receipt-row strong {
+  color: var(--mall-text);
+  text-align: right;
+}
+
+.success-amount {
+  color: var(--mall-red) !important;
+  font-size: 15px;
+}
+
+.success-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.success-actions .btn-primary,
+.success-actions .btn-secondary {
+  flex: 1 1 0;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+/* 小屏微调 */
+@media (max-width: 340px) {
+  .detail-icon-btn {
+    width: 38px;
+  }
+
+  .product-price-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
