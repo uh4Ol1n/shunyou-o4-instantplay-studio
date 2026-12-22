@@ -1102,6 +1102,9 @@
     for (var i = 0; i < slotItems.length; i += 1) {
       if (slotItems[i] && slotItems[i].itemId) {
         slotIds[slotItems[i].itemId] = true;
+        if (slotItems[i].custom || /^U\d+$/.test(String(slotItems[i].itemId))) {
+          pinMap[slotItems[i].itemId] = Number.MAX_SAFE_INTEGER;
+        }
       }
     }
     var cartItems = Array.isArray(state.cartItems) ? state.cartItems : [];

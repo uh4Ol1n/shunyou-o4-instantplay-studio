@@ -826,6 +826,201 @@
       flex: 1 1 200px;
     }
 
+    /* Quick Seedream 5.0 Tryon Matrix Panel */
+    .qm-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .qm-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .qm-card {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+    }
+
+    .qm-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .qm-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      margin-bottom: 10px;
+    }
+
+    .qm-upload-thumb {
+      width: 58px;
+      height: 74px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #F4F5F7;
+      object-fit: contain;
+      flex: none;
+    }
+
+    .qm-partner-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+
+    .qm-partner-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      font-size: 0.78rem;
+      user-select: none;
+    }
+
+    .qm-partner-chip.is-selected {
+      border-color: var(--accent);
+      background: rgba(37, 99, 235, 0.08);
+    }
+
+    .qm-partner-chip img {
+      width: 34px;
+      height: 44px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: #F3F4F6;
+      flex: none;
+    }
+
+    .qm-partner-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .qm-partner-name {
+      font-weight: 600;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .qm-partner-id {
+      font-size: 0.7rem;
+      color: var(--ink-muted);
+    }
+
+    .qm-progress-box {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      margin-bottom: 12px;
+    }
+
+    .qm-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      margin: 8px 0;
+    }
+
+    .qm-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563EB, #EC4899);
+      transition: width 0.3s ease;
+    }
+
+    .qm-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .qm-preview-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background:
+        repeating-conic-gradient(#262B36 0% 25%, #1D212A 0% 50%) 50% / 14px 14px;
+    }
+
+    .qm-preview-tile img {
+      width: 100%;
+      height: 150px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .qm-preview-cap {
+      font-size: 0.7rem;
+      color: #F3F4F6;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .qm-wardrobe-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+
+    .qm-wardrobe-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .qm-wardrobe-left img {
+      width: 36px;
+      height: 46px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: #F3F4F6;
+      flex: none;
+    }
+
+
     .snapshot-compare-box {
       padding: 12px 14px;
       border: 1px solid var(--ok-bd);
@@ -1706,6 +1901,128 @@
               </thead>
               <tbody id="sitesTableBody"></tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seedream 5.0 Quick Tryon Matrix -->
+      <section class="panel" id="quickMatrixPanel" data-testid="quick-matrix-panel" aria-labelledby="quickMatrixHeading">
+        <div class="panel-header">
+          <h2 class="panel-title" id="quickMatrixHeading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"></path>
+            </svg>
+            ⚡ 商家新品极速试穿矩阵（Seedream 5.0 并发 + 标准精抠）
+          </h2>
+          <span class="badge" id="qmStatusBadge" data-testid="qm-status-badge">检测中...</span>
+        </div>
+
+        <div class="panel-body">
+          <div class="qm-grid">
+            <form id="qmForm" class="qm-card" autocomplete="off">
+              <div class="section-heading">
+                <span>1. 上传新品平铺图并匹配购物车对侧单品</span>
+                <span class="badge num" id="qmPlanBadge">并发生成 · 透明等高</span>
+              </div>
+
+              <div class="qm-upload-box">
+                <img id="qmPreviewThumb" class="qm-upload-thumb" alt="待上传新品预览" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='74'%3E%3Crect width='58' height='74' fill='%23F3F4F6'/%3E%3Ctext x='29' y='40' font-size='10' fill='%239CA3AF' text-anchor='middle'%3E新品图%3C/text%3E%3C/svg%3E" />
+                <div style="min-width:0;flex:1;">
+                  <label class="field-label" for="qmFileInput" style="display:block;margin-bottom:4px;">选择商品平铺图（JPG / PNG / WebP，≤ 5MB）</label>
+                  <input id="qmFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="input" style="padding:5px;" required />
+                </div>
+              </div>
+
+              <div class="qm-row-2">
+                <div class="field">
+                  <label class="field-label" for="qmNameInput">新品名称</label>
+                  <input id="qmNameInput" class="input" type="text" maxlength="60" placeholder="如：法式复古泡泡袖衬衫" required />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="qmGenderSelect">适用模特</label>
+                  <select id="qmGenderSelect" class="input">
+                    <option value="female" selected>女模 (female)</option>
+                    <option value="male">男模 (male)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="qm-row-2">
+                <div class="field">
+                  <label class="field-label" for="qmSlotSelect">新品部位</label>
+                  <select id="qmSlotSelect" class="input">
+                    <option value="top" selected>上衣 (top)</option>
+                    <option value="bottom">下装 (bottom)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="qmPriceOrig">原价 / 现价 (USD)</label>
+                  <div style="display:flex;gap:6px;">
+                    <input id="qmPriceOrig" class="input num" type="number" step="0.01" min="0.01" value="39.99" placeholder="原价" />
+                    <input id="qmPriceSale" class="input num" type="number" step="0.01" min="0.01" value="27.99" placeholder="现价" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="field" style="margin-bottom:8px;">
+                <div class="section-heading" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+                  <span id="qmPartnerHeading">从购物车中选择并匹配对侧单品</span>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-primary" id="btnQmModeManual" data-testid="btn-qm-mode-manual">✋ 运营自选</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnQmModeAuto" data-testid="btn-qm-mode-auto">🤖 自动匹配</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnQmSelectAll">全选</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnQmClearAll">清空</button>
+                    <span class="badge num" id="qmPartnerCount">已选 0 件</span>
+                  </div>
+                </div>
+                <div id="qmAutoHint" style="font-size:0.75rem;color:var(--ink-muted);margin-bottom:6px;" hidden>
+                  已开启自动化生成模式：系统将自动读取当前购物车同性别对侧单品并智能匹配生成试穿矩阵，无需人工勾选。
+                </div>
+                <div id="qmPartnerList" class="qm-partner-list"></div>
+              </div>
+
+              <div class="field" style="margin-bottom:10px;">
+                <label class="field-label" for="qmApiKeyInput">Seedream API Key（仅存内存不落盘；本机已配环境时留空即可）</label>
+                <input id="qmApiKeyInput" class="input mono" type="password" autocomplete="off" placeholder="留空自动使用本机环境变量 ARK_API_KEY" />
+              </div>
+
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="submit" class="btn btn-primary" id="btnQmGenerate" data-testid="btn-qm-generate">
+                  ⚡ 并发生成试穿矩阵
+                </button>
+                <button type="button" class="btn btn-secondary" id="btnQmRefresh">刷新购物车与衣橱</button>
+              </div>
+              <div id="qmFormError" style="color:var(--err-fg);font-size:0.78rem;margin-top:8px;" hidden></div>
+            </form>
+
+            <div class="qm-card">
+              <div class="section-heading">
+                <span>2. 实时生成进度与透明精抠成品预览</span>
+                <a id="qmTryonJump" class="btn btn-sm btn-primary" href="play.html?stay=1&amp;mode=api" target="_blank" style="display:none;">👗 前往小游戏实穿</a>
+              </div>
+
+              <div class="qm-progress-box" id="qmProgressBox">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.82rem;">
+                  <strong id="qmProgressTitle">等待上传新品</strong>
+                  <span class="mono" id="qmProgressTimer">0.0s</span>
+                </div>
+                <div class="qm-bar-track">
+                  <div class="qm-bar-fill" id="qmProgressBar"></div>
+                </div>
+                <div id="qmProgressDesc" style="font-size:0.76rem;color:var(--ink-muted);">
+                  上传 1 张新品图后，支持运营从购物车自由选择或一键自动化匹配对侧单品，并发生成「新品单穿 + 搭配矩阵」并经标准 8 步透明精抠与 H=1080 等高对齐后直接进入试穿衣橱。
+                </div>
+                <div id="qmPreviewGrid" class="qm-preview-grid" hidden></div>
+              </div>
+
+              <div class="section-heading">
+                <span id="qmWardrobeTitle">已生成商家新品衣橱</span>
+                <span class="badge num" id="qmWardrobeQuota">0 / 5</span>
+              </div>
+              <div id="qmWardrobeList">
+                <div style="font-size:0.78rem;color:var(--ink-muted);padding:8px 0;">当前性别暂无商家自定义新品。</div>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -4244,9 +4561,474 @@
         fetchTryonWardrobe(tryonState.gender);
       }
 
+      function initQuickMatrixPanel() {
+        const qmForm = document.getElementById('qmForm');
+        if (!qmForm) return;
+        const statusBadge = document.getElementById('qmStatusBadge');
+        const fileInput = document.getElementById('qmFileInput');
+        const previewThumb = document.getElementById('qmPreviewThumb');
+        const nameInput = document.getElementById('qmNameInput');
+        const genderSelect = document.getElementById('qmGenderSelect');
+        const slotSelect = document.getElementById('qmSlotSelect');
+        const origInput = document.getElementById('qmPriceOrig');
+        const saleInput = document.getElementById('qmPriceSale');
+        const partnerHeading = document.getElementById('qmPartnerHeading');
+        const partnerCount = document.getElementById('qmPartnerCount');
+        const partnerList = document.getElementById('qmPartnerList');
+        const planBadge = document.getElementById('qmPlanBadge');
+        const btnModeManual = document.getElementById('btnQmModeManual');
+        const btnModeAuto = document.getElementById('btnQmModeAuto');
+        const btnSelectAll = document.getElementById('btnQmSelectAll');
+        const btnClearAll = document.getElementById('btnQmClearAll');
+        const autoHint = document.getElementById('qmAutoHint');
+        const apiKeyInput = document.getElementById('qmApiKeyInput');
+        const btnGen = document.getElementById('btnQmGenerate');
+        const btnRefresh = document.getElementById('btnQmRefresh');
+        const formErr = document.getElementById('qmFormError');
+        const progressTitle = document.getElementById('qmProgressTitle');
+        const progressTimer = document.getElementById('qmProgressTimer');
+        const progressBar = document.getElementById('qmProgressBar');
+        const progressDesc = document.getElementById('qmProgressDesc');
+        const previewGrid = document.getElementById('qmPreviewGrid');
+        const tryonJump = document.getElementById('qmTryonJump');
+        const wardrobeTitle = document.getElementById('qmWardrobeTitle');
+        const wardrobeQuota = document.getElementById('qmWardrobeQuota');
+        const wardrobeList = document.getElementById('qmWardrobeList');
+
+        let cartItemsCache = [];
+        let currentCandidates = [];
+        let selectedPartnerIds = [];
+        let matchMode = 'manual'; // 'manual' | 'auto'
+        let manualSelectionTouched = false;
+        let pollTimer = null;
+        let clockTimer = null;
+        let activeStartMs = 0;
+        let activeMeta = null;
+        let previewBlobUrl = null;
+        let serverHasKey = false;
+
+        function setFormErr(msg) {
+          if (!formErr) return;
+          if (!msg) {
+            formErr.hidden = true;
+            formErr.textContent = '';
+          } else {
+            formErr.hidden = false;
+            formErr.textContent = msg;
+          }
+        }
+
+        function resolveCartRealId(item) {
+          if (!item) return '';
+          if (item.slot === 'top' && item.equipTopId) return String(item.equipTopId);
+          if (item.slot === 'bottom' && item.equipBottomId) return String(item.equipBottomId);
+          return String(item.itemId || '');
+        }
+
+        function syncModeButtons() {
+          const isAuto = matchMode === 'auto';
+          if (btnModeManual) {
+            btnModeManual.className = isAuto ? 'btn btn-sm btn-secondary' : 'btn btn-sm btn-primary';
+          }
+          if (btnModeAuto) {
+            btnModeAuto.className = isAuto ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+          }
+          if (btnSelectAll) btnSelectAll.style.display = isAuto ? 'none' : 'inline-flex';
+          if (btnClearAll) btnClearAll.style.display = isAuto ? 'none' : 'inline-flex';
+          if (autoHint) autoHint.hidden = !isAuto;
+        }
+
+        function renderPartners() {
+          syncModeButtons();
+          const g = genderSelect.value === 'male' ? 'male' : 'female';
+          const oppSlot = slotSelect.value === 'top' ? 'bottom' : 'top';
+          const oppLabel = oppSlot === 'bottom' ? '下装' : '上衣';
+          partnerHeading.textContent = `从购物车中选择并匹配${g === 'female' ? '女装' : '男装'}${oppLabel}`;
+
+          const candidates = [];
+          const seen = new Set();
+          for (const it of cartItemsCache) {
+            if (!it || it.gender !== g || it.slot !== oppSlot) continue;
+            const realId = resolveCartRealId(it);
+            if (!realId || seen.has(realId)) continue;
+            seen.add(realId);
+            candidates.push({
+              realId,
+              nameZh: it.nameZh || realId,
+              thumbUrl: it.thumbUrl || '',
+              priceUsd: it.priceUsd
+            });
+          }
+          currentCandidates = candidates;
+
+          selectedPartnerIds = selectedPartnerIds.filter((id) => seen.has(id)).slice(0, 6);
+          if (!manualSelectionTouched && selectedPartnerIds.length === 0 && candidates.length > 0) {
+            selectedPartnerIds = candidates.slice(0, Math.min(2, candidates.length)).map((c) => c.realId);
+          }
+
+          const isAuto = matchMode === 'auto';
+          const autoIds = candidates.slice(0, Math.min(3, candidates.length)).map((c) => c.realId);
+          const effectiveCount = isAuto ? Math.max(1, autoIds.length || 2) : selectedPartnerIds.length;
+          if (isAuto) {
+            partnerCount.textContent = `自动匹配 ${autoIds.length || 2} 件`;
+            if (planBadge) planBadge.textContent = `自动并发 · 共 ${1 + (autoIds.length || 2)} 张`;
+            btnGen.textContent = `🤖 自动化匹配并生成矩阵（共 ${1 + (autoIds.length || 2)} 张）`;
+          } else {
+            partnerCount.textContent = `已选 ${selectedPartnerIds.length} / ${Math.min(6, Math.max(candidates.length, 1))} 件`;
+            if (planBadge) planBadge.textContent = effectiveCount > 0 ? `自选并发 · 共 ${1 + effectiveCount} 张` : '请选择搭配单品';
+            btnGen.textContent = effectiveCount > 0
+              ? `⚡ 并发生成试穿矩阵（单穿 + ${effectiveCount} 搭配）`
+              : '⚡ 并发生成试穿矩阵';
+          }
+
+          if (candidates.length === 0) {
+            partnerList.innerHTML = `<div style="font-size:0.76rem;color:var(--ink-muted);">购物车暂无${g === 'female' ? '女装' : '男装'}${oppLabel}，将由系统自动匹配默认推荐单品。</div>`;
+            return;
+          }
+
+          partnerList.innerHTML = candidates.map((c) => {
+            const checked = isAuto ? autoIds.includes(c.realId) : selectedPartnerIds.includes(c.realId);
+            const tagText = isAuto ? (checked ? '🤖 自动匹配' : '候选') : (checked ? '✓ 已选' : '点击勾选');
+            return `
+              <div class="qm-partner-chip ${checked ? 'is-selected' : ''}" data-partner-id="${esc(c.realId)}" style="${isAuto ? 'opacity:0.86;cursor:default;' : ''}">
+                <img src="${esc(c.thumbUrl)}" alt="${esc(c.nameZh)}" />
+                <div class="qm-partner-meta">
+                  <span class="qm-partner-name">${esc(c.nameZh)}</span>
+                  <span class="qm-partner-id mono">${esc(c.realId)} ${tagText}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        async function loadStatus() {
+          try {
+            const res = await apiFlat('/api/tryon/seedream-status');
+            if (res.ok && res.data) {
+              serverHasKey = Boolean(res.data.configured);
+              if (serverHasKey) {
+                statusBadge.textContent = `已就绪 · ${res.data.model || 'Seedream 5.0'}`;
+                statusBadge.className = 'badge badge-ok';
+                apiKeyInput.placeholder = '已由本机环境变量加载，留空即可直接生成';
+              } else {
+                statusBadge.textContent = '待填 API Key';
+                statusBadge.className = 'badge badge-warn';
+                apiKeyInput.placeholder = '请粘贴火山方舟 ARK API Key（仅存内存不落盘）';
+              }
+            }
+          } catch (_e) {
+            statusBadge.textContent = '状态未知';
+            statusBadge.className = 'badge badge-warn';
+          }
+        }
+
+        async function loadCartCandidates() {
+          try {
+            const res = await apiFlat('/api/cart/items?gender=all');
+            cartItemsCache = (res.ok && res.data && Array.isArray(res.data.items)) ? res.data.items : [];
+          } catch (_e) {
+            cartItemsCache = [];
+          }
+          renderPartners();
+        }
+
+        async function loadWardrobe(highlightItemId, highlightPartners) {
+          const g = genderSelect.value === 'male' ? 'male' : 'female';
+          wardrobeTitle.textContent = `${g === 'female' ? '女模' : '男模'}已生成商家新品衣橱`;
+          try {
+            const res = await apiFlat(`/api/tryon/wardrobe?gender=${encodeURIComponent(g)}`);
+            if (!res.ok || !res.data) return;
+            const customItems = Array.isArray(res.data.customItems) ? res.data.customItems : [];
+            const matrixMap = res.data.matrixMap || {};
+            wardrobeQuota.textContent = `${customItems.length} / ${res.data.maxCustomItemsPerGender || 5}`;
+
+            if (customItems.length === 0) {
+              wardrobeList.innerHTML = `<div style="font-size:0.78rem;color:var(--ink-muted);padding:8px 0;">当前${g === 'female' ? '女模' : '男模'}暂无自定义新品。</div>`;
+            } else {
+              wardrobeList.innerHTML = customItems.map((it) => {
+                const statusText = it.status === 'COMPLETED' ? '已就绪' : (it.status === 'FAILED' ? '失败' : '生成中');
+                const badgeCls = it.status === 'COMPLETED' ? 'badge badge-ok' : (it.status === 'FAILED' ? 'badge badge-err' : 'badge badge-info');
+                const jumpHref = `play.html?stay=1&mode=api&gender=${encodeURIComponent(it.gender)}&recommend=${encodeURIComponent(it.itemId)}`;
+                return `
+                  <div class="qm-wardrobe-row">
+                    <div class="qm-wardrobe-left">
+                      <img src="${esc(it.thumbUrl + '?v=' + Date.now())}" alt="${esc(it.name)}" />
+                      <div style="min-width:0;">
+                        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.name)} <span class="mono" style="color:var(--ink-muted);font-size:0.72rem;">(${esc(it.itemId)})</span></div>
+                        <div style="font-size:0.72rem;color:var(--ink-muted);">${it.slot === 'top' ? '上衣' : '下装'} · $${Number(it.priceUsd || 0).toFixed(2)}</div>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex:none;">
+                      <span class="${badgeCls}">${statusText}</span>
+                      ${it.status === 'COMPLETED' ? `<a class="btn btn-sm btn-secondary" href="${jumpHref}" target="_blank">试穿</a>` : ''}
+                      <button type="button" class="btn btn-sm btn-secondary" data-qm-del="${esc(it.itemId)}">删除</button>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+            }
+
+            if (highlightItemId) {
+              const itemObj = customItems.find((x) => x.itemId === highlightItemId);
+              if (itemObj) {
+                const slot = itemObj.slot;
+                const tiles = [];
+                const soloKey = slot === 'top' ? `${highlightItemId}_NONE` : `NONE_${highlightItemId}`;
+                if (matrixMap[soloKey]) {
+                  tiles.push({ label: '新品单穿（透明底）', url: matrixMap[soloKey] });
+                }
+                const partners = Array.isArray(highlightPartners) ? highlightPartners : [];
+                for (const pid of partners) {
+                  const key = slot === 'top' ? `${highlightItemId}_${pid}` : `${pid}_${highlightItemId}`;
+                  if (matrixMap[key]) {
+                    tiles.push({ label: `搭配 ${pid}`, url: matrixMap[key] });
+                  }
+                }
+                if (tiles.length > 0) {
+                  const stamp = Date.now();
+                  previewGrid.hidden = false;
+                  previewGrid.innerHTML = tiles.map((t) => `
+                    <div class="qm-preview-tile">
+                      <img src="${esc(t.url + '?v=' + stamp)}" alt="${esc(t.label)}" />
+                      <span class="qm-preview-cap">${esc(t.label)}</span>
+                    </div>
+                  `).join('');
+                  const recIds = partners.length > 0 ? `${highlightItemId},${partners[0]}` : highlightItemId;
+                  tryonJump.href = `play.html?stay=1&mode=api&gender=${encodeURIComponent(g)}&recommend=${encodeURIComponent(recIds)}`;
+                  tryonJump.style.display = 'inline-flex';
+                }
+              }
+            }
+          } catch (_e) {
+            // ignore transient wardrobe load failure
+          }
+        }
+
+        function stopTimers() {
+          if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+          if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
+        }
+
+        fileInput.addEventListener('change', () => {
+          setFormErr('');
+          const f = fileInput.files && fileInput.files[0];
+          if (previewBlobUrl) { URL.revokeObjectURL(previewBlobUrl); previewBlobUrl = null; }
+          if (!f) return;
+          previewBlobUrl = URL.createObjectURL(f);
+          previewThumb.src = previewBlobUrl;
+          if (!nameInput.value.trim()) {
+            const base = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+            if (base) nameInput.value = base.slice(0, 24);
+          }
+        });
+
+        genderSelect.addEventListener('change', () => {
+          selectedPartnerIds = [];
+          manualSelectionTouched = false;
+          renderPartners();
+          loadWardrobe();
+        });
+
+        slotSelect.addEventListener('change', () => {
+          selectedPartnerIds = [];
+          manualSelectionTouched = false;
+          renderPartners();
+        });
+
+        if (btnModeManual) {
+          btnModeManual.addEventListener('click', () => {
+            matchMode = 'manual';
+            renderPartners();
+          });
+        }
+        if (btnModeAuto) {
+          btnModeAuto.addEventListener('click', () => {
+            matchMode = 'auto';
+            renderPartners();
+          });
+        }
+        if (btnSelectAll) {
+          btnSelectAll.addEventListener('click', () => {
+            matchMode = 'manual';
+            manualSelectionTouched = true;
+            selectedPartnerIds = currentCandidates.slice(0, 6).map((c) => c.realId);
+            renderPartners();
+          });
+        }
+        if (btnClearAll) {
+          btnClearAll.addEventListener('click', () => {
+            matchMode = 'manual';
+            manualSelectionTouched = true;
+            selectedPartnerIds = [];
+            renderPartners();
+          });
+        }
+
+        partnerList.addEventListener('click', (e) => {
+          if (matchMode === 'auto') return;
+          const chip = e.target.closest('.qm-partner-chip[data-partner-id]');
+          if (!chip) return;
+          const pid = chip.getAttribute('data-partner-id');
+          if (!pid) return;
+          manualSelectionTouched = true;
+          if (selectedPartnerIds.includes(pid)) {
+            selectedPartnerIds = selectedPartnerIds.filter((x) => x !== pid);
+          } else {
+            if (selectedPartnerIds.length >= 6) {
+              showToast('单次并发最多支持勾选 6 件购物车搭配单品', 'warn');
+              return;
+            }
+            selectedPartnerIds.push(pid);
+          }
+          renderPartners();
+        });
+
+        wardrobeList.addEventListener('click', async (e) => {
+          const btn = e.target.closest('button[data-qm-del]');
+          if (!btn) return;
+          const delId = btn.getAttribute('data-qm-del');
+          if (!delId) return;
+          btn.disabled = true;
+          try {
+            const res = await apiFlat(`/api/tryon/items/${encodeURIComponent(delId)}`, { method: 'DELETE' });
+            if (res.ok) {
+              showToast(`已删除自定义新品 ${delId}`, 'ok');
+              await loadWardrobe();
+            } else {
+              showToast(res.data?.message || '删除失败', 'err');
+            }
+          } catch (err) {
+            showToast(err.message || '删除异常', 'err');
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        btnRefresh.addEventListener('click', () => {
+          loadStatus();
+          loadCartCandidates();
+          loadWardrobe();
+        });
+
+        qmForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          setFormErr('');
+          const f = fileInput.files && fileInput.files[0];
+          if (!f) { setFormErr('请先选择一张新品平铺图'); return; }
+          const name = nameInput.value.trim();
+          if (!name) { setFormErr('请填写新品名称'); return; }
+          const manualKey = apiKeyInput.value.trim();
+          if (!serverHasKey && !manualKey) {
+            setFormErr('请填入豆包 Seedream API Key，或在本机配置 ARK_API_KEY');
+            return;
+          }
+          if (matchMode === 'manual' && currentCandidates.length > 0 && selectedPartnerIds.length === 0) {
+            setFormErr('请至少勾选 1 件购物车对侧单品，或切换为「🤖 自动匹配」模式');
+            return;
+          }
+
+          const fd = new FormData();
+          fd.append('file', f);
+          fd.append('name', name);
+          fd.append('gender', genderSelect.value);
+          fd.append('slot', slotSelect.value);
+          fd.append('matchMode', matchMode);
+          if (matchMode === 'manual' && selectedPartnerIds.length > 0) {
+            fd.append('partnerIds', selectedPartnerIds.join(','));
+          }
+          fd.append('origPriceUsd', origInput.value || '39.99');
+          fd.append('priceUsd', saleInput.value || '27.99');
+
+          const headers = {};
+          if (manualKey) headers['X-Seedream-Api-Key'] = manualKey;
+
+          btnGen.disabled = true;
+          previewGrid.hidden = true;
+          tryonJump.style.display = 'none';
+          stopTimers();
+          activeStartMs = performance.now();
+          progressTitle.textContent = matchMode === 'auto'
+            ? '正在自动匹配购物车单品并并发调用豆包 Seedream 5.0 生图...'
+            : `正在并发调用豆包 Seedream 5.0 生成（单穿 + ${selectedPartnerIds.length} 件搭配）...`;
+          progressDesc.textContent = matchMode === 'auto'
+            ? '自动化匹配模式：系统正读取购物车对侧单品并并发生成试穿图，随后执行标准 8 步透明精抠与 H=1080 等高对齐。'
+            : `运营自选组合：单穿 + [${selectedPartnerIds.join(', ')}]，生成后将自动执行标准 8 步透明精抠与 H=1080 等高对齐。`;
+          progressBar.style.width = '18%';
+          clockTimer = setInterval(() => {
+            progressTimer.textContent = `${((performance.now() - activeStartMs) / 1000).toFixed(1)}s`;
+          }, 150);
+
+          try {
+            const res = await apiFlat('/api/tryon/quick-matrix', {
+              method: 'POST',
+              headers,
+              body: fd
+            });
+            if (!res.ok || !res.data || !res.data.taskId) {
+              throw new Error(res.data?.message || `上传失败 (HTTP ${res.status})`);
+            }
+            activeMeta = res.data;
+            const taskId = res.data.taskId;
+            const itemId = res.data.itemId;
+            const partners = res.data.partnerIds || selectedPartnerIds;
+            const totalCnt = Number(res.data.totalImages || (1 + partners.length));
+            showToast(`已启动 ${totalCnt} 并发试穿矩阵生成 (${itemId})`, 'ok');
+
+            pollTimer = setInterval(async () => {
+              try {
+                const tRes = await apiFlat(`/api/tryon/tasks/${encodeURIComponent(taskId)}`);
+                if (!tRes.ok || !tRes.data) return;
+                const t = tRes.data;
+                const total = Math.max(1, Number(t.progressTotal || 3));
+                const done = Math.max(0, Number(t.progressDone || 0));
+                if (t.status === 'COMPLETED') {
+                  stopTimers();
+                  const costSec = ((performance.now() - activeStartMs) / 1000).toFixed(1);
+                  progressTimer.textContent = `${costSec}s`;
+                  progressBar.style.width = '100%';
+                  progressTitle.textContent = `✅ 试穿矩阵已全部就绪（${itemId} · 共 ${total} 张透明等高图）`;
+                  progressDesc.textContent = `耗时 ${costSec}s；已自动写入动态衣橱，点击右上角按钮即可直接前往试穿页穿戴。`;
+                  btnGen.disabled = false;
+                  showToast(`新品 ${name} (${itemId}) 试穿矩阵生成完成，耗时 ${costSec}s！`, 'ok');
+                  await loadWardrobe(itemId, partners);
+                } else if (t.status === 'FAILED' || t.status === 'CANCELLED') {
+                  stopTimers();
+                  progressBar.style.width = '100%';
+                  progressTitle.textContent = `❌ 生成失败（${t.status}）`;
+                  progressDesc.textContent = t.error || '请检查网络、API Key 余额或模型配置后重试。';
+                  btnGen.disabled = false;
+                  showToast(t.error || '试穿矩阵生成失败', 'err');
+                  await loadWardrobe();
+                } else {
+                  const pct = Math.min(92, Math.max(22, Math.round((done / total) * 78) + 20));
+                  progressBar.style.width = `${pct}%`;
+                  progressTitle.textContent = done > 0
+                    ? `生图已回传 (${done}/${total})，正在批量精抠与 1080 等高对齐...`
+                    : `并发调用豆包 Seedream 5.0 中 (0/${total})...`;
+                }
+              } catch (_pollErr) {
+                // keep polling
+              }
+            }, 1000);
+          } catch (err) {
+            stopTimers();
+            progressBar.style.width = '0%';
+            progressTitle.textContent = '❌ 请求未发起';
+            progressDesc.textContent = err.message || '请检查参数';
+            setFormErr(err.message || '上传失败');
+            btnGen.disabled = false;
+          }
+        });
+
+        loadStatus();
+        loadCartCandidates();
+        loadWardrobe();
+      }
+
       document.addEventListener('DOMContentLoaded', () => {
         el.inputApiKey.value = '';
         refreshAll();
+        initQuickMatrixPanel();
       });
     })();
   </script>
