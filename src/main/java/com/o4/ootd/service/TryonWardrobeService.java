@@ -24,6 +24,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
@@ -96,7 +97,7 @@ public class TryonWardrobeService {
     private TryonCutoutService tryonCutoutService;
 
     @Autowired(required = false)
-    private CartService cartService;
+    private ObjectProvider<CartService> cartServiceProvider;
 
     private final ReentrantLock stateLock = new ReentrantLock();
     private final ExecutorService serialExecutor = Executors.newSingleThreadExecutor(runnable -> {
@@ -503,10 +504,11 @@ public class TryonWardrobeService {
             }
         }
         // 2) 自动匹配模式（或未手动勾选时）：实时读取当前购物车同性别对侧单品自动匹配（优先匹配前 3 件）
-        if (resolved.isEmpty() && cartService != null) {
+        CartService resolvedCartService = cartServiceProvider != null ? cartServiceProvider.getIfAvailable() : null;
+        if (resolved.isEmpty() && resolvedCartService != null) {
             String oppSlot = "top".equals(slot) ? "bottom" : "top";
             try {
-                var cartResp = cartService.listCartItems(gender);
+                var cartResp = resolvedCartService.listCartItems(gender);
                 if (cartResp != null && cartResp.items() != null) {
                     for (var ci : cartResp.items()) {
                         if (ci == null || !oppSlot.equalsIgnoreCase(ci.slot())) {
