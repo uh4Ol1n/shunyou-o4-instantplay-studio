@@ -5659,7 +5659,7 @@
     var setId = hiddenSet.setId ? String(hiddenSet.setId).trim() : "";
     var rawTitle = hiddenSet.setTitle ? String(hiddenSet.setTitle).trim() : "";
     if (setId === "HS_MALE_STAGE" || rawTitle.indexOf("练习生舞台") === 0) {
-      return "偶像练习生";
+      return "隐藏限定 · 偶像练习生";
     }
     var primary = rawTitle ? rawTitle.split(/[·•]/)[0].trim() : "";
     return primary ? ("隐藏限定 · " + primary) : "隐藏限定";
