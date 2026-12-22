@@ -106,18 +106,22 @@ public class CartService {
                     "assets/tryon/thumbs/C112.webp", "花时来信 · 晴樱漫旅", "C112", "C122"),
             new EggSeed("EGG_F_LETTER_BOTTOM", "冰蓝云纹金边荷叶半裙", "female", "bottom", "C122",
                     "assets/tryon/thumbs/C122.webp", "花时来信 · 晴樱漫旅", "C112", "C122"),
-            new EggSeed("EGG_M_STAGE_TOP", "舞台内搭黑色圆领卫衣", "male", "top", "T007",
-                    "assets/tryon-male/thumbs/T007.webp", "潮酷复古背带裤 · 练习生限定", "T007", "K008"),
-            new EggSeed("EGG_M_STAGE_BOTTOM", "烟灰白背带西裤 · 练习生限定", "male", "bottom", "K008",
-                    "assets/tryon-male/thumbs/K008.webp", "潮酷复古背带裤 · 练习生限定", "T007", "K008")
+            new EggSeed("EGG_M_STAGE_TOP", "黑色圆领卫衣", "male", "top", "T007",
+                    "assets/tryon-male/thumbs/T007.webp", "隐藏限定 · 偶像练习生", "T007", "K008"),
+            new EggSeed("EGG_M_STAGE_BOTTOM", "烟灰白背带西裤", "male", "bottom", "K008",
+                    "assets/tryon-male/thumbs/K008.webp", "隐藏限定 · 偶像练习生", "T007", "K008"),
+            new EggSeed("EGG_M_SUIT_TOP", "黑色单排扣西装外套", "male", "top", "T005",
+                    "assets/tryon-male/thumbs/T005.webp", "午夜流金 · 摩登绅士", "T005", "K005"),
+            new EggSeed("EGG_M_SUIT_BOTTOM", "炭黑高腰阔腿西裤", "male", "bottom", "K005",
+                    "assets/tryon-male/thumbs/K005.webp", "午夜流金 · 摩登绅士", "T005", "K005"),
+            new EggSeed("EGG_M_CAMPUS_TOP", "蓝白拼色立领运动夹克", "male", "top", "T002",
+                    "assets/tryon-male/thumbs/T002.webp", "盛夏晴空 · 青春返场", "T002", "K007"),
+            new EggSeed("EGG_M_CAMPUS_BOTTOM", "宝蓝色运动卫裤", "male", "bottom", "K007",
+                    "assets/tryon-male/thumbs/K007.webp", "盛夏晴空 · 青春返场", "T002", "K007")
     );
 
-    private static final List<BuiltinSeed> BUILTIN_SEEDS = List.of(
-            new BuiltinSeed("C004", "female", "top", "assets/tryon/thumbs/C004.webp"),
-            new BuiltinSeed("C002", "female", "bottom", "assets/tryon/thumbs/C002.webp"),
-            new BuiltinSeed("C013", "male", "top", "assets/tryon-male/thumbs/C013.webp"),
-            new BuiltinSeed("C016", "male", "bottom", "assets/tryon-male/thumbs/C016.webp")
-    );
+    // 演示版本默认清空普通内置商品，仅保留全部 6 套（12 件）隐藏彩蛋单品
+    private static final List<BuiltinSeed> BUILTIN_SEEDS = List.of();
 
     private final Path cartRoot;
     private final int maxItems;
@@ -224,6 +228,10 @@ public class CartService {
         if (IMPORT_SEQ_PATTERN.matcher(itemId).matches()) {
             throw new CommunityApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAM", "导入款不支持加购: " + itemId);
         }
+        String mappedEggId = findEggSeedIdByCatalogId(itemId);
+        if (mappedEggId != null) {
+            itemId = mappedEggId;
+        }
         if (isEggSeedId(itemId) || isBuiltinSeedId(itemId)) {
             CartItem staticItem = findStaticCartItem(itemId);
             if (staticItem == null) {
@@ -306,6 +314,17 @@ public class CartService {
                         persistMetaLocked();
                     } catch (IOException e) {
                         removedIds.remove(itemId);
+                        throw new CommunityApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_ERROR", "持久化购物车元数据失败");
+                    }
+                }
+            } else if (findEggSeedIdByCatalogId(itemId) != null) {
+                String eggId = findEggSeedIdByCatalogId(itemId);
+                boolean added = removedIds.add(eggId);
+                if (added) {
+                    try {
+                        persistMetaLocked();
+                    } catch (IOException e) {
+                        removedIds.remove(eggId);
                         throw new CommunityApiException(HttpStatus.INTERNAL_SERVER_ERROR, "STORAGE_ERROR", "持久化购物车元数据失败");
                     }
                 }
@@ -765,6 +784,18 @@ public class CartService {
             }
         }
         return false;
+    }
+
+    private String findEggSeedIdByCatalogId(String itemId) {
+        if (itemId == null) {
+            return null;
+        }
+        for (EggSeed seed : EGG_SEEDS) {
+            if (itemId.equals(seed.catalogId())) {
+                return seed.itemId();
+            }
+        }
+        return null;
     }
 
     private boolean isBuiltinSeedId(String itemId) {

@@ -826,6 +826,86 @@
       flex: 1 1 200px;
     }
 
+    /* ENG-03 Concurrency Stress Demo */
+    .bench-box {
+      padding: 14px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+    }
+
+    .bench-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .bench-note {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .bench-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .bench-card {
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .bench-card.is-pass {
+      border-color: var(--ok-bd);
+      background: var(--ok-bg);
+    }
+
+    .bench-card.is-fail {
+      border-color: var(--err-bd);
+      background: var(--err-bg);
+    }
+
+    .bench-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-primary);
+    }
+
+    .bench-card-metric {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bench-card-sub {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
     .snapshot-compare-box {
       padding: 12px 14px;
       border: 1px solid var(--ok-bd);
@@ -1763,6 +1843,53 @@
             </table>
           </div>
 
+          <div class="bench-box" id="benchPanel" data-testid="bench-panel">
+            <div class="section-heading">
+              <span>⚡ 高并发压测演练（ENG-03 · 真实并发调用 POST /api/draw）</span>
+              <span class="badge num" id="benchStatusBadge" data-testid="bench-status-badge">待命</span>
+            </div>
+            <div class="bench-note">
+              底层机制：<code>synchronized(userState)</code> 单用户分段锁防连点穿透 + <code>AtomicInteger</code> CAS 原子扣减防超发。点击按钮实时发起并发请求并联动上方监控大盘。
+            </div>
+            <div class="bench-actions">
+              <button type="button" class="btn btn-primary" id="btnBenchAll" data-testid="btn-bench-all">
+                ⚡ 一键全套并发演练（120 并发）
+              </button>
+              <button type="button" class="btn btn-secondary" id="btnBenchMulti" data-testid="btn-bench-multi">
+                百人抢奖防超发（100 并发）
+              </button>
+              <button type="button" class="btn btn-secondary" id="btnBenchBurst" data-testid="btn-bench-burst">
+                单人连点防刷（20 并发）
+              </button>
+            </div>
+            <div class="bench-grid" id="benchResultsGrid" data-testid="bench-results-grid">
+              <div class="bench-card" id="benchCardOversell">
+                <div class="bench-card-head">
+                  <span>1. 库存防超发（CAS 原子扣减）</span>
+                  <span class="badge">待测</span>
+                </div>
+                <div class="bench-card-metric">—</div>
+                <div class="bench-card-sub">百人并发抢奖后核验全部档位 issued ≤ stock_total</div>
+              </div>
+              <div class="bench-card" id="benchCardBurst">
+                <div class="bench-card-head">
+                  <span>2. 单人连点防刷（分段锁）</span>
+                  <span class="badge">待测</span>
+                </div>
+                <div class="bench-card-metric">—</div>
+                <div class="bench-card-sub">同用户并发 20 次，核验精准放行上限、其余 429 拦截</div>
+              </div>
+              <div class="bench-card" id="benchCardPerf">
+                <div class="bench-card-head">
+                  <span>3. 并发吞吐与计数一致</span>
+                  <span class="badge">待测</span>
+                </div>
+                <div class="bench-card-metric">—</div>
+                <div class="bench-card-sub">核验总耗时、实测 QPS 与 total_draws 增量零丢失</div>
+              </div>
+            </div>
+          </div>
+
           <div style="padding-top: 14px; border-top: 1px solid var(--border);">
             <div class="section-heading">
               <span>运营侧单用户模拟试抽（POST /api/draw）</span>
@@ -2044,6 +2171,13 @@
         btnTrialDraw: document.getElementById('btnTrialDraw'),
         trialSummary: document.getElementById('trialSummary'),
         trialLogBody: document.getElementById('trialLogBody'),
+        benchStatusBadge: document.getElementById('benchStatusBadge'),
+        btnBenchAll: document.getElementById('btnBenchAll'),
+        btnBenchMulti: document.getElementById('btnBenchMulti'),
+        btnBenchBurst: document.getElementById('btnBenchBurst'),
+        benchCardOversell: document.getElementById('benchCardOversell'),
+        benchCardBurst: document.getElementById('benchCardBurst'),
+        benchCardPerf: document.getElementById('benchCardPerf'),
 
         versionsActivityTag: document.getElementById('versionsActivityTag'),
         versionsTableBody: document.getElementById('versionsTableBody'),
@@ -2165,6 +2299,9 @@
         el.btnQuickReuseSa.disabled = isBusy;
         el.btnQuickReuseIe.disabled = isBusy;
         el.btnTrialDraw.disabled = isBusy;
+        if (el.btnBenchAll) el.btnBenchAll.disabled = isBusy;
+        if (el.btnBenchMulti) el.btnBenchMulti.disabled = isBusy;
+        if (el.btnBenchBurst) el.btnBenchBurst.disabled = isBusy;
         el.engineStatusBadge.textContent = label || (isBusy ? '处理中...' : '待命');
         el.engineStatusBadge.className = 'badge' + (isBusy ? ' badge-info' : '');
         updateConfirmButtonState();
@@ -3251,6 +3388,203 @@
         }
       }
 
+      function setBenchCard(cardEl, title, statusText, statusClass, metricText, subText) {
+        if (!cardEl) return;
+        cardEl.classList.remove('is-pass', 'is-fail');
+        if (statusClass === 'pass') cardEl.classList.add('is-pass');
+        if (statusClass === 'fail') cardEl.classList.add('is-fail');
+        const badgeCls = statusClass === 'pass' ? 'badge badge-ok' : (statusClass === 'fail' ? 'badge badge-err' : 'badge');
+        cardEl.innerHTML = `
+          <div class="bench-card-head">
+            <span>${esc(title)}</span>
+            <span class="${badgeCls}">${esc(statusText)}</span>
+          </div>
+          <div class="bench-card-metric">${esc(metricText)}</div>
+          <div class="bench-card-sub">${esc(subText)}</div>
+        `;
+      }
+
+      async function runConcurrencyBenchmark(mode) {
+        const MULTI_COUNT = 100;
+        const BURST_COUNT = 20;
+        const runMulti = mode === 'all' || mode === 'multi';
+        const runBurst = mode === 'all' || mode === 'burst';
+        const totalPlanned = (runMulti ? MULTI_COUNT : 0) + (runBurst ? BURST_COUNT : 0);
+
+        setBusy(true, `并发压测中 (${totalPlanned} 并发)...`);
+        if (el.benchStatusBadge) {
+          el.benchStatusBadge.textContent = `压测中 (${totalPlanned} 并发)…`;
+          el.benchStatusBadge.className = 'badge badge-info num';
+        }
+
+        try {
+          const beforeRes = await apiFlat('/api/stats');
+          if (!beforeRes.ok || !beforeRes.data) {
+            throw new Error(beforeRes.data?.message || '当前没有生效中的活动，无法发起并发压测');
+          }
+          const beforeStats = beforeRes.data;
+          const beforeDraws = Number(beforeStats.total_draws ?? 0);
+
+          let perUserDrawsLimit = 3;
+          let perUserWinsLimit = null;
+          try {
+            const activeId = beforeStats.activity_id || state.activeActivityId || state.selectedActivityId;
+            if (activeId) {
+              const detail = await apiWrapped(`/api/activities/${encodeURIComponent(activeId)}`);
+              const limits = detail?.config?.limits;
+              if (limits && Number(limits.per_user_draws) > 0) {
+                perUserDrawsLimit = Number(limits.per_user_draws);
+              }
+              if (limits && limits.per_user_wins !== null && limits.per_user_wins !== undefined) {
+                perUserWinsLimit = Number(limits.per_user_wins);
+              }
+            }
+          } catch (_e) {
+            // 兜底使用默认上限 3
+          }
+
+          const runStamp = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1000)}`;
+          const tasks = [];
+          if (runMulti) {
+            for (let i = 1; i <= MULTI_COUNT; i += 1) {
+              const uid = `bench_m_${runStamp}_${i}`;
+              tasks.push(
+                apiFlat('/api/draw', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ user_id: uid })
+                }).then((res) => ({ kind: 'multi', uid, res }))
+              );
+            }
+          }
+          const burstUid = `bench_b_${runStamp}`;
+          if (runBurst) {
+            for (let i = 1; i <= BURST_COUNT; i += 1) {
+              tasks.push(
+                apiFlat('/api/draw', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ user_id: burstUid })
+                }).then((res) => ({ kind: 'burst', uid: burstUid, res }))
+              );
+            }
+          }
+
+          const t0 = performance.now();
+          const results = await Promise.all(tasks);
+          const elapsedMs = Math.max(1, Math.round(performance.now() - t0));
+          const qps = Math.round((results.length * 1000) / elapsedMs);
+
+          const multiItems = results.filter((x) => x.kind === 'multi');
+          const burstItems = results.filter((x) => x.kind === 'burst');
+
+          const multi200 = multiItems.filter((x) => x.res.status === 200);
+          const multiWins = multi200.filter((x) => x.res.data && x.res.data.won).length;
+          const burst200 = burstItems.filter((x) => x.res.status === 200);
+          const burst429 = burstItems.filter((x) => x.res.status === 429);
+          const burstWins = burst200.filter((x) => x.res.data && x.res.data.won).length;
+          const total200 = multi200.length + burst200.length;
+          const total403 = results.filter((x) => x.res.status === 403).length;
+
+          await fetchStats();
+          const afterStats = state.stats || (await apiFlat('/api/stats')).data || {};
+          const afterDraws = Number(afterStats.total_draws ?? beforeDraws);
+          const actualDeltaDraws = afterDraws - beforeDraws;
+
+          const afterTiers = Array.isArray(afterStats.tiers) ? afterStats.tiers : [];
+          let oversoldTiers = 0;
+          let totalIssuedNow = 0;
+          let totalStockNow = 0;
+          for (const t of afterTiers) {
+            const stock = Number(t.stock_total ?? 0);
+            const issued = Number(t.issued ?? 0);
+            totalStockNow += stock;
+            totalIssuedNow += issued;
+            if (issued > stock) oversoldTiers += 1;
+          }
+
+          let allPassed = true;
+          if (total403 > 0) {
+            allPassed = false;
+            setBenchCard(
+              el.benchCardOversell,
+              '1. 库存防超发（CAS 原子扣减）',
+              '活动未开放',
+              'fail',
+              `403 拦截 ${total403} 次`,
+              '当前活动不在开放时间窗口内，请先切换为进行中活动再压测。'
+            );
+          } else if (runMulti) {
+            const oversellPass = oversoldTiers === 0 && multi200.length === MULTI_COUNT;
+            if (!oversellPass) allPassed = false;
+            setBenchCard(
+              el.benchCardOversell,
+              '1. 库存防超发（CAS 原子扣减）',
+              oversellPass ? '0 超发 · PASS' : '校验异常',
+              oversellPass ? 'pass' : 'fail',
+              `100 人并发 · 中奖 ${multiWins} 份`,
+              `全档位累计已发 ${totalIssuedNow} / 总库存 ${totalStockNow}，超发档位 ${oversoldTiers} 个`
+            );
+          }
+
+          if (runBurst && total403 === 0) {
+            const expectedAllowed = Math.min(BURST_COUNT, perUserDrawsLimit);
+            const expectedBlocked = BURST_COUNT - expectedAllowed;
+            const winWithinCap = perUserWinsLimit === null || burstWins <= perUserWinsLimit;
+            const burstPass = burst200.length === expectedAllowed && burst429.length === expectedBlocked && winWithinCap;
+            if (!burstPass) allPassed = false;
+            setBenchCard(
+              el.benchCardBurst,
+              '2. 单人连点防刷（分段锁）',
+              burstPass ? '0 穿透 · PASS' : '校验异常',
+              burstPass ? 'pass' : 'fail',
+              `放行 ${burst200.length} 次 · 429 拦截 ${burst429.length} 次`,
+              `单人上限 ${perUserDrawsLimit} 次，20 并发连点零突破（中奖 ${burstWins} 次）`
+            );
+          }
+
+          if (total403 === 0) {
+            const countPass = actualDeltaDraws === total200;
+            if (!countPass) allPassed = false;
+            setBenchCard(
+              el.benchCardPerf,
+              '3. 并发吞吐与计数一致',
+              countPass ? '零丢数 · PASS' : '计数偏差',
+              countPass ? 'pass' : 'fail',
+              `${results.length} 并发 · ${elapsedMs} ms · ~${qps} req/s`,
+              `total_draws 增量 +${actualDeltaDraws} 与成功发奖请求 ${total200} 次完全一致`
+            );
+          }
+
+          if (state.selectedActivityId && state.selectedActivityId === state.activeActivityId) {
+            const detail = await apiWrapped(`/api/activities/${encodeURIComponent(state.selectedActivityId)}`);
+            state.liveDetail = detail;
+            renderPreview();
+          }
+
+          if (el.benchStatusBadge) {
+            el.benchStatusBadge.textContent = allPassed
+              ? `ALL PASS · ${results.length} 并发 / ${elapsedMs}ms`
+              : `完成 (${elapsedMs}ms · 请核查)`;
+            el.benchStatusBadge.className = allPassed ? 'badge badge-ok num' : 'badge badge-warn num';
+          }
+          showToast(
+            allPassed
+              ? `并发压测全部通过：${results.length} 并发耗时 ${elapsedMs}ms（~${qps} req/s），0 超发、0 穿透`
+              : `并发压测已结束（${elapsedMs}ms），请查看卡片明细`,
+            allPassed ? 'ok' : 'warn'
+          );
+        } catch (err) {
+          if (el.benchStatusBadge) {
+            el.benchStatusBadge.textContent = '压测异常';
+            el.benchStatusBadge.className = 'badge badge-err num';
+          }
+          showToast(err.message || '并发压测执行异常', 'err');
+        } finally {
+          setBusy(false, '待命');
+        }
+      }
+
       async function exportMinConfig() {
         const targetId = state.selectedActivityId || state.activeActivityId || 'active';
         try {
@@ -3397,6 +3731,9 @@
       el.btnRefreshStats.addEventListener('click', fetchStats);
       el.btnTrialDraw.addEventListener('click', runTrialDraw);
       el.trialUserId.addEventListener('input', renderStatsAndTrial);
+      if (el.btnBenchAll) el.btnBenchAll.addEventListener('click', () => runConcurrencyBenchmark('all'));
+      if (el.btnBenchMulti) el.btnBenchMulti.addEventListener('click', () => runConcurrencyBenchmark('multi'));
+      if (el.btnBenchBurst) el.btnBenchBurst.addEventListener('click', () => runConcurrencyBenchmark('burst'));
 
       el.versionsTableBody.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-rollback-version]');

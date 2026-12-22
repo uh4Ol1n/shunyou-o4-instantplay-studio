@@ -628,6 +628,24 @@
     }
   }
 
+  function buildCartIdMap(items) {
+    var ids = {};
+    if (!Array.isArray(items)) return ids;
+    for (var i = 0; i < items.length; i += 1) {
+      var item = items[i];
+      if (!item || !item.itemId) continue;
+      var cartKey = safeString(item.itemId);
+      ids[cartKey] = cartKey;
+      var slot = safeString(item.slot).toLowerCase();
+      if (slot === "top" && item.equipTopId) {
+        ids[safeString(item.equipTopId)] = cartKey;
+      } else if (slot === "bottom" && item.equipBottomId) {
+        ids[safeString(item.equipBottomId)] = cartKey;
+      }
+    }
+    return ids;
+  }
+
   function refreshCartBadge() {
     if (!isApiMode()) {
       state.cartIds = {};
@@ -637,12 +655,7 @@
     }
     return fetchJson("/api/cart/items?gender=all", { method: "GET" }).then(function (data) {
       var items = data && Array.isArray(data.items) ? data.items : [];
-      var ids = {};
-      for (var i = 0; i < items.length; i += 1) {
-        var item = items[i];
-        if (item && item.itemId) ids[safeString(item.itemId)] = true;
-      }
-      state.cartIds = ids;
+      state.cartIds = buildCartIdMap(items);
       state.cartCount = items.length;
       updateCartBadges(items.length);
       syncAllProductAddCartButtons();
@@ -859,16 +872,12 @@
       }
     };
     if (wasInCart) {
-      fetchJson("/api/cart/items/" + encodeURIComponent(item.itemId), {
+      var deleteKey = typeof state.cartIds[item.itemId] === "string" ? state.cartIds[item.itemId] : item.itemId;
+      fetchJson("/api/cart/items/" + encodeURIComponent(deleteKey), {
         method: "DELETE"
       }).then(function (data) {
         if (data && Array.isArray(data.items)) {
-          var nextIds = {};
-          for (var i = 0; i < data.items.length; i += 1) {
-            var entry = data.items[i];
-            if (entry && entry.itemId) nextIds[safeString(entry.itemId)] = true;
-          }
-          state.cartIds = nextIds;
+          state.cartIds = buildCartIdMap(data.items);
           state.cartCount = data.items.length;
         } else {
           delete state.cartIds[item.itemId];
@@ -890,7 +899,8 @@
         throw makeRequestError("加购失败，请稍后重试", "BAD_RESPONSE");
       }
       var known = Boolean(state.cartIds[item.itemId]);
-      state.cartIds[item.itemId] = true;
+      state.cartIds[item.itemId] = safeString(data.itemId);
+      state.cartIds[safeString(data.itemId)] = safeString(data.itemId);
       if (!known) state.cartCount += 1;
       updateCartBadges(state.cartCount);
       syncAllProductAddCartButtons();
@@ -1630,7 +1640,8 @@
         if (wasKnown) {
           showToast("已在购物车", { label: "去购物车", href: cartHref });
         } else {
-          state.cartIds[item.itemId] = true;
+          state.cartIds[item.itemId] = safeString(data.itemId);
+          state.cartIds[safeString(data.itemId)] = safeString(data.itemId);
           state.cartCount += 1;
           updateCartBadges(state.cartCount);
           showToast("已加入购物车", { label: "去购物车", href: cartHref });

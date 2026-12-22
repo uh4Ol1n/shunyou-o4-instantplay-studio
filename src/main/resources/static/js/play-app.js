@@ -86,23 +86,63 @@
     },
     {
       itemId: "EGG_M_STAGE_TOP",
-      nameZh: "舞台内搭黑色圆领卫衣",
+      nameZh: "黑色圆领卫衣",
       gender: "male",
       slot: "top",
       equipTopId: "T007",
       equipBottomId: "K008",
       thumbUrl: "assets/tryon-male/thumbs/T007.webp",
-      eggTag: "潮酷复古背带裤 · 练习生限定"
+      eggTag: "隐藏限定 · 偶像练习生"
     },
     {
       itemId: "EGG_M_STAGE_BOTTOM",
-      nameZh: "烟灰白背带西裤 · 练习生限定",
+      nameZh: "烟灰白背带西裤",
       gender: "male",
       slot: "bottom",
       equipTopId: "T007",
       equipBottomId: "K008",
       thumbUrl: "assets/tryon-male/thumbs/K008.webp",
-      eggTag: "潮酷复古背带裤 · 练习生限定"
+      eggTag: "隐藏限定 · 偶像练习生"
+    },
+    {
+      itemId: "EGG_M_SUIT_TOP",
+      nameZh: "黑色单排扣西装外套",
+      gender: "male",
+      slot: "top",
+      equipTopId: "T005",
+      equipBottomId: "K005",
+      thumbUrl: "assets/tryon-male/thumbs/T005.webp",
+      eggTag: "午夜流金 · 摩登绅士"
+    },
+    {
+      itemId: "EGG_M_SUIT_BOTTOM",
+      nameZh: "炭黑高腰阔腿西裤",
+      gender: "male",
+      slot: "bottom",
+      equipTopId: "T005",
+      equipBottomId: "K005",
+      thumbUrl: "assets/tryon-male/thumbs/K005.webp",
+      eggTag: "午夜流金 · 摩登绅士"
+    },
+    {
+      itemId: "EGG_M_CAMPUS_TOP",
+      nameZh: "蓝白拼色立领运动夹克",
+      gender: "male",
+      slot: "top",
+      equipTopId: "T002",
+      equipBottomId: "K007",
+      thumbUrl: "assets/tryon-male/thumbs/T002.webp",
+      eggTag: "盛夏晴空 · 青春返场"
+    },
+    {
+      itemId: "EGG_M_CAMPUS_BOTTOM",
+      nameZh: "宝蓝色运动卫裤",
+      gender: "male",
+      slot: "bottom",
+      equipTopId: "T002",
+      equipBottomId: "K007",
+      thumbUrl: "assets/tryon-male/thumbs/K007.webp",
+      eggTag: "盛夏晴空 · 青春返场"
     }
   ];
 
