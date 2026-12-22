@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#FFFFFF">
   <title>待付款 · 演示 · SHEIN 商城</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles/mall.css">
+  <link rel="stylesheet" href="styles/mall.css?v=20261221m">
 </head>
 <body data-page="pay">
   <div id="pay-app" class="page-shell pay-shell">
@@ -67,6 +67,15 @@
               <span>平台优惠</span>
               <span id="pay-coupon-discount" class="discount-value">-$0.00</span>
             </div>
+            <div id="pay-coupon-box" class="pay-coupon-box" hidden>
+              <button type="button" id="btn-toggle-pay-coupons" class="pay-coupon-trigger" aria-expanded="false" aria-controls="pay-coupon-list">
+                <span class="pay-coupon-label">优惠券</span>
+                <span id="pay-coupon-summary" class="pay-coupon-value">未选择</span>
+                <span id="pay-coupon-arrow" class="pay-coupon-arrow" aria-hidden="true">▾</span>
+              </button>
+              <div id="pay-coupon-list" class="pay-coupon-list" role="radiogroup" aria-label="选择优惠券" hidden></div>
+            </div>
+            <a id="pay-coupon-empty-link" class="pay-coupon-empty-link" href="play.html?stay=1" hidden>暂无可用优惠券 · 去试穿猜价领券 ›</a>
             <div class="pay-detail-row pay-detail-row--final">
               <span class="pay-final-label">应付<span id="pay-saved-pct" class="saved-pct-chip"></span></span>
               <span id="pay-final-pay" class="pay-final-value">$0.00</span>
@@ -172,9 +181,9 @@
     </div>
   </noscript>
 
-  <script defer src="js/mock-data.js"></script>
-  <script defer src="js/adapter.js"></script>
-  <script defer src="js/data-service.js"></script>
-  <script defer src="js/shopflow-app.js"></script>
+  <script defer src="js/mock-data.js?v=20261221m"></script>
+  <script defer src="js/adapter.js?v=20261221m"></script>
+  <script defer src="js/data-service.js?v=20261221m"></script>
+  <script defer src="js/shopflow-app.js?v=20261221m"></script>
 </body>
 </html>

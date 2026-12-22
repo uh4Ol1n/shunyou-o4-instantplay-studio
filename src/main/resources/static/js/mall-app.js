@@ -9,6 +9,7 @@
 
   var state = {
     filter: "all",
+    searchQuery: "",
     items: [],
     loadSeq: 0,
     userId: "",
@@ -644,6 +645,7 @@
       state.cartIds = ids;
       state.cartCount = items.length;
       updateCartBadges(items.length);
+      syncAllProductAddCartButtons();
       return { ok: true, items: items };
     }).catch(function (err) {
       return { ok: false, error: err };
@@ -698,6 +700,14 @@
       dom.mallGrid.hidden = true;
       dom.mallGrid.setAttribute("aria-busy", "false");
     }
+    var trimmedQuery = safeString(state.searchQuery).trim();
+    if (trimmedQuery) {
+      setText(dom.mallEmptyTitle, "未找到匹配「" + trimmedQuery + "」的商品");
+      setText(dom.mallEmptyDesc, "换个关键词或查看全部商品吧。");
+    } else {
+      setText(dom.mallEmptyTitle, "该分类暂无上架商品");
+      setText(dom.mallEmptyDesc, "换一个分类逛逛吧。");
+    }
     if (dom.mallEmpty) dom.mallEmpty.hidden = false;
   }
 
@@ -725,13 +735,62 @@
     }
   }
 
+  function matchesSearchQuery(item, rawQuery) {
+    var query = safeString(rawQuery).trim().toLowerCase();
+    if (!query) return true;
+    var terms = query.split(/\s+/);
+    var slotText = item.slot === "top"
+      ? "上衣 上装 top"
+      : (item.slot === "bottom" ? "下装 裤 裙 bottom" : safeString(item.slot));
+    var tagsText = Array.isArray(item.tags) ? item.tags.join(" ") : "";
+    var haystack = [
+      item.nameZh,
+      item.nameEn,
+      item.color,
+      item.itemId,
+      tagsText,
+      slotText
+    ].join(" ").toLowerCase();
+    for (var i = 0; i < terms.length; i += 1) {
+      var term = terms[i];
+      if (term && haystack.indexOf(term) === -1) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function getFilteredMallItems() {
-    if (state.filter === "all") return state.items.slice();
     var out = [];
     for (var i = 0; i < state.items.length; i += 1) {
-      if (state.items[i].gender === state.filter) out.push(state.items[i]);
+      var item = state.items[i];
+      if (state.filter !== "all" && item.gender !== state.filter) continue;
+      if (!matchesSearchQuery(item, state.searchQuery)) continue;
+      out.push(item);
     }
     return out;
+  }
+
+  function syncProductAddCartButton(btn, itemId, itemName) {
+    if (!btn) return;
+    var inCart = Boolean(itemId && state.cartIds[itemId]);
+    if (btn.classList) btn.classList.toggle("is-in-cart", inCart);
+    btn.textContent = inCart ? "已在购物车" : "加入购物车";
+    var safeName = safeString(itemName).trim() || safeString(itemId);
+    btn.setAttribute("aria-label", (inCart ? "移出购物车：" : "加入购物车：") + safeName);
+    btn.setAttribute("aria-pressed", inCart ? "true" : "false");
+  }
+
+  function syncAllProductAddCartButtons() {
+    var buttons = document.querySelectorAll(".product-add-cart[data-item-id]");
+    for (var i = 0; i < buttons.length; i += 1) {
+      var btn = buttons[i];
+      syncProductAddCartButton(
+        btn,
+        btn.getAttribute("data-item-id") || "",
+        btn.getAttribute("data-item-name") || ""
+      );
+    }
   }
 
   function buildProductCard(item) {
@@ -764,10 +823,12 @@
 
     card.appendChild(body);
 
-    /* H15 卡面右下角加购按钮：卡片是 <a>，点击须阻止默认跳转与冒泡 */
+    /* 卡面右下角双态加购按钮：卡片是 <a>，点击须阻止默认跳转与冒泡；已在购物车时再点即移出 */
     var addBtn = createEl("button", "product-add-cart", "加入购物车");
     addBtn.type = "button";
-    addBtn.setAttribute("aria-label", "加入购物车：" + item.nameZh);
+    addBtn.setAttribute("data-item-id", item.itemId);
+    addBtn.setAttribute("data-item-name", item.nameZh);
+    syncProductAddCartButton(addBtn, item.itemId, item.nameZh);
     on(addBtn, "click", function (event) {
       if (event && typeof event.preventDefault === "function") event.preventDefault();
       if (event && typeof event.stopPropagation === "function") event.stopPropagation();
@@ -777,7 +838,7 @@
     return card;
   }
 
-  /* H15 列表卡加购：api 模式 POST /api/cart/items（幂等沿用后端），成功 toast + 角标刷新；
+  /* 列表卡加购/移出双态：api 模式未加购 POST /api/cart/items，已加购 DELETE /api/cart/items/{id}；
      mock 模式引导态不写车；失败 toast 后端 message。 */
   function handleCardAddCart(item, btn) {
     if (!item || !item.itemId) return;
@@ -786,16 +847,41 @@
       return;
     }
     if (btn && btn.disabled) return;
+    var wasInCart = Boolean(state.cartIds[item.itemId]);
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "加入中…";
+      btn.textContent = wasInCart ? "移出中…" : "加入中…";
     }
     var restore = function () {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "加入购物车";
+        syncProductAddCartButton(btn, item.itemId, item.nameZh);
       }
     };
+    if (wasInCart) {
+      fetchJson("/api/cart/items/" + encodeURIComponent(item.itemId), {
+        method: "DELETE"
+      }).then(function (data) {
+        if (data && Array.isArray(data.items)) {
+          var nextIds = {};
+          for (var i = 0; i < data.items.length; i += 1) {
+            var entry = data.items[i];
+            if (entry && entry.itemId) nextIds[safeString(entry.itemId)] = true;
+          }
+          state.cartIds = nextIds;
+          state.cartCount = data.items.length;
+        } else {
+          delete state.cartIds[item.itemId];
+          state.cartCount = Math.max(0, state.cartCount - 1);
+        }
+        updateCartBadges(state.cartCount);
+        syncAllProductAddCartButtons();
+        showToast("已移出购物车");
+      }).catch(function (err) {
+        showToast(friendlyErrorMessage(err, "移出失败，请稍后重试"));
+      }).then(restore);
+      return;
+    }
     fetchJson("/api/cart/items", {
       method: "POST",
       body: JSON.stringify({ itemId: item.itemId })
@@ -803,11 +889,11 @@
       if (!data || typeof data !== "object" || !data.itemId) {
         throw makeRequestError("加购失败，请稍后重试", "BAD_RESPONSE");
       }
-      // 幂等重加也刷新角标（自愈漂移），已知项 toast 与详情页对齐
       var known = Boolean(state.cartIds[item.itemId]);
       state.cartIds[item.itemId] = true;
       if (!known) state.cartCount += 1;
       updateCartBadges(state.cartCount);
+      syncAllProductAddCartButtons();
       showToast(known ? "已在购物车" : "已加入购物车");
     }).catch(function (err) {
       showToast(friendlyErrorMessage(err, "加购失败，请稍后重试"));
@@ -851,6 +937,7 @@
       state.items = items;
       updateMallCounts();
       updateMallTabs();
+      refreshMallCoupons();
       if (!items.length) {
         showMallEmpty();
         return;
@@ -860,17 +947,40 @@
       if (seq !== state.loadSeq) return;
       state.items = [];
       updateMallCounts();
+      refreshMallCoupons();
       showMallError(err);
     });
   }
 
-  /* OOTD 横幅模特卡：整卡与「试穿同款」同指 play.html?stay=1&recommend=<上装>,<下装>，透传 mode/query */
+  /* 构造跳转 play.html 的链接：只透传白名单参数（mode/userId/ref/apiBase），杜绝旧 recommend/gender 串扰 */
+  function buildPlayTryonHref(recommendIds, gender) {
+    var parts = ["stay=1"];
+    var params = getUrlParams();
+    var mode = carryMode();
+    if (mode) parts.push("mode=" + encodeURIComponent(mode));
+    var carryKeys = ["userId", "ref", "apiBase"];
+    for (var i = 0; i < carryKeys.length; i += 1) {
+      var key = carryKeys[i];
+      var val = paramVal(params, key);
+      if (val) parts.push(key + "=" + encodeURIComponent(val));
+    }
+    var cleanIds = safeString(recommendIds).replace(/\s+/g, "").replace(/[^A-Za-z0-9_,-]/g, "");
+    if (cleanIds) parts.push("recommend=" + cleanIds);
+    var cleanGender = safeString(gender).trim().toLowerCase();
+    if (cleanGender === "male" || cleanGender === "female") {
+      parts.push("gender=" + cleanGender);
+    }
+    return "play.html?" + parts.join("&");
+  }
+
+  /* OOTD 横幅模特卡：整卡与「试穿同款」同指 play.html?stay=1&recommend=<上装>,<下装>&gender=<男/女> */
   function wireOotdCards() {
     var cards = document.querySelectorAll(".ootd-card[data-recommend]");
     for (var i = 0; i < cards.length; i += 1) {
       var ids = safeString(cards[i].getAttribute("data-recommend")).replace(/\s+/g, "");
       if (!ids) continue;
-      cards[i].setAttribute("href", appendCurrentQuery("play.html?stay=1&recommend=" + ids));
+      var gender = safeString(cards[i].getAttribute("data-gender")).trim().toLowerCase();
+      cards[i].setAttribute("href", buildPlayTryonHref(ids, gender));
     }
   }
 
@@ -996,23 +1106,22 @@
 
     var rawRank = toFiniteNumber(post.rank);
     var rank = (rawRank !== null && rawRank >= 1) ? Math.floor(rawRank) : (index + 1);
-    var isHidden = Boolean(post.isHiddenSet) || Boolean(safeString(post.hiddenSetId).trim());
+    var postGender = safeString(post.gender).trim().toLowerCase() === "male" ? "male" : "female";
     var styleTitle = safeString(post.styleTitle).trim() || "穿搭广场搭配";
     var recommend = topId + "," + bottomId;
 
     var card = document.createElement("a");
     card.className = "ootd-card";
     card.setAttribute("data-recommend", recommend);
-    card.setAttribute("href", "play.html?stay=1&recommend=" + recommend);
-    card.setAttribute("aria-label", "第 " + rank + " 名穿搭：" + styleTitle);
+    card.setAttribute("data-gender", postGender);
+    card.setAttribute("href", buildPlayTryonHref(recommend, postGender));
+    card.setAttribute("aria-label", "人气第" + rank + "穿搭：" + styleTitle);
 
     var badge;
-    if (isHidden) {
-      badge = createEl("span", "ootd-card-badge ootd-card-badge--purple", "✨ 隐藏限定");
-    } else if (rank === 1) {
-      badge = createEl("span", "ootd-card-badge ootd-card-badge--gold", "👑 NO.1 人气");
+    if (rank === 1) {
+      badge = createEl("span", "ootd-card-badge ootd-card-badge--gold", "👑 人气第1");
     } else {
-      badge = createEl("span", "ootd-card-badge ootd-card-badge--pink", "🔥 NO." + rank + " 人气");
+      badge = createEl("span", "ootd-card-badge ootd-card-badge--pink", "🔥 人气第" + rank);
     }
     card.appendChild(badge);
 
@@ -1073,8 +1182,188 @@
     });
   }
 
+  /* ------------------------------------------------------------------------
+     轻量「我的卡券」抽屉（mall.html 底栏「卡券」）
+     ------------------------------------------------------------------------ */
+
+  function formatCouponTime(isoStr) {
+    if (!isoStr) return "";
+    var d = new Date(isoStr);
+    if (isNaN(d.getTime())) return "";
+    function pad(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
+    return (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function getMallCoupons() {
+    var root = getOOTD();
+    if (!root || !root.DataService || typeof root.DataService.getUserCoupons !== "function") {
+      return [];
+    }
+    var act = typeof root.DataService.getActiveActivity === "function"
+      ? root.DataService.getActiveActivity()
+      : null;
+    try {
+      return root.DataService.getUserCoupons(act, state.userId) || [];
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function buildCouponCardNode(coupon) {
+    var isFreeShip = coupon.type === "free_shipping";
+    var cardClass = "coupon-card"
+      + (isFreeShip ? " coupon-card--freeship" : "")
+      + (coupon.used ? " coupon-card--used" : "");
+    var card = createEl("div", cardClass);
+
+    var left = createEl("div", "coupon-card-left");
+    if (isFreeShip) {
+      left.appendChild(createEl("div", "coupon-card-value coupon-card-value--text", "免运费"));
+      left.appendChild(createEl("div", "coupon-card-rule", "权益一次"));
+    } else if (coupon.type === "coupon" && Number(coupon.value) > 0) {
+      var valNum = Number(coupon.value);
+      var valText = "$" + (valNum % 1 === 0 ? String(valNum) : valNum.toFixed(2));
+      left.appendChild(createEl("div", "coupon-card-value", valText));
+      var minNum = Number(coupon.minSpend) || 0;
+      left.appendChild(createEl("div", "coupon-card-rule", minNum > 0 ? ("满$" + (minNum % 1 === 0 ? minNum : minNum.toFixed(2)) + "可用") : "无门槛"));
+    } else {
+      left.appendChild(createEl("div", "coupon-card-value coupon-card-value--text", "好礼"));
+      left.appendChild(createEl("div", "coupon-card-rule", "大促权益"));
+    }
+    card.appendChild(left);
+
+    var main = createEl("div", "coupon-card-main");
+    var info = createEl("div", "coupon-card-info");
+    info.appendChild(createEl("p", "coupon-card-name", coupon.name || "大促优惠券"));
+
+    var metaParts = [];
+    if (coupon.used) {
+      if (coupon.usedOrderNo) metaParts.push("订单 " + coupon.usedOrderNo);
+      var usedTime = formatCouponTime(coupon.usedAt);
+      if (usedTime) metaParts.push(usedTime + " 核销");
+    } else {
+      var wonTime = formatCouponTime(coupon.wonAt);
+      if (wonTime) metaParts.push(wonTime + " 领取");
+      if (isFreeShip) metaParts.push("下单自动生效（演示）");
+    }
+    if (metaParts.length) {
+      info.appendChild(createEl("p", "coupon-card-meta", metaParts.join(" · ")));
+    }
+    main.appendChild(info);
+
+    if (coupon.used) {
+      main.appendChild(createEl("span", "coupon-status-pill", "已使用"));
+    } else if (isFreeShip) {
+      var shipLink = createEl("a", "coupon-card-action", "去购物");
+      shipLink.setAttribute("href", appendMode("cart.html"));
+      main.appendChild(shipLink);
+    } else {
+      var useLink = createEl("a", "coupon-card-action", "去使用");
+      useLink.setAttribute("href", appendMode("cart.html"));
+      main.appendChild(useLink);
+    }
+
+    card.appendChild(main);
+    return card;
+  }
+
+  function renderCouponSheet(coupons) {
+    var list = Array.isArray(coupons) ? coupons : getMallCoupons();
+    var avail = [];
+    var used = [];
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i] && list[i].used) used.push(list[i]);
+      else if (list[i]) avail.push(list[i]);
+    }
+    setText(dom.couponSheetSummary, avail.length + " 张可用");
+
+    if (!avail.length && !used.length) {
+      if (dom.couponSheetEmpty) dom.couponSheetEmpty.hidden = false;
+      if (dom.couponAvailSection) dom.couponAvailSection.hidden = true;
+      if (dom.couponUsedSection) dom.couponUsedSection.hidden = true;
+      if (dom.couponSheetFooter) dom.couponSheetFooter.hidden = true;
+      return;
+    }
+
+    if (dom.couponSheetEmpty) dom.couponSheetEmpty.hidden = true;
+    if (dom.couponSheetFooter) dom.couponSheetFooter.hidden = false;
+
+    if (dom.couponAvailSection && dom.couponAvailList) {
+      clearChildren(dom.couponAvailList);
+      if (avail.length) {
+        var availFrag = document.createDocumentFragment();
+        for (var a = 0; a < avail.length; a += 1) {
+          availFrag.appendChild(buildCouponCardNode(avail[a]));
+        }
+        dom.couponAvailList.appendChild(availFrag);
+        dom.couponAvailSection.hidden = false;
+      } else {
+        dom.couponAvailSection.hidden = true;
+      }
+    }
+
+    if (dom.couponUsedSection && dom.couponUsedList) {
+      clearChildren(dom.couponUsedList);
+      if (used.length) {
+        var usedFrag = document.createDocumentFragment();
+        for (var u = 0; u < used.length; u += 1) {
+          usedFrag.appendChild(buildCouponCardNode(used[u]));
+        }
+        dom.couponUsedList.appendChild(usedFrag);
+        dom.couponUsedSection.hidden = false;
+      } else {
+        dom.couponUsedSection.hidden = true;
+      }
+    }
+  }
+
+  function refreshMallCoupons() {
+    var coupons = getMallCoupons();
+    var availCount = 0;
+    for (var i = 0; i < coupons.length; i += 1) {
+      if (coupons[i] && !coupons[i].used) availCount += 1;
+    }
+    if (dom.couponBadge) {
+      dom.couponBadge.textContent = String(availCount);
+      dom.couponBadge.hidden = availCount <= 0;
+    }
+    if (dom.couponTab) {
+      dom.couponTab.setAttribute("aria-label", "我的卡券，" + availCount + " 张可用");
+    }
+    if (dom.couponSheetBackdrop && !dom.couponSheetBackdrop.hidden) {
+      renderCouponSheet(coupons);
+    }
+  }
+
+  function openCouponSheet() {
+    if (!dom.couponSheetBackdrop) return;
+    setLinkHref("coupon-empty-go-play", buildPlayTryonHref("", ""));
+    setLinkHref("coupon-footer-go-play", buildPlayTryonHref("", ""));
+    renderCouponSheet(getMallCoupons());
+    dom.couponSheetBackdrop.hidden = false;
+    if (dom.couponTab) dom.couponTab.setAttribute("aria-expanded", "true");
+    if (dom.couponSheetClose && typeof dom.couponSheetClose.focus === "function") {
+      dom.couponSheetClose.focus();
+    }
+  }
+
+  function closeCouponSheet() {
+    if (!dom.couponSheetBackdrop || dom.couponSheetBackdrop.hidden) return;
+    dom.couponSheetBackdrop.hidden = true;
+    if (dom.couponTab) {
+      dom.couponTab.setAttribute("aria-expanded", "false");
+      if (typeof dom.couponTab.focus === "function") {
+        dom.couponTab.focus();
+      }
+    }
+  }
+
   function cacheMallDom() {
     dom.topBackBtn = $("top-back-btn");
+    dom.searchInput = $("mall-search-input");
+    dom.searchBtn = $("mall-search-btn");
     dom.mallGrid = $("mall-grid");
     dom.mallLoading = $("mall-loading");
     dom.skeletonGrid = $("skeleton-grid");
@@ -1083,23 +1372,93 @@
     dom.mallRetryBtn = $("mall-retry-btn");
     dom.mallErrorBack = $("mall-error-back");
     dom.mallEmpty = $("mall-empty");
+    dom.mallEmptyTitle = dom.mallEmpty ? dom.mallEmpty.querySelector(".state-title") : null;
+    dom.mallEmptyDesc = dom.mallEmpty ? dom.mallEmpty.querySelector(".state-desc") : null;
     dom.mallEmptyReset = $("mall-empty-reset");
     dom.categoryTabs = document.querySelectorAll(".category-tab");
+    dom.couponTab = $("mall-coupon-tab");
+    dom.couponBadge = $("mall-coupon-badge");
+    dom.couponSheetBackdrop = $("coupon-sheet-backdrop");
+    dom.couponSheetClose = $("btn-close-coupon-sheet");
+    dom.couponSheetSummary = $("coupon-sheet-summary");
+    dom.couponSheetEmpty = $("coupon-sheet-empty");
+    dom.couponEmptyGoPlay = $("coupon-empty-go-play");
+    dom.couponAvailSection = $("coupon-avail-section");
+    dom.couponAvailList = $("coupon-avail-list");
+    dom.couponUsedSection = $("coupon-used-section");
+    dom.couponUsedList = $("coupon-used-list");
+    dom.couponSheetFooter = $("coupon-sheet-footer");
+    dom.couponFooterGoPlay = $("coupon-footer-go-play");
+  }
+
+  function applyMallSearch() {
+    var next = dom.searchInput ? safeString(dom.searchInput.value) : "";
+    state.searchQuery = next;
+    if (!state.items.length) return;
+    renderMallGrid();
   }
 
   function initMallPage() {
     markEntryMallSeen();
     cacheMallDom();
     state.userId = getUserId(getUrlParams());
-    // H14：购物车入口下移底栏（角标 id 沿用 top-cart-badge）；H16：小游戏入口在横幅头行右上
+    // 底栏「虚拟试穿」与横幅「我也配一套」均进入 play.html?stay=1（仅透传白名单参数）
     setLinkHref("mall-cart-tab", appendMode("cart.html"));
-    setLinkHref("mall-error-back", appendCurrentQuery("play.html"));
-    // 底栏「穿搭广场」与横幅「猜价小游戏」：透传 mode/query；play 链接带 stay=1，避免首访被重定向回商城
-    setLinkHref("mall-plaza-tab", appendCurrentQuery("plaza.html"));
-    setLinkHref("ootd-game-link", appendCurrentQuery("play.html?stay=1"));
+    setLinkHref("mall-error-back", buildPlayTryonHref("", ""));
+    setLinkHref("mall-tryon-tab", buildPlayTryonHref("", ""));
+    setLinkHref("ootd-game-link", buildPlayTryonHref("", ""));
+    setLinkHref("coupon-empty-go-play", buildPlayTryonHref("", ""));
+    setLinkHref("coupon-footer-go-play", buildPlayTryonHref("", ""));
     wireOotdCards();
     wireOotdSlider();
     bindBackButton(dom.topBackBtn);
+
+    if (dom.couponTab) {
+      on(dom.couponTab, "click", openCouponSheet);
+    }
+    if (dom.couponSheetClose) {
+      on(dom.couponSheetClose, "click", closeCouponSheet);
+    }
+    if (dom.couponSheetBackdrop) {
+      on(dom.couponSheetBackdrop, "click", function (event) {
+        if (event && event.target === dom.couponSheetBackdrop) {
+          closeCouponSheet();
+        }
+      });
+    }
+    on(document, "keydown", function (event) {
+      if (event && event.key === "Escape" && dom.couponSheetBackdrop && !dom.couponSheetBackdrop.hidden) {
+        closeCouponSheet();
+      }
+    });
+    on(global, "pageshow", function () {
+      refreshMallCoupons();
+    });
+    on(document, "visibilitychange", function () {
+      if (!document.hidden) refreshMallCoupons();
+    });
+    on(global, "storage", function () {
+      refreshMallCoupons();
+    });
+
+    if (dom.searchInput) {
+      on(dom.searchInput, "input", applyMallSearch);
+      on(dom.searchInput, "search", applyMallSearch);
+      on(dom.searchInput, "keydown", function (event) {
+        if (event && event.key === "Enter") {
+          if (typeof event.preventDefault === "function") event.preventDefault();
+          applyMallSearch();
+        }
+      });
+    }
+    if (dom.searchBtn) {
+      on(dom.searchBtn, "click", function () {
+        if (dom.searchInput && typeof dom.searchInput.focus === "function") {
+          dom.searchInput.focus();
+        }
+        applyMallSearch();
+      });
+    }
 
     for (var i = 0; i < dom.categoryTabs.length; i += 1) {
       (function (tab) {
@@ -1114,12 +1473,15 @@
     });
     on(dom.mallEmptyReset, "click", function () {
       state.filter = "all";
+      state.searchQuery = "";
+      if (dom.searchInput) dom.searchInput.value = "";
       updateMallTabs();
       renderMallGrid();
     });
 
     renderMallSkeletons();
     updateMallTabs();
+    refreshMallCoupons();
     state.badgePromise = refreshCartBadge();
     loadMallCatalog();
     // H23：目录加载发起后拉取广场人气榜重建横幅卡（仅 api 模式，失败保留静态卡）

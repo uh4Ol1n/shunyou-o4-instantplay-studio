@@ -6,13 +6,14 @@
   <meta name="theme-color" content="#FFFFFF">
   <title>我的购物车 · SHEIN 商城</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="styles/mall.css">
+  <link rel="stylesheet" href="styles/mall.css?v=20261221m">
 </head>
 <body data-page="cart">
   <div id="cart-app" class="page-shell cart-shell">
     <header class="top-bar">
       <button type="button" id="top-back-btn" class="top-back-btn" aria-label="返回">‹</button>
       <h1 id="cart-title" class="top-title">我的购物车</h1>
+      <a id="cart-tryon-btn" class="top-tryon-link" href="play.html?stay=1" aria-label="前往虚拟试穿">👗 去试穿</a>
     </header>
 
     <main id="cart-main" class="cart-main">
@@ -51,43 +52,6 @@
       </div>
 
       <div id="cart-list" class="cart-list" role="list" aria-label="购物车商品列表" aria-busy="false" hidden></div>
-
-      <section class="cart-import-section" aria-label="导入我的单品图">
-        <h3 class="cart-import-title">📤 导入我的单品图</h3>
-        <p class="cart-import-hint">支持 JPG / PNG / WebP，不超过 5MB；系统会自动去白边裁剪并加入购物车。</p>
-        <label class="cart-field-label" for="cart-import-file">选择商品图片</label>
-        <input type="file" id="cart-import-file" class="cart-input cart-file-input" accept="image/jpeg,image/png,image/webp">
-        <label class="cart-field-label" for="cart-import-name">商品名称</label>
-        <input type="text" id="cart-import-name" class="cart-input" maxlength="60" placeholder="例如：燕麦色法式针织开衫（1-60字）" autocomplete="off">
-        <div class="cart-import-grid">
-          <div>
-            <label class="cart-field-label" for="cart-import-gender">适用性别</label>
-            <select id="cart-import-gender" class="cart-input">
-              <option value="female">女装</option>
-              <option value="male">男装</option>
-            </select>
-          </div>
-          <div>
-            <label class="cart-field-label" for="cart-import-slot">单品部位</label>
-            <select id="cart-import-slot" class="cart-input">
-              <option value="top">上衣</option>
-              <option value="bottom">下装</option>
-            </select>
-          </div>
-        </div>
-        <div class="cart-import-grid">
-          <div>
-            <label class="cart-field-label" for="cart-import-orig-price">原价 USD（可选）</label>
-            <input type="number" id="cart-import-orig-price" class="cart-input" min="0" step="0.01" inputmode="decimal" placeholder="39.99">
-          </div>
-          <div>
-            <label class="cart-field-label" for="cart-import-price">现价 USD（可选）</label>
-            <input type="number" id="cart-import-price" class="cart-input" min="0" step="0.01" inputmode="decimal" placeholder="27.99">
-          </div>
-        </div>
-        <div id="cart-import-error" class="cart-import-error" role="alert" hidden></div>
-        <button type="button" id="btn-cart-import" class="btn-primary cart-import-submit">🧺 智能裁剪并导入购物车</button>
-      </section>
     </main>
 
     <div id="cart-bottom-bar" class="cart-bottom-bar" hidden>
@@ -111,9 +75,9 @@
     </div>
   </noscript>
 
-  <script defer src="js/mock-data.js"></script>
-  <script defer src="js/adapter.js"></script>
-  <script defer src="js/data-service.js"></script>
-  <script defer src="js/shopflow-app.js"></script>
+  <script defer src="js/mock-data.js?v=20261221m"></script>
+  <script defer src="js/adapter.js?v=20261221m"></script>
+  <script defer src="js/data-service.js?v=20261221m"></script>
+  <script defer src="js/shopflow-app.js?v=20261221m"></script>
 </body>
 </html>

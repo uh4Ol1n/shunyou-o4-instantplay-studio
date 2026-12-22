@@ -146,6 +146,41 @@ body[data-page="mall"] .top-title {
   text-align: left;
 }
 
+body[data-page="cart"] .top-title {
+  padding-left: 2px;
+  text-align: left;
+  font-size: 15.5px;
+}
+
+.top-tryon-link {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  margin-right: 4px;
+  padding: 0 11px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #FF4D88 0%, #FF2D6F 100%);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(255, 45, 111, 0.25);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.top-tryon-link:active {
+  transform: scale(0.96);
+  opacity: 0.9;
+}
+
+.top-tryon-link:focus-visible {
+  outline: 2px solid #FF2D6F;
+  outline-offset: 2px;
+}
+
 .top-plaza-link {
   flex: 0 0 auto;
   display: inline-flex;
@@ -441,25 +476,26 @@ body[data-page="mall"] .top-title {
   text-overflow: ellipsis;
 }
 
-/* H16 小游戏入口：白字 12px 半透明白底胶囊，靠右 */
+/* 小游戏入口：深紫底上使用暖金琥珀高对比渐变配深棕粗体字 */
 .ootd-game-link {
   flex: 0 0 auto;
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  height: 22px;
-  padding: 0 9px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #FFFFFF;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #FFE066 0%, #FFB020 100%);
+  color: #3D1A00;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(255, 176, 32, 0.42);
 }
 
 .ootd-game-link:active {
-  background: rgba(255, 255, 255, 0.3);
+  background: linear-gradient(135deg, #F5C73D 0%, #E89611 100%);
 }
 
 .ootd-banner-hot {
@@ -628,35 +664,47 @@ body[data-page="mall"] .top-title {
 .search-input {
   width: 100%;
   height: 34px;
-  padding: 0 40px 0 14px;
+  padding: 0 42px 0 14px;
   border: 1px solid var(--mall-border);
   border-radius: 17px;
   background: #F7F7F7;
-  color: #999999;
+  color: var(--mall-text);
   font-size: 13px;
   outline: none;
+  transition: border-color 0.16s ease, background 0.16s ease;
 }
 
-.search-input:disabled {
-  opacity: 1;
-  color: #999999;
-  -webkit-text-fill-color: #999999;
-  cursor: not-allowed;
+.search-input:focus {
+  border-color: var(--mall-pink, #FF2D6F);
+  background: #FFFFFF;
 }
 
 .search-input::placeholder {
-  color: #AAAAAA;
+  color: #999999;
 }
 
-/* 搜索框右侧相机图标：纯装饰（aria-hidden） */
-.search-camera {
+/* 搜索框右侧放大镜按钮 */
+.search-btn {
   position: absolute;
   top: 50%;
-  right: 24px;
+  right: 16px;
   display: inline-flex;
-  margin-top: -9px;
-  color: #AAAAAA;
-  pointer-events: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 15px;
+  background: transparent;
+  color: #666666;
+  transform: translateY(-50%);
+}
+
+.search-btn:hover,
+.search-btn:active {
+  color: var(--mall-pink, #FF2D6F);
+  background: rgba(255, 45, 111, 0.08);
 }
 
 .category-tabs {
@@ -837,6 +885,13 @@ body[data-page="mall"] .tag-chip {
   cursor: default;
 }
 
+.product-add-cart.is-in-cart {
+  background: #E8F8F0;
+  color: #138A52;
+  border: 1px solid #9ADBB9;
+  box-shadow: none;
+}
+
 body[data-page="mall"] .tag-row {
   padding-right: 76px;
 }
@@ -848,8 +903,8 @@ body[data-page="mall"] .page-shell {
 }
 
 /* --------------------------------------------------------------------------
-   H14 白色传统底栏（mall.html）：五等分格 商城（当前粉）/ 分类（装饰禁用）/
-   穿搭广场 / 购物车（带角标）/ 我的（装饰禁用）；线性 SVG 图标、固定底部 + 安全区。
+   白色传统底栏（mall.html）：四等分全活 商城（当前粉）/ 卡券（带可用角标）/
+   虚拟试穿 / 购物车（带角标）；线性 SVG 图标、固定底部 + 安全区。
    沿用 .mall-tabbar 类名，使下方 embed 隐藏规则继续生效。
    -------------------------------------------------------------------------- */
 
@@ -873,6 +928,10 @@ body[data-page="mall"] .page-shell {
   position: relative;
   flex: 1 1 0;
   min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -883,6 +942,19 @@ body[data-page="mall"] .page-shell {
   line-height: 1.2;
   text-align: center;
   white-space: nowrap;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: color 0.15s ease, transform 0.12s ease;
+}
+
+button.mall-tabbar-item:active,
+a.mall-tabbar-item:active {
+  transform: scale(0.96);
+}
+
+.mall-tabbar-item:focus-visible {
+  outline: 2px solid #FF2D6F;
+  outline-offset: -3px;
 }
 
 /* 当前页「商城」：图标与文字激活粉 */
@@ -911,10 +983,18 @@ body[data-page="mall"] .page-shell {
   display: block;
 }
 
-/* 购物车格角标：沿用共用 .cart-badge，定位改挂图标右上角 */
+/* 购物车/卡券格角标：沿用共用 .cart-badge，定位改挂图标右上角 */
 .mall-tabbar .cart-badge {
   top: -5px;
   right: -11px;
+}
+
+.coupon-badge {
+  background: #FF2D6F;
+}
+
+.coupon-badge[hidden] {
+  display: none !important;
 }
 
 /* --------------------------------------------------------------------------
@@ -927,6 +1007,7 @@ body.is-embed .top-bar,
 body.is-embed .search-row,
 body.is-embed .ootd-banner,
 body.is-embed .mall-tabbar,
+body.is-embed .coupon-sheet-backdrop,
 body.is-embed .mall-footer {
   display: none;
 }
@@ -1914,4 +1995,480 @@ body.is-embed .category-tabs {
   .cart-import-section {
     padding: 8px 10px;
   }
+}
+
+/* --------------------------------------------------------------------------
+   轻量「我的卡券」底部抽屉（mall.html）
+   -------------------------------------------------------------------------- */
+
+.coupon-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(18, 22, 31, 0.48);
+  animation: couponBackdropIn 0.18s ease-out;
+}
+
+@keyframes couponBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.coupon-sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  max-height: 74dvh;
+  max-height: 74vh;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-radius: 18px 18px 0 0;
+  background: #F7F7F9;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  animation: couponSheetUp 0.22s cubic-bezier(0.22, 0.85, 0.32, 1);
+}
+
+@keyframes couponSheetUp {
+  from {
+    transform: translateY(28px);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.coupon-sheet-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 14px 12px 16px;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--mall-border);
+}
+
+.coupon-sheet-head-info {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.coupon-sheet-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--mall-text);
+}
+
+.coupon-sheet-summary {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FFF0F5;
+  color: #E11D5F;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.coupon-sheet-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #F2F3F5;
+  color: #555555;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.coupon-sheet-close:active {
+  background: #E5E7EB;
+}
+
+.coupon-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.coupon-sheet-empty {
+  padding: 26px 16px 22px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px dashed #E2E4E9;
+  text-align: center;
+}
+
+.coupon-empty-icon {
+  margin-bottom: 8px;
+  font-size: 36px;
+  line-height: 1;
+}
+
+.coupon-empty-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--mall-text);
+}
+
+.coupon-empty-desc {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #777777;
+}
+
+.coupon-empty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FF4D88 0%, #FF2D6F 100%);
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(255, 45, 111, 0.28);
+}
+
+.coupon-group + .coupon-group {
+  margin-top: 16px;
+}
+
+.coupon-group-title {
+  margin: 0 0 8px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #666666;
+}
+
+.coupon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.coupon-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid #F6D2DE;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+}
+
+.coupon-card-left {
+  flex: 0 0 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 8px;
+  background: linear-gradient(145deg, #FF5C8D 0%, #FF2D6F 100%);
+  color: #FFFFFF;
+  text-align: center;
+  border-right: 1px dashed rgba(255, 255, 255, 0.55);
+}
+
+.coupon-card--freeship {
+  border-color: #D5E4FA;
+}
+
+.coupon-card--freeship .coupon-card-left {
+  background: linear-gradient(145deg, #4B8EFF 0%, #2F6FE4 100%);
+}
+
+.coupon-card-value {
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.coupon-card-value--text {
+  font-size: 17px;
+}
+
+.coupon-card-rule {
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  opacity: 0.94;
+}
+
+.coupon-card-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.coupon-card-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.coupon-card-name {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mall-text);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.coupon-card-meta {
+  margin: 0;
+  font-size: 11px;
+  color: #888888;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.coupon-card-action {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #FF2D6F;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.coupon-card--freeship .coupon-card-action {
+  background: #2F6FE4;
+}
+
+.coupon-card--used {
+  border-color: #E5E7EB;
+  opacity: 0.68;
+}
+
+.coupon-card--used .coupon-card-left {
+  background: #B8BDC7;
+}
+
+.coupon-card--used .coupon-card-name {
+  color: #666666;
+}
+
+.coupon-status-pill {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #CFD4DC;
+  background: #F3F4F6;
+  color: #777D88;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.coupon-sheet-footer {
+  flex: 0 0 auto;
+  padding: 10px 16px 12px;
+  background: #FFFFFF;
+  border-top: 1px solid var(--mall-border);
+  text-align: center;
+}
+
+.coupon-footer-link {
+  display: inline-block;
+  color: #E11D5F;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   pay.html 优惠券选择与切换
+   -------------------------------------------------------------------------- */
+
+.pay-coupon-box {
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px dashed #F0E6E8;
+}
+
+.pay-coupon-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #F6D2DE;
+  border-radius: 8px;
+  background: #FFF9FB;
+  color: var(--mall-text);
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.pay-coupon-trigger:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.pay-coupon-label {
+  flex: 0 0 auto;
+  font-weight: 600;
+  color: #555555;
+}
+
+.pay-coupon-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+  color: var(--mall-red);
+  font-weight: 600;
+}
+
+.pay-coupon-value.is-muted {
+  color: #888888;
+  font-weight: 500;
+}
+
+.pay-coupon-arrow {
+  flex: 0 0 auto;
+  color: #888888;
+  font-size: 11px;
+  transition: transform 0.15s ease;
+}
+
+.pay-coupon-trigger[aria-expanded="true"] .pay-coupon-arrow {
+  transform: rotate(180deg);
+}
+
+.pay-coupon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.pay-coupon-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #EAECEF;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: var(--mall-text);
+  font-size: 12px;
+  text-align: left;
+}
+
+.pay-coupon-option.is-selected {
+  border-color: #FF2D6F;
+  background: #FFF5F8;
+}
+
+.pay-coupon-option.is-ineligible,
+.pay-coupon-option:disabled {
+  opacity: 0.58;
+  background: #F8F9FA;
+  cursor: not-allowed;
+}
+
+.pay-coupon-opt-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pay-coupon-opt-title {
+  font-weight: 700;
+  color: var(--mall-text);
+}
+
+.pay-coupon-opt-sub {
+  font-size: 11px;
+  color: #888888;
+}
+
+.pay-coupon-opt-sub--warn {
+  color: #B45309;
+}
+
+.pay-coupon-opt-right {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--mall-red);
+  white-space: nowrap;
+}
+
+.pay-coupon-opt-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1.5px solid #D0D5DD;
+  font-size: 10px;
+  color: transparent;
+}
+
+.pay-coupon-option.is-selected .pay-coupon-opt-check {
+  border-color: #FF2D6F;
+  background: #FF2D6F;
+  color: #FFFFFF;
+}
+
+.pay-coupon-empty-link {
+  display: inline-block;
+  margin-top: 2px;
+  padding-top: 4px;
+  color: #888888;
+  font-size: 12px;
+  text-align: right;
+}
+
+.pay-coupon-empty-link:hover {
+  color: #E11D5F;
 }
