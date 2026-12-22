@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#050507">
-  <title>瞬游工坊 · 三屏镜像演示 (中屏主控 · 左右实时同步)</title>
+  <title>瞬游工坊 · 三屏实时画面投影 (3840×1152)</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FF2D6F'/%3E%3Cpath d='M10 11L16 8L22 11L24 16L21 17V24H11V17L8 16Z' fill='%23FFF'/%3E%3C/svg%3E">
   <style>
     * {
@@ -21,7 +21,7 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
-    /* 3840×1152 (10:3) 固定大屏舞台，左右安全边距各 192px，纯三台手机居中均布 */
+    /* 3840×1152 (10:3) 固定大屏舞台，左右安全边距各 192px，三台手机均布居中 */
     .stage {
       position: absolute;
       left: 50%;
@@ -37,23 +37,27 @@
       justify-content: space-between;
       padding: 0 192px;
     }
-    /* outline 不占布局空间，430×932 × 1.150214 = 494.59×1072，确保右/底 0px 裁切 */
+    /* outline 不占布局空间，430×932 × 1.150214 = 494.59×1072，右/底 0px 裁切 */
     .phone {
+      position: relative;
       width: 495px;
       height: 1072px;
       border-radius: 54px;
       border: 0;
       outline: 5px solid #2A2B31;
       overflow: hidden;
-      background: #000000;
+      background: #0B0C10;
       flex: none;
       box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.05), 0 28px 80px rgba(0, 0, 0, 0.72);
     }
-    /* 左右两台设为只读镜像，所有鼠标/触摸操作均以中间主控手机为准 */
-    .phone.is-follower iframe {
-      pointer-events: none;
+    /* 中间唯一真实手机的裁切捕获区 */
+    .phone-capture-box {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #FFFFFF;
     }
-    .phone iframe {
+    .phone-capture-box iframe {
       width: 430px;
       height: 932px;
       border: 0;
@@ -62,14 +66,144 @@
       display: block;
       background: #FFFFFF;
     }
+    /* 左右两台纯 GPU 视频/画布实时投影：零脚本运行、不可点击、永不卡顿、永不同步错位 */
+    .phone.is-projection {
+      pointer-events: none;
+      user-select: none;
+    }
+    .projection-media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: fill;
+      background: #0B0C10;
+    }
+    .projection-media[hidden] {
+      display: none;
+    }
+    .projection-standby {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: rgba(245, 244, 248, 0.42);
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-align: center;
+      padding: 32px;
+    }
+    .projection-standby[hidden] {
+      display: none;
+    }
+    .projection-standby-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255, 186, 215, 0.55);
+      box-shadow: 0 0 18px rgba(255, 186, 215, 0.45);
+    }
+    /* 开启投影前才显示的极简浮层按钮，开启后自动彻底隐藏不留任何痕迹 */
+    .projection-launcher {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(18, 20, 28, 0.88);
+      border: 1px solid rgba(255, 186, 215, 0.42);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+    }
+    .projection-launcher[hidden] {
+      display: none;
+    }
+    .btn-start-projection {
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 18px;
+      background: linear-gradient(135deg, #FF2D6F, #FF6B9D);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-start-projection:hover {
+      filter: brightness(1.06);
+    }
+    .projection-tip {
+      color: rgba(245, 244, 248, 0.82);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    .projection-error {
+      color: #FDA4AF;
+      font-size: 12px;
+      max-width: 340px;
+    }
+    .projection-error[hidden] {
+      display: none;
+    }
+    /* 隐形离屏视频源（仅用于不支持 CropTarget 时的 Canvas 裁切回退） */
+    .hidden-source-video {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 2px;
+      height: 2px;
+      opacity: 0;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
-  <div class="stage" id="stage" aria-label="三屏镜像演示舞台">
-    <div class="phone is-follower"><iframe id="f1" name="mirror_1" title="左屏镜像手机"></iframe></div>
-    <div class="phone is-master"><iframe id="f2" name="mirror_2" title="中屏主控手机"></iframe></div>
-    <div class="phone is-follower"><iframe id="f3" name="mirror_3" title="右屏镜像手机"></iframe></div>
+  <div id="projection-launcher" class="projection-launcher" role="region" aria-label="三屏投影控制">
+    <button type="button" id="btn-start-projection" class="btn-start-projection">📺 点击开启左右屏实时投影</button>
+    <span class="projection-tip">弹窗中选「当前标签页 → 共享」后自动隐藏</span>
+    <span id="projection-error" class="projection-error" hidden></span>
   </div>
+
+  <div class="stage" id="stage" aria-label="三屏实时画面投影舞台">
+    <!-- 左屏：纯实时视频投影（不可点击） -->
+    <div class="phone is-projection" aria-hidden="true">
+      <div id="standby-left" class="projection-standby">
+        <span class="projection-standby-dot"></span>
+        <span>等待开启左侧实时投影</span>
+      </div>
+      <video id="video-left" class="projection-media" autoplay playsinline muted hidden></video>
+      <canvas id="canvas-left" class="projection-media" width="495" height="1072" hidden></canvas>
+    </div>
+
+    <!-- 中屏：全页唯一运行的真实手机 -->
+    <div class="phone is-master" id="master-phone">
+      <div class="phone-capture-box" id="master-capture-box">
+        <iframe id="master-frame" name="mirror_master" title="中屏主控手机"></iframe>
+      </div>
+    </div>
+
+    <!-- 右屏：纯实时视频投影（不可点击） -->
+    <div class="phone is-projection" aria-hidden="true">
+      <div id="standby-right" class="projection-standby">
+        <span class="projection-standby-dot"></span>
+        <span>等待开启右侧实时投影</span>
+      </div>
+      <video id="video-right" class="projection-media" autoplay playsinline muted hidden></video>
+      <canvas id="canvas-right" class="projection-media" width="495" height="1072" hidden></canvas>
+    </div>
+  </div>
+
+  <video id="source-video" class="hidden-source-video" autoplay playsinline muted></video>
 
   <script>
   (function () {
@@ -84,11 +218,25 @@
     window.addEventListener("resize", fitStage);
     fitStage();
 
-    var f1 = document.getElementById("f1");
-    var f2 = document.getElementById("f2");
-    var f3 = document.getElementById("f3");
-    var allFrames = [f1, f2, f3];
-    var followerFrames = [f1, f3];
+    var masterFrame = document.getElementById("master-frame");
+    var masterCaptureBox = document.getElementById("master-capture-box");
+    var launcher = document.getElementById("projection-launcher");
+    var btnStart = document.getElementById("btn-start-projection");
+    var errorEl = document.getElementById("projection-error");
+    var standbyLeft = document.getElementById("standby-left");
+    var standbyRight = document.getElementById("standby-right");
+    var videoLeft = document.getElementById("video-left");
+    var videoRight = document.getElementById("video-right");
+    var canvasLeft = document.getElementById("canvas-left");
+    var canvasRight = document.getElementById("canvas-right");
+    var sourceVideo = document.getElementById("source-video");
+
+    var ctxLeft = canvasLeft.getContext("2d", { alpha: false });
+    var ctxRight = canvasRight.getContext("2d", { alpha: false });
+
+    var activeStream = null;
+    var canvasRafId = 0;
+    var projectionMode = "idle"; // idle | cropTarget | canvas
 
     function readInitialParams() {
       var mode = "api";
@@ -107,558 +255,243 @@
     var currentMode = initCfg.mode;
     var currentStartPage = initCfg.startPage;
 
-    // 共享给 mirror-shim.js 的全局容器
-    window.__mirrorSeed = 20261224;
-    window.__mirrorStorage = {};
-    window.__mirrorRpc = { byKey: {} };
-    window.__mirrorNextDrawFirstPrize = false;
-
-    var lastSyncedRoute = "";
-    var activePointer = null;
-    var suppressClickUntil = 0;
-    var masterLowCartDismissedOnRoute = "";
-
-    /* 异步弹窗状态对账器：防止中屏比左右从屏早几十毫秒加载完并被用户点掉后，左右从屏迟到弹出且滞留 */
-    function reconcileFollowerOverlays() {
-      var mw;
-      var md;
-      try {
-        mw = f2.contentWindow;
-        md = f2.contentDocument;
-      } catch (_err) {
-        return;
-      }
-      if (!mw || !md) return;
-
-      var curRoute = canonicalRouteOf(mw);
-      var masterLow = md.getElementById("low-cart-overlay");
-      var masterLowDismissed = Boolean(
-        masterLow && masterLow.hidden && (
-          masterLowCartDismissedOnRoute === curRoute ||
-          (mw.OOTDApp && mw.OOTDApp.PlayApp && typeof mw.OOTDApp.PlayApp.getState === "function" &&
-            mw.OOTDApp.PlayApp.getState() && mw.OOTDApp.PlayApp.getState().enterRecommendToastShown)
-        )
-      );
-
-      var masterAward = md.getElementById("title-award-overlay");
-      var masterAwardHidden = Boolean(masterAward && masterAward.hidden);
-
-      forEachFollower(function (_fw, fd) {
-        if (masterLowDismissed) {
-          var fLow = fd.getElementById("low-cart-overlay");
-          if (fLow && !fLow.hidden) {
-            var fBtn = fd.getElementById("btn-low-cart-confirm");
-            if (fBtn && typeof fBtn.click === "function") {
-              fBtn.click();
-            } else {
-              fLow.hidden = true;
-            }
-          }
-        }
-        if (masterAwardHidden) {
-          var fAward = fd.getElementById("title-award-overlay");
-          if (fAward && !fAward.hidden) {
-            fAward.click();
-          }
-        }
-      });
-    }
-
-    window.setInterval(reconcileFollowerOverlays, 180);
-
-    function buildPageUrl(pageName, mirrorIdx) {
+    function buildMasterUrl(pageName) {
       var m = encodeURIComponent(currentMode);
-      var idx = encodeURIComponent(String(mirrorIdx));
-      if (pageName === "play") {
-        return "play.html?stay=1&mode=" + m + "&mirrorIdx=" + idx;
-      }
-      if (pageName === "plaza") {
-        return "plaza.html?mode=" + m + "&mirrorIdx=" + idx;
-      }
-      return "mall.html?mode=" + m + "&mirrorIdx=" + idx;
+      if (pageName === "play") return "play.html?stay=1&mode=" + m + "&mirrorDemo=1";
+      if (pageName === "plaza") return "plaza.html?mode=" + m + "&mirrorDemo=1";
+      return "mall.html?mode=" + m + "&mirrorDemo=1";
     }
 
-    function rewriteUrlForMirror(rawHref, targetIdx) {
+    function navigateMaster(pageName) {
+      var url = buildMasterUrl(pageName);
       try {
-        var u = new URL(rawHref, window.location.href);
-        u.searchParams.set("mirrorIdx", String(targetIdx));
-        return u.pathname + u.search + u.hash;
+        if (masterFrame.contentWindow && masterFrame.contentWindow.location && masterFrame.getAttribute("src")) {
+          masterFrame.contentWindow.location.replace(url);
+        } else {
+          masterFrame.setAttribute("src", url);
+        }
       } catch (_err) {
-        return rawHref;
+        masterFrame.setAttribute("src", url);
       }
     }
 
-    function canonicalRouteOf(win) {
-      try {
-        var u = new URL(win.location.href);
-        u.searchParams.delete("mirrorIdx");
-        return u.pathname + "?" + u.searchParams.toString() + u.hash;
-      } catch (_err) {
-        return "";
+    function setError(msg) {
+      if (!errorEl) return;
+      if (msg) {
+        errorEl.textContent = msg;
+        errorEl.hidden = false;
+      } else {
+        errorEl.textContent = "";
+        errorEl.hidden = true;
       }
     }
 
-    function escapeCssAttr(val) {
-      return String(val).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-    }
-
-    /* 为中屏被操作元素生成稳定路径，以便在左右从屏 100% 精准定位同一 DOM 节点 */
-    function describeElement(doc, el) {
-      if (!el || el.nodeType !== 1) return null;
-      if (el === doc.documentElement) return { kind: "docEl" };
-      if (el === doc.body) return { kind: "body" };
-
-      if (el.id) {
+    function stopProjection() {
+      if (canvasRafId) {
+        window.cancelAnimationFrame(canvasRafId);
+        canvasRafId = 0;
+      }
+      if (activeStream) {
         try {
-          var byId = doc.getElementById(el.id);
-          if (byId === el) {
-            return { kind: "id", id: el.id };
-          }
+          activeStream.getTracks().forEach(function (t) { t.stop(); });
         } catch (_e) {}
+        activeStream = null;
       }
-
-      var dataAttrs = ["data-item-id", "data-box-idx", "data-recommend", "data-post-id", "data-gender", "data-sort", "data-title-id"];
-      for (var di = 0; di < dataAttrs.length; di += 1) {
-        var attr = dataAttrs[di];
-        var val = el.getAttribute(attr);
-        if (val !== null && val !== "") {
-          var tag = el.tagName.toLowerCase();
-          var sel = tag + "[" + attr + '="' + escapeCssAttr(val) + '"]';
-          try {
-            var matches = doc.querySelectorAll(sel);
-            if (matches.length === 1 && matches[0] === el) {
-              return { kind: "selector", selector: sel };
-            }
-          } catch (_e2) {}
-        }
-      }
-
-      // 基于最近唯一锚点（#id 或 body）+ 元素标签序数构造精确 DOM 路径
-      var steps = [];
-      var cur = el;
-      var anchorId = null;
-      while (cur && cur.nodeType === 1 && cur !== doc.body && cur !== doc.documentElement) {
-        if (cur.id) {
-          try {
-            if (doc.getElementById(cur.id) === cur) {
-              anchorId = cur.id;
-              break;
-            }
-          } catch (_e3) {}
-        }
-        var parent = cur.parentElement;
-        if (!parent) break;
-        var tagName = cur.tagName;
-        var nth = 0;
-        var sib = parent.firstElementChild;
-        while (sib) {
-          if (sib === cur) break;
-          if (sib.tagName === tagName) nth += 1;
-          sib = sib.nextElementSibling;
-        }
-        steps.push({ tag: tagName, nth: nth });
-        cur = parent;
-      }
-      steps.reverse();
-      return { kind: "path", anchorId: anchorId, steps: steps };
+      videoLeft.srcObject = null;
+      videoRight.srcObject = null;
+      sourceVideo.srcObject = null;
+      videoLeft.hidden = true;
+      videoRight.hidden = true;
+      canvasLeft.hidden = true;
+      canvasRight.hidden = true;
+      standbyLeft.hidden = false;
+      standbyRight.hidden = false;
+      projectionMode = "idle";
+      launcher.hidden = false;
     }
 
-    function resolveElement(doc, desc) {
-      if (!doc || !desc) return null;
-      if (desc.kind === "docEl") return doc.documentElement;
-      if (desc.kind === "body") return doc.body;
-      if (desc.kind === "id") return doc.getElementById(desc.id);
-      if (desc.kind === "selector") {
-        try {
-          return doc.querySelector(desc.selector);
-        } catch (_e) {
-          return null;
-        }
+    function startCanvasCropLoop() {
+      canvasLeft.hidden = false;
+      canvasRight.hidden = false;
+      videoLeft.hidden = true;
+      videoRight.hidden = true;
+      standbyLeft.hidden = true;
+      standbyRight.hidden = true;
+      projectionMode = "canvas";
+
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      var targetW = Math.round(495 * dpr);
+      var targetH = Math.round(1072 * dpr);
+      if (canvasLeft.width !== targetW || canvasLeft.height !== targetH) {
+        canvasLeft.width = targetW;
+        canvasLeft.height = targetH;
+        canvasRight.width = targetW;
+        canvasRight.height = targetH;
       }
-      if (desc.kind === "path") {
-        var node = desc.anchorId ? doc.getElementById(desc.anchorId) : doc.body;
-        if (!node) return null;
-        for (var i = 0; i < desc.steps.length; i += 1) {
-          var st = desc.steps[i];
-          var found = null;
-          var count = 0;
-          var child = node.firstElementChild;
-          while (child) {
-            if (child.tagName === st.tag) {
-              if (count === st.nth) {
-                found = child;
-                break;
-              }
-              count += 1;
-            }
-            child = child.nextElementSibling;
+
+      if (ctxLeft) {
+        ctxLeft.imageSmoothingEnabled = true;
+        ctxLeft.imageSmoothingQuality = "high";
+      }
+      if (ctxRight) {
+        ctxRight.imageSmoothingEnabled = true;
+        ctxRight.imageSmoothingQuality = "high";
+      }
+
+      function renderFrame() {
+        if (!activeStream) return;
+        var vw = sourceVideo.videoWidth || 0;
+        var vh = sourceVideo.videoHeight || 0;
+        var winW = window.innerWidth || 1;
+        var winH = window.innerHeight || 1;
+        if (vw > 0 && vh > 0) {
+          var rect = masterCaptureBox.getBoundingClientRect();
+          // 按中间手机在当前视口中的相对位置精确裁剪（不会出现画中画套娃）
+          var sx = Math.max(0, (rect.left / winW) * vw);
+          var sy = Math.max(0, (rect.top / winH) * vh);
+          var sw = Math.min(vw - sx, (rect.width / winW) * vw);
+          var sh = Math.min(vh - sy, (rect.height / winH) * vh);
+          if (sw > 4 && sh > 4) {
+            if (ctxLeft) ctxLeft.drawImage(sourceVideo, sx, sy, sw, sh, 0, 0, canvasLeft.width, canvasLeft.height);
+            if (ctxRight) ctxRight.drawImage(sourceVideo, sx, sy, sw, sh, 0, 0, canvasRight.width, canvasRight.height);
           }
-          if (!found) return null;
-          node = found;
         }
-        return node;
+        canvasRafId = window.requestAnimationFrame(renderFrame);
       }
-      return null;
+
+      canvasRafId = window.requestAnimationFrame(renderFrame);
     }
 
-    function forEachFollower(fn) {
-      followerFrames.forEach(function (frame, idx) {
-        try {
-          var w = frame.contentWindow;
-          var d = frame.contentDocument;
-          if (w && d) fn(w, d, frame, idx === 0 ? 1 : 3);
-        } catch (_err) {}
-      });
-    }
+    async function startProjection() {
+      setError("");
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
+        setError("当前浏览器不支持标签页画面投影，请使用最新版 Chrome 或 Edge 打开。");
+        return;
+      }
+      stopProjection();
 
-    function syncFollowersToMasterRoute(force) {
-      var mw;
+      var stream;
       try {
-        mw = f2.contentWindow;
-        if (!mw || !mw.location || !mw.location.href || mw.location.href === "about:blank") return;
-      } catch (_err) {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            frameRate: { ideal: 60, max: 60 }
+          },
+          audio: false,
+          preferCurrentTab: true,
+          selfBrowserSurface: "include",
+          surfaceSwitching: "exclude"
+        });
+      } catch (err) {
+        var msg = err && err.name === "NotAllowedError"
+          ? "已取消共享，点击按钮可重新开启左右屏投影。"
+          : ("开启投影失败：" + (err && err.message ? err.message : String(err)));
+        setError(msg);
         return;
       }
-      var masterRoute = canonicalRouteOf(mw);
-      if (!masterRoute) return;
-      if (!force && masterRoute === lastSyncedRoute) return;
-      lastSyncedRoute = masterRoute;
 
-      followerFrames.forEach(function (frame, idx) {
-        var mirrorIdx = idx === 0 ? 1 : 3;
-        try {
-          var fw = frame.contentWindow;
-          var followerRoute = fw ? canonicalRouteOf(fw) : "";
-          if (force || followerRoute !== masterRoute) {
-            var nextUrl = rewriteUrlForMirror(mw.location.href, mirrorIdx);
-            if (fw && fw.location && frame.getAttribute("src")) {
-              fw.location.replace(nextUrl);
-            } else {
-              frame.setAttribute("src", nextUrl);
-            }
-          }
-        } catch (_e) {
-          frame.setAttribute("src", rewriteUrlForMirror(mw.location.href, mirrorIdx));
-        }
-      });
-    }
-
-    function dispatchPointerToFollowers(eventType, targetDesc, evt, dispatchOnDocument) {
-      forEachFollower(function (fw, fd) {
-        var target = dispatchOnDocument ? fd : (resolveElement(fd, targetDesc) || fd.elementFromPoint(evt.clientX, evt.clientY) || fd.body);
-        if (!target) return;
-        try {
-          var Ctor = fw.PointerEvent || fw.MouseEvent || fw.Event;
-          var cloned = new Ctor(eventType, {
-            bubbles: true,
-            cancelable: true,
-            composed: true,
-            clientX: evt.clientX,
-            clientY: evt.clientY,
-            screenX: evt.screenX,
-            screenY: evt.screenY,
-            button: evt.button,
-            buttons: evt.buttons,
-            pointerId: evt.pointerId || 1,
-            pointerType: evt.pointerType || "mouse",
-            isPrimary: evt.isPrimary !== false
-          });
-          target.dispatchEvent(cloned);
-        } catch (_err) {}
-      });
-    }
-
-    function mirrorInputValue(evt, eventType) {
-      var masterDoc = f2.contentDocument;
-      var el = evt.target;
-      if (!masterDoc || !el || el.nodeType !== 1) return;
-      var desc = describeElement(masterDoc, el);
-      if (!desc) return;
-      var tag = el.tagName.toUpperCase();
-      var inputType = String(el.type || "").toLowerCase();
-      var val = el.value;
-      var checked = el.checked;
-      var selectedIndex = el.selectedIndex;
-
-      forEachFollower(function (fw, fd) {
-        var target = resolveElement(fd, desc);
-        if (!target) return;
-        try {
-          if (tag === "INPUT" && (inputType === "checkbox" || inputType === "radio")) {
-            target.checked = checked;
-          } else if (tag === "SELECT") {
-            target.selectedIndex = selectedIndex;
-            target.value = val;
-          } else if ("value" in target) {
-            target.value = val;
-          }
-          target.dispatchEvent(new fw.Event(eventType, { bubbles: true, cancelable: true }));
-        } catch (_err) {}
-      });
-    }
-
-    function mirrorScroll(evt) {
-      var masterWin = f2.contentWindow;
-      var masterDoc = f2.contentDocument;
-      if (!masterWin || !masterDoc) return;
-      var t = evt.target;
-      if (!t || t === masterDoc || t === masterWin || t === masterDoc.documentElement || t === masterDoc.body) {
-        var sx = masterWin.scrollX || (masterDoc.documentElement ? masterDoc.documentElement.scrollLeft : 0) || 0;
-        var sy = masterWin.scrollY || (masterDoc.documentElement ? masterDoc.documentElement.scrollTop : 0) || 0;
-        forEachFollower(function (fw) {
-          try {
-            fw.scrollTo(sx, sy);
-          } catch (_e) {}
-        });
+      activeStream = stream;
+      var track = stream.getVideoTracks()[0];
+      if (!track) {
+        stopProjection();
+        setError("未获取到视频轨，请重试。");
         return;
       }
-      if (t.nodeType === 1) {
-        var desc = describeElement(masterDoc, t);
-        if (!desc) return;
-        var st = t.scrollTop;
-        var sl = t.scrollLeft;
-        forEachFollower(function (_fw, fd) {
-          var target = resolveElement(fd, desc);
-          if (!target) return;
-          try {
-            target.scrollTop = st;
-            target.scrollLeft = sl;
-          } catch (_e2) {}
-        });
+      track.addEventListener("ended", function () {
+        stopProjection();
+      });
+
+      // 优先使用 Chrome/Edge 原生硬件级 Region Capture (CropTarget) 直投，60fps 零 CPU 拷贝
+      var usedCropTarget = false;
+      if (
+        typeof window.CropTarget !== "undefined" &&
+        typeof window.CropTarget.fromElement === "function" &&
+        typeof track.cropTo === "function"
+      ) {
+        try {
+          var cropTarget = await window.CropTarget.fromElement(masterCaptureBox);
+          await track.cropTo(cropTarget);
+          videoLeft.srcObject = stream;
+          videoRight.srcObject = stream;
+          videoLeft.hidden = false;
+          videoRight.hidden = false;
+          canvasLeft.hidden = true;
+          canvasRight.hidden = true;
+          standbyLeft.hidden = true;
+          standbyRight.hidden = true;
+          await Promise.all([
+            videoLeft.play().catch(function () {}),
+            videoRight.play().catch(function () {})
+          ]);
+          projectionMode = "cropTarget";
+          usedCropTarget = true;
+        } catch (_cropErr) {
+          usedCropTarget = false;
+        }
       }
+
+      // 不支持 CropTarget 时自动无感回退到 Canvas 区域裁剪投影（全浏览器兼容）
+      if (!usedCropTarget) {
+        sourceVideo.srcObject = stream;
+        try {
+          await sourceVideo.play();
+        } catch (_playErr) {}
+        startCanvasCropLoop();
+      }
+
+      // 开启成功后彻底隐藏顶部控制胶囊，画面回归纯粹的黑底三屏
+      launcher.hidden = true;
     }
 
-    function bindMasterFrameListeners() {
-      var mw;
-      var md;
-      try {
-        mw = f2.contentWindow;
-        md = f2.contentDocument;
-      } catch (_err) {
-        return;
-      }
-      if (!mw || !md || mw.__mirrorMasterBound) return;
-      mw.__mirrorMasterBound = true;
-
-      /* 1. Pointer 拖拽全链路镜像（覆盖衣架拖衣服换装、模特旋转、OOTD 滑轨拖动等） */
-      md.addEventListener("pointerdown", function (e) {
-        if (!e.isTrusted) return;
-        var desc = describeElement(md, e.target);
-        activePointer = {
-          pointerId: e.pointerId || 1,
-          startX: e.clientX,
-          startY: e.clientY,
-          moved: false,
-          targetDesc: desc
-        };
-        dispatchPointerToFollowers("pointerdown", desc, e, false);
-      }, true);
-
-      md.addEventListener("pointermove", function (e) {
-        if (!e.isTrusted || !activePointer) return;
-        if (Math.hypot(e.clientX - activePointer.startX, e.clientY - activePointer.startY) > 6) {
-          activePointer.moved = true;
-        }
-        dispatchPointerToFollowers("pointermove", activePointer.targetDesc, e, true);
-      }, true);
-
-      function handlePointerEnd(type, e) {
-        if (!e.isTrusted || !activePointer) return;
-        var wasDrag = activePointer.moved;
-        var desc = activePointer.targetDesc;
-        activePointer = null;
-        if (wasDrag) {
-          suppressClickUntil = Date.now() + 120;
-        }
-        dispatchPointerToFollowers(type, desc, e, true);
-      }
-
-      md.addEventListener("pointerup", function (e) {
-        handlePointerEnd("pointerup", e);
-      }, true);
-
-      md.addEventListener("pointercancel", function (e) {
-        handlePointerEnd("pointercancel", e);
-      }, true);
-
-      /* 2. 点击镜像（按钮、卡片、Tab、链接、拆盒、弹窗关闭、切换男女模等全部操作） */
-      md.addEventListener("click", function (e) {
-        if (!e.isTrusted) return;
-        if (Date.now() < suppressClickUntil) return;
-        var el = e.target;
-        if (!el || el.nodeType !== 1) return;
-        // 若点中按钮/链接内部的图标或 span，定位到真实元素，若缺失再兜底可点击祖先
-        var exactDesc = describeElement(md, el);
-        var clickableAncestor = (typeof el.closest === "function")
-          ? el.closest("a, button, label, input, [role='button'], [role='tab'], .rack-card, .ootd-card, .product-card")
-          : null;
-        var fallbackDesc = clickableAncestor ? describeElement(md, clickableAncestor) : null;
-
-        if (
-          el.id === "btn-low-cart-confirm" ||
-          (clickableAncestor && clickableAncestor.id === "btn-low-cart-confirm")
-        ) {
-          masterLowCartDismissedOnRoute = canonicalRouteOf(mw);
-        }
-
-        // 点击第 1 个盲盒(data-box-idx="0")：三台同步注入必中一等奖种子 7 并标记本次演示开奖对齐一等奖
-        var shellBoxEl = (typeof el.closest === "function") ? el.closest(".gift-shell-box[data-box-idx]") : null;
-        if (shellBoxEl) {
-          var boxIdxAttr = String(shellBoxEl.getAttribute("data-box-idx") || "");
-          if (boxIdxAttr === "0") {
-            window.__mirrorNextDrawFirstPrize = true;
-            allFrames.forEach(function (frame) {
-              try {
-                if (frame.contentWindow && typeof frame.contentWindow.__mirrorReseed === "function") {
-                  frame.contentWindow.__mirrorReseed(7);
-                }
-              } catch (_eSeed) {}
-            });
-          } else {
-            window.__mirrorNextDrawFirstPrize = false;
-          }
-        }
-
-        // 注意：若点击的是 range 滑块或文本输入框，由 input/change 镜像，不重复 click
-        var tag = el.tagName.toUpperCase();
-        var iType = String(el.type || "").toLowerCase();
-        if (tag === "INPUT" && (iType === "range" || iType === "text" || iType === "search")) {
-          return;
-        }
-
-        // 若是 <a> 导航链接，点击后会触发中屏 load 同步导航；依然立刻触发从屏 click 保持零延迟响应
-        forEachFollower(function (_fw, fd) {
-          var target = resolveElement(fd, exactDesc) || resolveElement(fd, fallbackDesc);
-          if (!target) return;
-          try {
-            if (typeof target.click === "function") {
-              target.click();
-            } else {
-              target.dispatchEvent(new fd.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
-            }
-          } catch (_eClick) {}
-        });
-      }, true);
-
-      /* 3. 滑块 / 搜索框 / 复选框 / 文本域实时同步 */
-      md.addEventListener("input", function (e) {
-        if (!e.isTrusted) return;
-        mirrorInputValue(e, "input");
-      }, true);
-
-      md.addEventListener("change", function (e) {
-        if (!e.isTrusted) return;
-        mirrorInputValue(e, "change");
-      }, true);
-
-      /* 4. 页面与内部所有滚动容器实时同步（商城流、OOTD 横幅、礼盒结果弹窗等） */
-      md.addEventListener("scroll", function (e) {
-        mirrorScroll(e);
-      }, true);
-      mw.addEventListener("scroll", function (e) {
-        mirrorScroll(e);
-      }, { passive: true });
-
-      /* 5. 快捷键透传：中屏内按键也能触发全局 R / 1 / 2 / 3 / M（输入框打字时不抢占） */
-      mw.addEventListener("keydown", function (e) {
-        var t = e.target;
-        var tag = t && t.tagName ? t.tagName.toUpperCase() : "";
-        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) {
-          return;
-        }
-        handleGlobalShortcut(e);
-      }, false);
-
-      /* 6. 路由变化兜底监听（hashchange / popstate） */
-      mw.addEventListener("hashchange", function () {
-        syncFollowersToMasterRoute(false);
-      });
-      mw.addEventListener("popstate", function () {
-        syncFollowersToMasterRoute(false);
-      });
-    }
-
-    f2.addEventListener("load", function () {
-      activePointer = null;
-      masterLowCartDismissedOnRoute = "";
-      bindMasterFrameListeners();
-      syncFollowersToMasterRoute(false);
+    btnStart.addEventListener("click", function () {
+      startProjection();
     });
 
-    function navigateAll(pageName, clearState) {
-      if (clearState) {
-        window.__mirrorStorage = {};
-        window.__mirrorRpc = { byKey: {} };
-        window.__mirrorNextDrawFirstPrize = false;
-        lastSyncedRoute = "";
-        masterLowCartDismissedOnRoute = "";
-      }
-      allFrames.forEach(function (frame, i) {
-        var url = buildPageUrl(pageName, i + 1);
-        try {
-          if (frame.contentWindow && frame.contentWindow.location && frame.getAttribute("src")) {
-            frame.contentWindow.location.replace(url);
-          } else {
-            frame.setAttribute("src", url);
-          }
-        } catch (_err) {
-          frame.setAttribute("src", url);
-        }
-      });
-    }
-
-    function reset() {
-      navigateAll(currentStartPage, true);
-    }
-
-    function goPage(pageName) {
-      var target = (pageName === "play" || pageName === "plaza") ? pageName : "mall";
-      navigateAll(target, false);
-    }
-
-    function toggleMode() {
-      currentMode = currentMode === "api" ? "mock" : "api";
-      reset();
-      return currentMode;
-    }
-
-    function handleGlobalShortcut(e) {
+    function handleShortcut(e) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "r" || e.key === "R") {
+      var t = e.target;
+      var tag = t && t.tagName ? t.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+
+      if (e.key === "1") {
         e.preventDefault();
-        reset();
-      } else if (e.key === "1") {
-        e.preventDefault();
-        goPage("mall");
+        navigateMaster("mall");
       } else if (e.key === "2") {
         e.preventDefault();
-        goPage("play");
+        navigateMaster("play");
       } else if (e.key === "3") {
         e.preventDefault();
-        goPage("plaza");
+        navigateMaster("plaza");
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        navigateMaster(currentStartPage);
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
-        toggleMode();
+        currentMode = currentMode === "api" ? "mock" : "api";
+        navigateMaster(currentStartPage);
+      } else if (e.key === "p" || e.key === "P") {
+        e.preventDefault();
+        startProjection();
       }
     }
 
-    window.addEventListener("keydown", handleGlobalShortcut, false);
+    window.addEventListener("keydown", handleShortcut, false);
+    masterFrame.addEventListener("load", function () {
+      try {
+        var mw = masterFrame.contentWindow;
+        if (mw && !mw.__mirrorShortcutBound) {
+          mw.__mirrorShortcutBound = true;
+          mw.addEventListener("keydown", handleShortcut, false);
+        }
+      } catch (_e) {}
+    });
 
-    // 首次装载初始页面（默认 mall.html + mode=api，支持 ?page=play / ?mode=mock）
-    navigateAll(currentStartPage, true);
+    navigateMaster(currentStartPage);
 
-    window.__demo = {
-      reset: reset,
-      goPage: goPage,
-      toggleMode: toggleMode,
-      getState: function () {
-        var masterUrl = "";
-        try { masterUrl = f2.contentWindow.location.href; } catch (_e) {}
-        return {
-          mode: currentMode,
-          masterUrl: masterUrl
-        };
-      }
+    window.__mirrorProjection = {
+      start: startProjection,
+      stop: stopProjection,
+      goPage: navigateMaster,
+      getMode: function () { return projectionMode; }
     };
   })();
   </script>

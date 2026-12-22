@@ -457,8 +457,8 @@ try {
     Write-Host "    运营工作台      : $adminUrl" -ForegroundColor White
     Write-Host "    单屏虚拟试穿    : $playUrl" -ForegroundColor DarkGray
     Write-Host "    单屏穿搭广场    : $plazaUrl" -ForegroundColor DarkGray
-    Write-Host "    三屏操作        : 直接操作中间手机（左右同步点击/拖拽/滑块/滚动；第1个礼盒必中一等奖）" -ForegroundColor Cyan
-    Write-Host "    辅助快捷键      : 1=商城  2=试穿  3=广场  M=切换api/mock  R=重置" -ForegroundColor DarkGray
+    Write-Host "    三屏投影        : 点顶部按钮选当前标签页共享，即 60fps 硬件直投左右屏（第1个礼盒必中一等奖）" -ForegroundColor Cyan
+    Write-Host "    辅助快捷键      : P=开启投影  1=商城  2=试穿  3=广场  M=切换api/mock  R=重置" -ForegroundColor DarkGray
     if ($script:WorkerProc -and -not $script:WorkerProc.HasExited) {
         Write-Host "    tryon-worker    : http://${WorkerHost}:${WorkerPort}/v1/health (Mock)" -ForegroundColor DarkGray
     }
