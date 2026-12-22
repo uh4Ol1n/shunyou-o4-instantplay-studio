@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050507">
+  <title>瞬游工坊 · 运营工作台双屏实时投影 (3840×1152)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%23181A1F%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%279%27%20fill%3D%27none%27%20stroke%3D%27%23FFFFFF%27%20stroke-width%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M16%207v4M16%2021v4M7%2016h4M21%2016h4%27%20stroke%3D%27%23FFFFFF%27%20stroke-width%3D%272.2%27%20stroke-linecap%3D%27round%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%272.6%27%20fill%3D%27%2360A5FA%27%2F%3E%3C%2Fsvg%3E">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #050507;
+      overflow: hidden;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    /* 与三屏 mirror.html 严格同尺寸：3840×1152 (10:3)，左右安全边距各 192px (5%)，高度 1072px */
+    .stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 3840px;
+      height: 1152px;
+      margin: -576px 0 0 -1920px;
+      transform: scale(var(--s, 1));
+      transform-origin: 50% 50%;
+      background: #050507;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 64px;
+      padding: 0 192px;
+    }
+    /* 每半屏 1696×1072（~16:10），内置 1360×860 放大 1.247× 以增强 25m 远距可读性 */
+    .screen {
+      position: relative;
+      width: 1696px;
+      height: 1072px;
+      border-radius: 26px;
+      border: 0;
+      outline: 4px solid #2A2B31;
+      overflow: hidden;
+      background: #F6F7F5;
+      flex: none;
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.05), 0 28px 80px rgba(0, 0, 0, 0.72);
+    }
+    .screen-capture-box {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F6F7F5;
+    }
+    .screen-capture-box iframe {
+      width: 1360px;
+      height: 860px;
+      border: 0;
+      transform: scale(1.247059);
+      transform-origin: 0 0;
+      display: block;
+      background: #F6F7F5;
+    }
+    /* 右半屏：纯 GPU 60fps 实时画面投影，零脚本执行、不可点击、零重复请求 */
+    .screen.is-projection {
+      background: #0B0C10;
+      pointer-events: none;
+      user-select: none;
+    }
+    .projection-media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: fill;
+      background: #0B0C10;
+    }
+    .projection-media[hidden] {
+      display: none;
+    }
+    .projection-standby {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      color: rgba(245, 244, 248, 0.48);
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-align: center;
+      padding: 48px;
+    }
+    .projection-standby[hidden] {
+      display: none;
+    }
+    .projection-standby-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(96, 165, 250, 0.65);
+      box-shadow: 0 0 22px rgba(96, 165, 250, 0.55);
+    }
+    .projection-standby-sub {
+      font-size: 20px;
+      font-weight: 400;
+      color: rgba(245, 244, 248, 0.34);
+    }
+    /* 开启投影前才显示的顶部控制胶囊，开启后自动彻底隐藏 */
+    .projection-launcher {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(18, 20, 28, 0.90);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(10px);
+    }
+    .projection-launcher[hidden] {
+      display: none;
+    }
+    .btn-start-projection {
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 18px;
+      background: linear-gradient(135deg, #2563EB, #FF2D6F);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-start-projection:hover {
+      filter: brightness(1.08);
+    }
+    .projection-tip {
+      color: rgba(245, 244, 248, 0.84);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    .projection-error {
+      color: #FDA4AF;
+      font-size: 12px;
+      max-width: 340px;
+    }
+    .projection-error[hidden] {
+      display: none;
+    }
+    .hidden-source-video {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 2px;
+      height: 2px;
+      opacity: 0;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="projection-launcher" class="projection-launcher">
+    <button type="button" id="btn-start-projection" class="btn-start-projection">📺 点击开启右半屏实时投影</button>
+    <span class="projection-tip">弹窗中选「当前标签页 → 共享」后自动隐藏（快捷键 P）</span>
+    <span id="projection-error" class="projection-error" hidden></span>
+  </div>
+
+  <div class="stage" id="stage" aria-label="运营工作台双屏实时投影舞台">
+    <!-- 左半屏：唯一真实可交互的运营工作台 -->
+    <div class="screen" id="master-screen">
+      <div class="screen-capture-box" id="capture-target">
+        <iframe
+          id="frame-master"
+          name="admin_mirror_master"
+          src="index.html"
+          title="运营工作台主控屏（左半屏）"
+        ></iframe>
+      </div>
+    </div>
+
+    <!-- 右半屏：左半屏的纯硬件 60fps 实时投影 -->
+    <div class="screen is-projection" aria-hidden="true">
+      <video id="video-right" class="projection-media" autoplay muted playsinline hidden></video>
+      <canvas id="canvas-right" class="projection-media" width="1696" height="1072" hidden></canvas>
+      <div id="standby-right" class="projection-standby">
+        <span class="projection-standby-dot"></span>
+        <span>等待开启右半屏实时投影</span>
+        <span class="projection-standby-sub">点击顶部按钮或按 P 键，左半屏操作将 60fps 实时镜像至此</span>
+      </div>
+    </div>
+  </div>
+
+  <video id="hidden-source-video" class="hidden-source-video" autoplay muted playsinline></video>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var stage = document.getElementById("stage");
+    var masterFrame = document.getElementById("frame-master");
+    var captureTarget = document.getElementById("capture-target");
+    var launcher = document.getElementById("projection-launcher");
+    var btnStart = document.getElementById("btn-start-projection");
+    var errEl = document.getElementById("projection-error");
+
+    var videoRight = document.getElementById("video-right");
+    var canvasRight = document.getElementById("canvas-right");
+    var standbyRight = document.getElementById("standby-right");
+    var sourceVideo = document.getElementById("hidden-source-video");
+
+    var activeStream = null;
+    var rafId = 0;
+    var projectionMode = "idle";
+
+    function fitStage() {
+      var vw = window.innerWidth || 3840;
+      var vh = window.innerHeight || 1152;
+      var scale = Math.min(vw / 3840, vh / 1152);
+      stage.style.setProperty("--s", String(scale));
+    }
+    fitStage();
+    window.addEventListener("resize", fitStage);
+
+    function showError(msg) {
+      if (!errEl) return;
+      if (!msg) {
+        errEl.hidden = true;
+        errEl.textContent = "";
+      } else {
+        errEl.hidden = false;
+        errEl.textContent = msg;
+      }
+    }
+
+    function stopProjection() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (activeStream) {
+        try {
+          activeStream.getTracks().forEach(function (t) { t.stop(); });
+        } catch (_e) {}
+        activeStream = null;
+      }
+      videoRight.srcObject = null;
+      sourceVideo.srcObject = null;
+      videoRight.hidden = true;
+      canvasRight.hidden = true;
+      standbyRight.hidden = false;
+      launcher.hidden = false;
+      projectionMode = "idle";
+    }
+
+    function startCanvasCropLoop() {
+      var ctxR = canvasRight.getContext("2d");
+      videoRight.hidden = true;
+      canvasRight.hidden = false;
+      standbyRight.hidden = true;
+      projectionMode = "canvas";
+
+      function drawFrame() {
+        if (!activeStream || sourceVideo.readyState < 2) {
+          rafId = requestAnimationFrame(drawFrame);
+          return;
+        }
+        var vw = sourceVideo.videoWidth || 0;
+        var vh = sourceVideo.videoHeight || 0;
+        var winW = window.innerWidth || 1;
+        var winH = window.innerHeight || 1;
+        if (vw > 0 && vh > 0) {
+          var rect = captureTarget.getBoundingClientRect();
+          var scaleX = vw / winW;
+          var scaleY = vh / winH;
+          var sx = Math.max(0, Math.round(rect.left * scaleX));
+          var sy = Math.max(0, Math.round(rect.top * scaleY));
+          var sw = Math.min(vw - sx, Math.max(1, Math.round(rect.width * scaleX)));
+          var sh = Math.min(vh - sy, Math.max(1, Math.round(rect.height * scaleY)));
+          try {
+            ctxR.drawImage(sourceVideo, sx, sy, sw, sh, 0, 0, canvasRight.width, canvasRight.height);
+          } catch (_eDraw) {}
+        }
+        rafId = requestAnimationFrame(drawFrame);
+      }
+      rafId = requestAnimationFrame(drawFrame);
+    }
+
+    async function startProjection() {
+      showError("");
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== "function") {
+        showError("当前浏览器不支持标签页画面捕获，请使用最新版 Chrome 或 Edge 打开。");
+        return;
+      }
+      stopProjection();
+
+      var stream = null;
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            frameRate: { ideal: 60, max: 60 },
+            cursor: "always"
+          },
+          audio: false,
+          preferCurrentTab: true,
+          selfBrowserSurface: "include"
+        });
+      } catch (err) {
+        if (err && err.name !== "NotAllowedError" && err.name !== "AbortError") {
+          showError("未开启投影：" + (err.message || err.name));
+        }
+        return;
+      }
+
+      activeStream = stream;
+      var track = stream.getVideoTracks()[0];
+      if (!track) {
+        stopProjection();
+        showError("未能获取画面轨道，请重试并选择当前标签页。");
+        return;
+      }
+      track.addEventListener("ended", function () {
+        stopProjection();
+      });
+
+      var usedCropTarget = false;
+      if (
+        typeof window.CropTarget !== "undefined" &&
+        typeof window.CropTarget.fromElement === "function" &&
+        typeof track.cropTo === "function"
+      ) {
+        try {
+          var cropTarget = await window.CropTarget.fromElement(captureTarget);
+          await track.cropTo(cropTarget);
+          videoRight.srcObject = stream;
+          videoRight.hidden = false;
+          canvasRight.hidden = true;
+          standbyRight.hidden = true;
+          await videoRight.play().catch(function () {});
+          projectionMode = "cropTarget";
+          usedCropTarget = true;
+        } catch (_cropErr) {
+          usedCropTarget = false;
+        }
+      }
+
+      if (!usedCropTarget) {
+        sourceVideo.srcObject = stream;
+        try {
+          await sourceVideo.play();
+        } catch (_playErr) {}
+        startCanvasCropLoop();
+      }
+
+      launcher.hidden = true;
+    }
+
+    btnStart.addEventListener("click", function () {
+      startProjection();
+    });
+
+    function handleShortcut(e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var t = e.target;
+      var tag = t && t.tagName ? t.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+
+      if (e.key === "p" || e.key === "P") {
+        e.preventDefault();
+        startProjection();
+      } else if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        masterFrame.src = "index.html";
+      }
+    }
+
+    window.addEventListener("keydown", handleShortcut, false);
+    masterFrame.addEventListener("load", function () {
+      try {
+        var mw = masterFrame.contentWindow;
+        if (mw && !mw.__adminMirrorShortcutBound) {
+          mw.__adminMirrorShortcutBound = true;
+          mw.addEventListener("keydown", handleShortcut, false);
+        }
+      } catch (_e) {}
+    });
+
+    window.__adminMirrorProjection = {
+      start: startProjection,
+      stop: stopProjection,
+      getMode: function () { return projectionMode; }
+    };
+  })();
+  </script>
+</body>
+</html>

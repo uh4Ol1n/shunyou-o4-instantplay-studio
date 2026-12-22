@@ -363,11 +363,12 @@ try {
         -RedirectStandardError $BackendErrLog `
         -PassThru
 
-    $mirrorUrl = "http://127.0.0.1:${BackendPort}/mirror.html"
-    $mallUrl   = "http://127.0.0.1:${BackendPort}/mall.html?mode=api"
-    $adminUrl  = "http://127.0.0.1:${BackendPort}/index.html"
-    $playUrl   = "http://127.0.0.1:${BackendPort}/play.html?stay=1&mode=api"
-    $plazaUrl  = "http://127.0.0.1:${BackendPort}/plaza.html?mode=api"
+    $mirrorUrl      = "http://127.0.0.1:${BackendPort}/mirror.html"
+    $adminMirrorUrl = "http://127.0.0.1:${BackendPort}/admin-mirror.html"
+    $mallUrl        = "http://127.0.0.1:${BackendPort}/mall.html?mode=api"
+    $adminUrl       = "http://127.0.0.1:${BackendPort}/index.html"
+    $playUrl        = "http://127.0.0.1:${BackendPort}/play.html?stay=1&mode=api"
+    $plazaUrl       = "http://127.0.0.1:${BackendPort}/plaza.html?mode=api"
 
     if (-not (Wait-HttpReady -Url $mirrorUrl -TimeoutSec 45 -WatchProc $script:BackendProc)) {
         Write-Host ""
@@ -378,15 +379,15 @@ try {
     }
     Write-Ok "Java 后端已就绪 (PID=$($script:BackendProc.Id))"
 
-    # 4. 打开演示页面：运营工作台 -> 单屏商城 -> 三屏实时投影置前
-    Write-Step "[4/4] 打开演示页面（运营工作台 + 单屏商城 + 三屏实时投影置前）"
+    # 4. 打开演示页面：双屏运营工作台 -> 单屏商城 -> 三屏实时投影置前
+    Write-Step "[4/4] 打开演示页面（双屏运营工作台 + 单屏商城 + 三屏实时投影置前）"
     if (-not $NoBrowser) {
-        Start-Process $adminUrl
+        Start-Process $adminMirrorUrl
         Start-Sleep -Milliseconds 450
         Start-Process $mallUrl
         Start-Sleep -Milliseconds 550
         Start-Process $mirrorUrl
-        Write-Ok "已依次打开运营工作台、单屏商城与三屏实时投影页（当前激活页：三屏投影）。"
+        Write-Ok "已依次打开双屏运营工作台、单屏商城与三屏实时投影页（当前激活页：三屏投影）。"
     } else {
         Write-Host "  已启用 -NoBrowser，跳过自动打开浏览器。" -ForegroundColor DarkGray
     }
@@ -395,8 +396,9 @@ try {
     Write-Host "============================================================" -ForegroundColor Green
     Write-Host "  服务已运行中！直接开始演示即可：" -ForegroundColor Green
     Write-Host "    三屏投影（前台）: $mirrorUrl" -ForegroundColor White
+    Write-Host "    双屏运营工作台  : $adminMirrorUrl" -ForegroundColor White
     Write-Host "    单屏商城首页    : $mallUrl" -ForegroundColor White
-    Write-Host "    运营工作台      : $adminUrl" -ForegroundColor White
+    Write-Host "    单屏运营工作台  : $adminUrl" -ForegroundColor DarkGray
     Write-Host "    单屏虚拟试穿    : $playUrl" -ForegroundColor DarkGray
     Write-Host "    单屏穿搭广场    : $plazaUrl" -ForegroundColor DarkGray
     Write-Host "    三屏投影操作    : 点顶部按钮选当前标签页共享，即 60fps 直投左右屏（第1个礼盒必中一等奖）" -ForegroundColor Cyan
