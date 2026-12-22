@@ -2757,6 +2757,13 @@ input {
   width: 100%;
 }
 
+.stylist-capsule.is-hidden-set .stylist-capsule-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
 .stylist-capsule-emoji {
   justify-self: end;
 }
@@ -2784,16 +2791,14 @@ input {
 
 .stylist-capsule-hidden {
   flex: 0 0 auto;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: var(--radius-pill);
   background: linear-gradient(135deg, #F5C451, #FF9F43);
   color: #4A2600;
   font-size: 8.5px;
   font-weight: 900;
   white-space: nowrap;
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  max-width: none;
 }
 
 .stylist-capsule-scores {
