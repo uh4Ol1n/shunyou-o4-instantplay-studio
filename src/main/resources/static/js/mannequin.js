@@ -50,6 +50,7 @@
   var thumbCounter = 0;
   var boundStages = typeof WeakSet === "function" ? new WeakSet() : null;
 
+  var TRYON_ASSET_VERSION = "20261221m";
   var TRYON_ASSET_BASE = "assets/tryon/";
   var TRYON_TOP_IDS = ["C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075", "C091", "C111", "C112"];
   var TRYON_BOTTOM_IDS = ["C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085", "C101", "C121", "C122"];
@@ -67,7 +68,7 @@
         requiredBottomId: "K008",
         requiredTraits: ["黑卫衣", "灰背带裤"],
         transformImageUrl: "assets/tryon-male/HIDDEN_STAGE.webp",
-        setTitle: "练习生舞台羁绊 · 全能偶像模式",
+        setTitle: "练习生舞台 · 全能偶像",
         hairDesc: "雾感烟灰蓬松中分微卷发配极简银耳骨夹",
         shoesDesc: "黑色质感亮面皮质乐福鞋配黑袜",
         poseDesc: "黑高领银吊牌配烟灰纯白背带西裤聚光定格",
@@ -123,7 +124,7 @@
         requiredBottomId: "C101",
         requiredTraits: ["雾蓝胸衣", "六层蓬蓬裙"],
         transformImageUrl: "assets/tryon/HIDDEN_COS.webp",
-        setTitle: "雾蓝珍珠羁绊 · 瓷偶茶会模式",
+        setTitle: "雾蓝瓷偶 · 珍珠茶会",
         hairDesc: "雾蓝蕾丝蝴蝶结珍珠发箍黑长直",
         shoesDesc: "白蕾丝短袜配雾蓝交叉绑带玛丽珍鞋",
         poseDesc: "双手轻提六层蓬蓬裙摆茶会 Pose",
@@ -234,7 +235,7 @@
     for (i = 0; i < allTops.length; i += 1) {
       for (j = 0; j < allBottoms.length; j += 1) {
         var key = allTops[i] + "_" + allBottoms[j];
-        matrixMap[key] = baseUrl + key + ".webp";
+        matrixMap[key] = baseUrl + key + ".webp?v=" + TRYON_ASSET_VERSION;
       }
     }
 
@@ -1466,15 +1467,27 @@
     syncFemaleTryonPhoto(false, options);
   }
 
+  function appendTryonAssetVersion(url) {
+    if (typeof url !== "string" || !url) return url;
+    if (url.indexOf("assets/tryon/") === -1 && url.indexOf("assets/tryon-male/") === -1) {
+      return url;
+    }
+    if (/[?&]v=/.test(url)) return url;
+    var hashIdx = url.indexOf("#");
+    var base = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+    var hash = hashIdx >= 0 ? url.slice(hashIdx) : "";
+    return base + (base.indexOf("?") === -1 ? "?" : "&") + "v=" + TRYON_ASSET_VERSION + hash;
+  }
+
   function resolveTryonAssetUrl(rawUrl) {
     if (typeof rawUrl !== "string") return "";
     var trimmed = rawUrl.trim();
     if (!trimmed) return "";
     var ds = globalScope && globalScope.OOTDApp && globalScope.OOTDApp.DataService;
-    if (ds && typeof ds.resolveAssetUrl === "function") {
-      return ds.resolveAssetUrl(trimmed);
-    }
-    return trimmed;
+    var resolved = (ds && typeof ds.resolveAssetUrl === "function")
+      ? ds.resolveAssetUrl(trimmed)
+      : trimmed;
+    return appendTryonAssetVersion(resolved);
   }
 
   function preloadImageUrl(url) {
