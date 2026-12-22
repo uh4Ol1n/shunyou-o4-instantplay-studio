@@ -318,6 +318,7 @@
     dom.btnStartShellShuffle = qs("btn-start-shell-shuffle");
     dom.giftBoxBtn = qs("gift-box-btn");
     dom.giftZeroChancesCta = qs("gift-zero-chances-cta");
+    dom.btnGiftZeroPay = qs("btn-gift-zero-pay");
     dom.btnGiftZeroInvite = qs("btn-gift-zero-invite");
     dom.btnGiftZeroPlaza = qs("btn-gift-zero-plaza");
     dom.giftZeroFeedback = qs("gift-zero-feedback");
@@ -8302,6 +8303,31 @@
     state.giftConfettiRafId = raf(tick);
   }
 
+  function syncGiftZeroPayButton() {
+    var btn = dom.btnGiftZeroPay;
+    if (!btn) return;
+    var pricing = state.revealedPricing;
+    if (!pricing) {
+      var pairNow = getEquippedOutfitPair();
+      if (pairNow && Array.isArray(pairNow.items) && pairNow.items.length > 0) {
+        pricing = computeOutfitPricing(pairNow);
+      }
+    }
+    if (!pricing) {
+      btn.textContent = "🛍️ 立即入手整套同款";
+      return;
+    }
+    var promoTotal = roundUsd(pricing.promoTotalUsd);
+    var ownedCoupon = findBestOwnedCouponForPromo(promoTotal);
+    var preview = ownedCoupon ? computeCouponPreview(promoTotal, ownedCoupon) : { saved: 0 };
+    var finalPay = roundUsd(Math.max(0.01, promoTotal - (preview && preview.saved ? preview.saved : 0)));
+    if (ownedCoupon && preview && preview.saved > 0) {
+      btn.textContent = "💳 用已领券入手整套（到手 " + formatUsd(finalPay) + "）";
+    } else {
+      btn.textContent = "🛍️ 立即入手整套同款（到手 " + formatUsd(finalPay) + "）";
+    }
+  }
+
   function prepareGiftShellShowcase() {
     var boxes = Array.isArray(dom.giftShellBoxes) ? dom.giftShellBoxes : [];
     if (boxes.length !== 3) return;
@@ -8315,6 +8341,9 @@
 
     if (dom.giftZeroChancesCta) {
       dom.giftZeroChancesCta.hidden = !(exhausted && !inactive);
+      if (exhausted && !inactive) {
+        syncGiftZeroPayButton();
+      }
     }
     if (dom.giftZeroFeedback) {
       dom.giftZeroFeedback.hidden = true;
@@ -9077,6 +9106,9 @@
     var exhausted = Number(state.remainingChances) <= 0;
     if (!hasResult && dom.giftZeroChancesCta) {
       dom.giftZeroChancesCta.hidden = !(exhausted && !inactive);
+      if (exhausted && !inactive) {
+        syncGiftZeroPayButton();
+      }
     }
     if (!hasResult && state.giftPhase === "showcase" && dom.btnStartShellShuffle) {
       dom.btnStartShellShuffle.textContent = "🎲 开始抽取（剩 " + state.remainingChances + " 次）";
@@ -9599,6 +9631,20 @@
     }
     if (dom.btnStartShellShuffle) {
       dom.btnStartShellShuffle.addEventListener("click", beginGiftShellShuffle);
+    }
+    if (dom.btnGiftZeroPay) {
+      dom.btnGiftZeroPay.addEventListener("click", function () {
+        var pricing = state.revealedPricing;
+        if (!pricing) {
+          var pairNow = getEquippedOutfitPair();
+          if (pairNow && Array.isArray(pairNow.items) && pairNow.items.length > 0) {
+            pricing = computeOutfitPricing(pairNow);
+          }
+        }
+        var ownedCoupon = pricing ? findBestOwnedCouponForPromo(roundUsd(pricing.promoTotalUsd)) : null;
+        var couponRes = ownedCoupon && ownedCoupon.id ? { won: true, prize_id: ownedCoupon.id } : null;
+        navigateToGuessPay({ pricing: pricing }, couponRes);
+      });
     }
     if (dom.btnGiftZeroInvite) {
       dom.btnGiftZeroInvite.addEventListener("click", function () {
