@@ -21,7 +21,9 @@ public class ReferralService {
 
     private static final String KIND_REFERRAL = "REFERRAL";
     private static final String KIND_FIRST_SHARE = "FIRST_SHARE";
+    private static final String KIND_TITLE_MILESTONE = "TITLE_MILESTONE";
     private static final int MAX_REFERRAL_GRANTS = 3;
+    private static final int TITLE_MILESTONE_REQUIRED = 3;
 
     private final RewardLedgerService rewardLedgerService;
     private final ActivityManagerService activityManagerService;
@@ -106,6 +108,57 @@ public class ReferralService {
         } finally {
             claimLock.unlock();
         }
+    }
+
+    public ReferralClaimResponse claimTitleMilestone(Map<String, Object> body) {
+        if (body == null) {
+            throw invalidParam("请求体不能为空");
+        }
+        String userId = requireId(body.get("userId"), "userId");
+        int unlockedCount = requireIntAtLeast(body.get("unlockedCount"), "unlockedCount", TITLE_MILESTONE_REQUIRED);
+        if (unlockedCount < TITLE_MILESTONE_REQUIRED) {
+            throw invalidParam("unlockedCount 至少为 " + TITLE_MILESTONE_REQUIRED);
+        }
+
+        ActivityRuntime runtime = activityManagerService.getActiveRuntime();
+        if (runtime == null) {
+            throw new CommunityApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE, "NO_ACTIVE_ACTIVITY", "当前没有运行中的活动");
+        }
+        String activityId = runtime.getConfig().activity_id();
+        String key = "title_milestone:" + userId;
+
+        claimLock.lock();
+        try {
+            return rewardLedgerService.inLifecycle(() -> {
+                boolean granted = rewardLedgerService.recordGrant(activityId, userId, KIND_TITLE_MILESTONE, key, 1);
+                if (granted) {
+                    runtime.grantBonusDraws(userId, 1);
+                }
+                String reason = granted ? null : "already_claimed";
+                int bonusTotal = rewardLedgerService.bonusFor(activityId, userId);
+                int remainingChances = runtime.remainingChancesFor(userId);
+                return new ReferralClaimResponse(granted, reason, bonusTotal, remainingChances);
+            });
+        } finally {
+            claimLock.unlock();
+        }
+    }
+
+    private static int requireIntAtLeast(Object raw, String field, int minValue) {
+        if (raw instanceof Integer i) {
+            if (i < minValue) {
+                throw invalidParam(field + " 必须为不小于 " + minValue + " 的整数");
+            }
+            return i;
+        }
+        if (raw instanceof Long l) {
+            if (l < minValue || l > Integer.MAX_VALUE) {
+                throw invalidParam(field + " 必须为不小于 " + minValue + " 的整数");
+            }
+            return l.intValue();
+        }
+        throw invalidParam(field + " 必须为不小于 " + minValue + " 的整数");
     }
 
     private static String requireId(Object raw, String field) {

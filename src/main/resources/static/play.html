@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>OOTD 穿搭猜价拆礼盒 · 时尚大促体验</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FF2D6F'/%3E%3Cpath d='M10 11L16 8L22 11L24 16L21 17V24H11V17L8 16Z' fill='%23FFF'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles/play.css?v=20261221i">
+  <link rel="stylesheet" href="styles/play.css?v=20261221q">
 </head>
 <body>
   <!-- Layer 0: Non-interactive e-commerce light feed background -->
@@ -21,7 +21,10 @@
     <div class="top-open-spacer" aria-hidden="true"></div>
 
     <div id="top-quick-actions" class="top-quick-actions" aria-label="快捷入口">
-      <span id="hidden-collection-badge" class="hidden-collection-badge" hidden>🏆 隐藏图鉴 0/0</span>
+      <span class="top-left-badges">
+        <span id="hidden-collection-badge" class="hidden-collection-badge" hidden>🏆 隐藏图鉴 0/0</span>
+        <button type="button" id="btn-title-wall" class="title-collection-btn" aria-haspopup="dialog" aria-controls="title-wall-modal" title="查看我的猜价称号墙">🏅 称号 0/10</button>
+      </span>
       <span class="top-quick-spacer" aria-hidden="true"></span>
       <span class="top-quick-stack">
         <button type="button" id="btn-open-cart" class="corner-capsule-btn top-quick-btn">🛍️ 我的购物车</button>
@@ -111,7 +114,31 @@
       <canvas id="gift-confetti-canvas" class="gift-confetti-canvas" aria-hidden="true"></canvas>
       <button type="button" id="btn-close-gift-modal" class="modal-close-x" aria-label="关闭礼盒弹窗">×</button>
       <div id="gift-price-summary" class="gift-price-summary"></div>
-      <div id="gift-grade-badge" class="gift-grade-badge" hidden></div>
+      <div id="gift-title-showcase" class="gift-title-showcase rarity-r" hidden>
+        <div class="gift-title-meta-row">
+          <span id="gift-title-rarity" class="title-rarity-pill rarity-r">R · 稀有</span>
+          <span id="gift-title-new" class="title-new-pill" hidden>NEW!</span>
+          <span id="gift-title-streak" class="title-streak-pill" hidden>⚡ 连击 ×2</span>
+          <button type="button" id="btn-gift-equip-title" class="gift-equip-title-btn">佩戴中</button>
+        </div>
+        <div id="gift-grade-badge" class="gift-grade-badge" hidden></div>
+        <div id="gift-price-ruler" class="guess-ruler" aria-label="猜价与真实折后价对比标尺">
+          <div class="guess-ruler-track">
+            <div id="guess-ruler-band" class="guess-ruler-band"></div>
+            <div id="guess-ruler-target" class="guess-ruler-pin is-target">
+              <span class="ruler-pin-label">真实折后</span>
+            </div>
+            <div id="guess-ruler-guess" class="guess-ruler-pin is-guess">
+              <span class="ruler-pin-label">你的猜价</span>
+            </div>
+          </div>
+          <div class="guess-ruler-scale">
+            <span>$0</span>
+            <span id="guess-ruler-stats" class="guess-ruler-stats">误差 0.0% · 超越 88% 玩家</span>
+            <span id="guess-ruler-max">$0</span>
+          </div>
+        </div>
+      </div>
       <div class="gift-fairness-note">猜价准度仅决定称号，不影响礼盒真实中奖概率</div>
       <div id="gift-eval-comment" class="gift-eval-comment" hidden></div>
       <div id="gift-box-stage" class="gift-box-stage">
@@ -303,7 +330,7 @@
   <!-- 低车确认小卡片：仅「确认」可关，遮罩阻断底层交互 -->
   <div id="low-cart-overlay" class="low-cart-overlay" role="dialog" aria-modal="true" aria-labelledby="low-cart-text" hidden>
     <div id="low-cart-card" class="low-cart-card">
-      <p id="low-cart-text" class="low-cart-text">购物车服装较少，已根据你的喜好为您推荐</p>
+      <p id="low-cart-text" class="low-cart-text">当前购物车内可选单品较少，系统已结合您的风格偏好为您智能补全推荐穿搭，祝您试穿愉快。</p>
       <button type="button" id="btn-low-cart-confirm" class="btn-primary low-cart-confirm">确认</button>
     </div>
   </div>
@@ -482,13 +509,39 @@
     </div>
   </div>
 
+  <!-- Title Collection Wall Modal -->
+  <div id="title-wall-modal" class="modal-backdrop title-wall-modal" role="dialog" aria-modal="true" aria-labelledby="title-wall-modal-title" hidden>
+    <div class="modal-dialog title-wall-dialog" tabindex="-1">
+      <div class="modal-header">
+        <h2 class="modal-title" id="title-wall-modal-title">🏅 我的猜价称号墙</h2>
+        <button type="button" id="btn-close-title-wall" class="modal-close-x" aria-label="关闭称号墙">×</button>
+      </div>
+      <div id="title-wall-milestone" class="title-wall-milestone">已解锁 0/10 · 集齐 3 枚即送 +1 次拆盒机会</div>
+      <div id="title-wall-grid" class="title-wall-grid" role="list"></div>
+      <p class="title-wall-note">猜价称号仅用于趣味收集、荣誉展示与里程碑加赠，不影响单次礼盒开奖概率。</p>
+    </div>
+  </div>
+
+  <!-- Full-Screen Award Stamp Splash (first unlock / SSR, click to skip) -->
+  <div id="title-award-overlay" class="title-award-overlay rarity-r" role="status" aria-live="assertive" hidden>
+    <div class="title-award-halo" aria-hidden="true"></div>
+    <div class="title-award-card">
+      <div id="title-award-rarity" class="title-award-rarity">SSR · 传说</div>
+      <div id="title-award-emoji" class="title-award-emoji" aria-hidden="true">🎯</div>
+      <div id="title-award-name" class="title-award-name">天选定价之神</div>
+      <div id="title-award-sub" class="title-award-sub">解锁全新猜价称号！</div>
+      <div id="title-award-meta" class="title-award-meta">误差 $0.00 · 超越 99% 玩家</div>
+      <div class="title-award-skip">点击任意处立即继续</div>
+    </div>
+  </div>
+
   <div id="toast-region" class="play-toast-region" aria-live="polite" aria-atomic="false"></div>
   <div id="top-toast-region" class="play-toast-region play-toast-region--top" aria-live="polite" aria-atomic="false"></div>
 
-  <script defer src="js/mock-data.js?v=20261221i"></script>
-  <script defer src="js/adapter.js?v=20261221i"></script>
-  <script defer src="js/mannequin.js?v=20261221i"></script>
-  <script defer src="js/data-service.js?v=20261221i"></script>
-  <script defer src="js/play-app.js?v=20261221i"></script>
+  <script defer src="js/mock-data.js?v=20261221q"></script>
+  <script defer src="js/adapter.js?v=20261221q"></script>
+  <script defer src="js/mannequin.js?v=20261221q"></script>
+  <script defer src="js/data-service.js?v=20261221q"></script>
+  <script defer src="js/play-app.js?v=20261222a"></script>
 </body>
 </html>

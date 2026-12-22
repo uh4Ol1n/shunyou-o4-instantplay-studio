@@ -177,8 +177,14 @@
     giftDealTimerId: null,
     giftDealOutfitKey: "",
     pendingSessionRestore: null,
+    pendingRecommendEquip: null,
     suppressHiddenUnlockFx: false,
-    suppressRestoreWardrobeFx: false
+    suppressRestoreWardrobeFx: false,
+    titleCollection: null,
+    titleWallOpen: false,
+    titleAwardTimer: null,
+    titleAwardVisible: false,
+    titleMilestoneInFlight: false
   };
 
   var dom = {};
@@ -332,6 +338,27 @@
     dom.debugStatusNote = qs("debug-status-note");
 
     dom.hiddenCollectionBadge = qs("hidden-collection-badge");
+    dom.btnTitleWall = qs("btn-title-wall");
+    dom.titleWallModal = qs("title-wall-modal");
+    dom.btnCloseTitleWall = qs("btn-close-title-wall");
+    dom.titleWallMilestone = qs("title-wall-milestone");
+    dom.titleWallGrid = qs("title-wall-grid");
+    dom.giftTitleShowcase = qs("gift-title-showcase");
+    dom.giftTitleRarity = qs("gift-title-rarity");
+    dom.giftTitleNew = qs("gift-title-new");
+    dom.giftTitleStreak = qs("gift-title-streak");
+    dom.btnGiftEquipTitle = qs("btn-gift-equip-title");
+    dom.guessRulerBand = qs("guess-ruler-band");
+    dom.guessRulerTarget = qs("guess-ruler-target");
+    dom.guessRulerGuess = qs("guess-ruler-guess");
+    dom.guessRulerStats = qs("guess-ruler-stats");
+    dom.guessRulerMax = qs("guess-ruler-max");
+    dom.titleAwardOverlay = qs("title-award-overlay");
+    dom.titleAwardRarity = qs("title-award-rarity");
+    dom.titleAwardEmoji = qs("title-award-emoji");
+    dom.titleAwardName = qs("title-award-name");
+    dom.titleAwardSub = qs("title-award-sub");
+    dom.titleAwardMeta = qs("title-award-meta");
     dom.btnOpenCart = qs("btn-open-cart");
     dom.btnOpenPlaza = qs("btn-open-plaza");
     dom.btnOpenMall = qs("btn-open-mall");
@@ -898,6 +925,7 @@
         return wardrobeData;
       }
       renderRacks();
+      tryApplyPendingRecommendOutfit(true);
       tryRestoreSessionOutfit(true);
       if (shouldSuppressForRestore) {
         state.suppressRestoreWardrobeFx = false;
@@ -915,6 +943,7 @@
     if (gender !== "male" && gender !== "female") return;
     if (gender === state.mannequinGender) return;
     state.pendingSessionRestore = null;
+    state.pendingRecommendEquip = null;
     state.suppressRestoreWardrobeFx = false;
     stopWardrobePoll();
     state.mannequinGender = gender;
@@ -1177,6 +1206,83 @@
     return ids;
   }
 
+  function parseUrlGenderParam() {
+    var raw = "";
+    var search = getLocationSearch();
+    if (!search) return "";
+    try {
+      if (typeof global.URLSearchParams === "function") {
+        var params = new global.URLSearchParams(search);
+        raw = params.get("gender") || "";
+      } else {
+        var matched = /[?&]gender=([^&]*)/.exec(search);
+        raw = matched ? decodeURIComponent(matched[1].replace(/\+/g, " ")) : "";
+      }
+    } catch (_err) {
+      raw = "";
+    }
+    var g = String(raw).trim().toLowerCase();
+    return (g === "male" || g === "female") ? g : "";
+  }
+
+  function inferGenderForRecommendIds(ids) {
+    var explicit = parseUrlGenderParam();
+    if (explicit) return explicit;
+    var list = Array.isArray(ids) ? ids : [];
+    var maleBuiltins = { C013: true, C014: true, C018: true, M002: true, C012: true, C016: true };
+    for (var i = 0; i < list.length; i += 1) {
+      var id = String(list[i] || "").trim().toUpperCase();
+      if (maleBuiltins[id] || /^[TK]\d+$/.test(id)) {
+        return "male";
+      }
+    }
+    return "female";
+  }
+
+  function tryApplyPendingRecommendOutfit(wardrobeLoaded) {
+    var pending = state.pendingRecommendEquip;
+    if (!pending || !Array.isArray(pending.ids) || pending.ids.length === 0) {
+      return false;
+    }
+    if (!state.h5Config || !root.MannequinEngine || typeof root.MannequinEngine.equipSet !== "function") {
+      return false;
+    }
+    if ((pending.gender === "male" ? "male" : "female") !== state.mannequinGender) {
+      return false;
+    }
+    var catalog = getActiveGenderCatalog();
+    var itemsById = (catalog && catalog.itemsById) ? catalog.itemsById : {};
+    var slots = {};
+    var missing = false;
+    for (var i = 0; i < pending.ids.length; i += 1) {
+      var id = pending.ids[i];
+      var item = itemsById[id];
+      if (!item) {
+        missing = true;
+        continue;
+      }
+      if (item.slot === "top" && !slots.top) slots.top = item;
+      else if (item.slot === "bottom" && !slots.bottom) slots.bottom = item;
+      else if (item.slot === "dress" && !slots.dress) slots.dress = item;
+      else if (item.slot === "outerwear" && !slots.outerwear) slots.outerwear = item;
+    }
+    if (missing && !wardrobeLoaded) {
+      return false;
+    }
+    if (Object.keys(slots).length === 0) {
+      if (wardrobeLoaded) {
+        state.pendingRecommendEquip = null;
+      }
+      return false;
+    }
+    state.pendingRecommendEquip = null;
+    state.pendingSessionRestore = null;
+    state.suppressRestoreWardrobeFx = false;
+    root.MannequinEngine.equipSet({ slots: slots }, itemsById);
+    onOutfitMutated();
+    return true;
+  }
+
   function buildRackRecommendationPlan(catalog, topPinMap, bottomPinMap) {
     var plan = { top: [], bottom: [] };
     var byId = {};
@@ -1193,16 +1299,6 @@
     };
     collect(catalog.topItems);
     collect(catalog.bottomItems);
-    var pinnedIds = {};
-    var markPinned = function (map) {
-      if (!map) return;
-      var keys = Object.keys(map);
-      for (var i = 0; i < keys.length; i += 1) {
-        pinnedIds[keys[i]] = true;
-      }
-    };
-    markPinned(topPinMap);
-    markPinned(bottomPinMap);
     var used = {};
     var urlIds = parseRecommendInputIds();
     if (urlIds.length > 0) {
@@ -1210,14 +1306,14 @@
       for (var u = 0; u < urlIds.length; u += 1) {
         var uid = urlIds[u];
         var item = byId[uid];
-        if (!item || pinnedIds[uid] || used[uid]) continue;
+        if (!item || used[uid]) continue;
         used[uid] = true;
         plan[item.slot].push(item);
         validUrlCount += 1;
       }
       if (validUrlCount > 0) return plan;
     }
-    // 随机补满统一在显示构建处收口（sortPinnedRackItems），此处仅供 ?recommend= 指定款补席
+    // 随机补满统一在显示构建处收口（sortPinnedRackItems），此处仅供 ?recommend= 指定款置前补席
     return plan;
   }
 
@@ -1242,7 +1338,6 @@
         var recItem = recommendItems[r];
         if (!recItem || !recItem.itemId) continue;
         var rid = recItem.itemId;
-        if (Object.prototype.hasOwnProperty.call(pinMap, rid)) continue;
         if (Object.prototype.hasOwnProperty.call(recommendById, rid)) continue;
         if (!byId[rid]) continue;
         recommendById[rid] = byId[rid];
@@ -1254,9 +1349,12 @@
     for (var i = 0; i < safeItems.length; i += 1) {
       var item = safeItems[i];
       if (!item) continue;
+      if (Object.prototype.hasOwnProperty.call(recommendById, item.itemId)) {
+        continue;
+      }
       if (Object.prototype.hasOwnProperty.call(pinMap, item.itemId)) {
         pinned.push({ item: item, addedAt: pinMap[item.itemId], index: i });
-      } else if (!Object.prototype.hasOwnProperty.call(recommendById, item.itemId)) {
+      } else {
         rest.push(item);
       }
     }
@@ -1273,14 +1371,13 @@
     });
     var genderKey = state.mannequinGender === "male" ? "male" : "female";
     var shuffledRest = shuffleRackRest(genderKey, slotName, rest);
-    // 每侧恒 RACK_DISPLAY_MAX 件：置顶（addedAt 倒序）截断 → recommend 去重补剩余席 → 随机仅补位
+    // 每侧恒 RACK_DISPLAY_MAX 件：URL ?recommend= 指定同款优先置顶 → 购物车置顶（addedAt 倒序） → 随机补位
     var ordered = [];
-    var pinnedDisplay = pinned.slice(0, RACK_DISPLAY_MAX);
-    for (var p = 0; p < pinnedDisplay.length; p += 1) {
-      ordered.push(pinnedDisplay[p].item);
-    }
     for (var q = 0; q < recommendIds.length && ordered.length < RACK_DISPLAY_MAX; q += 1) {
       ordered.push(recommendById[recommendIds[q]]);
+    }
+    for (var p = 0; p < pinned.length && ordered.length < RACK_DISPLAY_MAX; p += 1) {
+      ordered.push(pinned[p].item);
     }
     for (var s = 0; s < shuffledRest.length && ordered.length < RACK_DISPLAY_MAX; s += 1) {
       ordered.push(shuffledRest[s]);
@@ -1376,6 +1473,7 @@
   function equipGarment(item) {
     if (!item || !root.MannequinEngine) return;
     state.pendingSessionRestore = null;
+    state.pendingRecommendEquip = null;
     state.suppressRestoreWardrobeFx = false;
     var res = root.MannequinEngine.equipItem(item);
     if (res && res.changed) {
@@ -1386,6 +1484,7 @@
   function toggleOrEquipGarment(item) {
     if (!item || !root.MannequinEngine) return;
     state.pendingSessionRestore = null;
+    state.pendingRecommendEquip = null;
     state.suppressRestoreWardrobeFx = false;
     var eq = root.MannequinEngine.getEquippedState();
     var currentInSlot = eq ? eq[item.slot] : null;
@@ -1402,6 +1501,7 @@
   function unequipMannequinSlot(slotName) {
     if (!slotName || !root.MannequinEngine) return;
     state.pendingSessionRestore = null;
+    state.pendingRecommendEquip = null;
     state.suppressRestoreWardrobeFx = false;
     var res = root.MannequinEngine.unequipSlot(slotName);
     if (res && res.changed) {
@@ -1414,6 +1514,7 @@
       return null;
     }
     state.pendingSessionRestore = null;
+    state.pendingRecommendEquip = null;
     state.suppressRestoreWardrobeFx = false;
     var catalog = getActiveGenderCatalog();
     var tops = catalog.topItems || [];
@@ -2363,6 +2464,538 @@
     dom.hiddenCollectionBadge.textContent = "🏆 隐藏图鉴 " + unlockedCount + "/" + total;
   }
 
+  /* ==========================================================================
+     Guess Title Collection: Persistence, Capsule, Wall, Ruler & Award Splash
+     —— 猜价称号只影响称号/里程碑加赠，绝不改写礼盒真实中奖概率
+     ========================================================================== */
+
+  var TITLE_STORAGE_PREFIX = "o4_title_collection_v1_";
+  var TITLE_MILESTONE_REQUIRED = 3;
+  var TITLE_AWARD_DURATION_MS = 3000;
+  var TITLE_RARITY_RANK = { R: 1, SR: 2, SSR: 3 };
+
+  function getTitleCatalog() {
+    var adapter = root.H5ConfigAdapter;
+    if (adapter && Array.isArray(adapter.GUESS_TITLE_CATALOG)) {
+      return adapter.GUESS_TITLE_CATALOG;
+    }
+    return [];
+  }
+
+  function getTitleMeta(idOrTitle) {
+    var adapter = root.H5ConfigAdapter;
+    if (adapter && typeof adapter.getGuessTitleMeta === "function") {
+      return adapter.getGuessTitleMeta(idOrTitle);
+    }
+    return null;
+  }
+
+  function getTitleShortLabel(idOrTitle) {
+    var adapter = root.H5ConfigAdapter;
+    if (adapter && typeof adapter.getGuessTitleShortLabel === "function") {
+      return adapter.getGuessTitleShortLabel(idOrTitle);
+    }
+    return String(idOrTitle || "");
+  }
+
+  function titleRarityClass(rarity) {
+    var key = String(rarity || "R").trim().toUpperCase();
+    if (key === "SSR") return "rarity-ssr";
+    if (key === "SR") return "rarity-sr";
+    return "rarity-r";
+  }
+
+  function titleRarityRank(rarity) {
+    return TITLE_RARITY_RANK[String(rarity || "").trim().toUpperCase()] || 0;
+  }
+
+  function getTitleStorageKey() {
+    var uid = state.userId ? String(state.userId).trim() : "";
+    return TITLE_STORAGE_PREFIX + (uid || "guest");
+  }
+
+  function normalizeTitleCollection(raw) {
+    var catalog = getTitleCatalog();
+    var validIds = {};
+    for (var i = 0; i < catalog.length; i += 1) {
+      if (catalog[i] && catalog[i].id) validIds[catalog[i].id] = true;
+    }
+    var out = { unlocked: [], equippedId: "", goodStreak: 0, milestoneClaimed: false };
+    if (raw && typeof raw === "object") {
+      var unlocked = Array.isArray(raw.unlocked) ? raw.unlocked : [];
+      for (var j = 0; j < unlocked.length; j += 1) {
+        var id = String(unlocked[j] || "").trim();
+        if (id && validIds[id] && out.unlocked.indexOf(id) === -1) {
+          out.unlocked.push(id);
+        }
+      }
+      var eq = String(raw.equippedId || "").trim();
+      if (eq && out.unlocked.indexOf(eq) !== -1) {
+        out.equippedId = eq;
+      }
+      var streak = Math.floor(Number(raw.goodStreak));
+      out.goodStreak = (Number.isFinite(streak) && streak > 0) ? streak : 0;
+      out.milestoneClaimed = Boolean(raw.milestoneClaimed);
+    }
+    if (!out.equippedId && out.unlocked.length > 0) {
+      var best = out.unlocked[0];
+      for (var k = 1; k < out.unlocked.length; k += 1) {
+        var curMeta = getTitleMeta(out.unlocked[k]);
+        var bestMeta = getTitleMeta(best);
+        if (titleRarityRank(curMeta && curMeta.rarity) > titleRarityRank(bestMeta && bestMeta.rarity)) {
+          best = out.unlocked[k];
+        }
+      }
+      out.equippedId = best;
+    }
+    return out;
+  }
+
+  function readTitleCollection() {
+    var text = safeStorageGet(getTitleStorageKey());
+    if (!text) return normalizeTitleCollection(null);
+    try {
+      return normalizeTitleCollection(JSON.parse(text));
+    } catch (_err) {
+      return normalizeTitleCollection(null);
+    }
+  }
+
+  function writeTitleCollection() {
+    if (!state.titleCollection) return;
+    try {
+      safeStorageSet(getTitleStorageKey(), JSON.stringify(state.titleCollection));
+    } catch (_err) {
+      // Ignore serialization / quota failures
+    }
+  }
+
+  function ensureTitleCollection() {
+    if (!state.titleCollection) {
+      state.titleCollection = readTitleCollection();
+    }
+    return state.titleCollection;
+  }
+
+  function reloadTitleCollectionForUser() {
+    state.titleCollection = readTitleCollection();
+    return state.titleCollection;
+  }
+
+  function getEquippedTitleMeta() {
+    var coll = ensureTitleCollection();
+    return coll.equippedId ? getTitleMeta(coll.equippedId) : null;
+  }
+
+  function equipGuessTitle(titleId) {
+    var coll = ensureTitleCollection();
+    var meta = getTitleMeta(titleId);
+    if (!meta || coll.unlocked.indexOf(meta.id) === -1) return false;
+    coll.equippedId = meta.id;
+    writeTitleCollection();
+    return true;
+  }
+
+  /* 记录一次猜价结果：解锁、连击、默认佩戴（稀有度更高时自动换戴） */
+  function recordGuessTitleOutcome(ev) {
+    var coll = ensureTitleCollection();
+    var meta = ev ? getTitleMeta(ev.titleId || ev.title) : null;
+    var prevStreak = Math.max(0, Number(coll.goodStreak || 0));
+    if (!meta) {
+      return { isNew: false, meta: null, prevStreak: prevStreak, streak: prevStreak };
+    }
+    var isNew = coll.unlocked.indexOf(meta.id) === -1;
+    if (isNew) {
+      coll.unlocked.push(meta.id);
+    }
+    var grade = String((ev && ev.grade) || "").toUpperCase();
+    var nextStreak = (grade === "S" || grade === "A") ? prevStreak + 1 : 0;
+    coll.goodStreak = nextStreak;
+
+    if (isNew) {
+      var curMeta = coll.equippedId ? getTitleMeta(coll.equippedId) : null;
+      if (!curMeta || titleRarityRank(meta.rarity) > titleRarityRank(curMeta.rarity)) {
+        coll.equippedId = meta.id;
+      }
+    }
+    writeTitleCollection();
+    return { isNew: isNew, meta: meta, prevStreak: prevStreak, streak: nextStreak };
+  }
+
+  function renderTitleCapsule() {
+    var btn = dom.btnTitleWall;
+    if (!btn) return;
+    var catalog = getTitleCatalog();
+    var total = catalog.length;
+    var coll = ensureTitleCollection();
+    var count = Math.min(coll.unlocked.length, total);
+    var meta = coll.equippedId ? getTitleMeta(coll.equippedId) : null;
+    if (meta) {
+      btn.textContent = getTitleShortLabel(meta.id) + " " + count + "/" + total;
+      btn.className = "title-collection-btn " + titleRarityClass(meta.rarity);
+      btn.setAttribute("title", meta.rarityLabel + " · " + meta.title + "（点击查看称号墙）");
+    } else {
+      btn.textContent = "🏅 称号 " + count + "/" + total;
+      btn.className = "title-collection-btn";
+      btn.setAttribute("title", "查看我的猜价称号墙");
+    }
+    btn.setAttribute(
+      "aria-label",
+      "我的猜价称号墙，已解锁 " + count + " / " + total + (meta ? "，当前佩戴 " + meta.title : "")
+    );
+  }
+
+  function renderTitleWall() {
+    if (!dom.titleWallGrid) return;
+    clearChildren(dom.titleWallGrid);
+    var catalog = getTitleCatalog();
+    var coll = ensureTitleCollection();
+    var unlockedMap = {};
+    for (var i = 0; i < coll.unlocked.length; i += 1) {
+      unlockedMap[coll.unlocked[i]] = true;
+    }
+    var count = Math.min(coll.unlocked.length, catalog.length);
+
+    if (dom.titleWallMilestone) {
+      var text;
+      if (coll.milestoneClaimed) {
+        text = "已解锁 " + count + "/" + catalog.length + " · 集齐 3 枚加赠已到账（拆盒机会 +1）";
+        dom.titleWallMilestone.classList.add("is-done");
+      } else if (count >= TITLE_MILESTONE_REQUIRED) {
+        text = "已解锁 " + count + "/" + catalog.length + " · 已达标，拆盒机会 +1 领取中…";
+        dom.titleWallMilestone.classList.remove("is-done");
+      } else {
+        text = "已解锁 " + count + "/" + catalog.length + " · 再解锁 " + (TITLE_MILESTONE_REQUIRED - count) + " 枚即送 +1 次拆盒机会";
+        dom.titleWallMilestone.classList.remove("is-done");
+      }
+      dom.titleWallMilestone.textContent = text;
+    }
+
+    for (var j = 0; j < catalog.length; j += 1) {
+      var meta = catalog[j];
+      if (!meta || !meta.id) continue;
+      var unlocked = Boolean(unlockedMap[meta.id]);
+      var equipped = unlocked && coll.equippedId === meta.id;
+      var card = el(
+        "button",
+        "title-wall-card " + titleRarityClass(meta.rarity) +
+          (unlocked ? " is-unlocked" : " is-locked") +
+          (equipped ? " is-equipped" : "")
+      );
+      card.type = "button";
+      card.setAttribute("data-title-id", meta.id);
+      if (unlocked) {
+        card.setAttribute("aria-pressed", equipped ? "true" : "false");
+        card.setAttribute("aria-label", meta.rarityLabel + " · " + meta.title + (equipped ? "，佩戴中" : "，点击佩戴"));
+      } else {
+        card.disabled = true;
+        card.setAttribute("aria-label", "未解锁 · " + meta.rarityLabel + " · " + meta.title + "，解锁线索：" + meta.hint);
+      }
+      var head = el("div", "tw-card-head");
+      head.appendChild(el("span", "tw-card-rarity", meta.rarityLabel));
+      head.appendChild(el("span", "tw-card-status", equipped ? "佩戴中" : (unlocked ? "已解锁" : "未解锁")));
+      card.appendChild(head);
+      card.appendChild(el("div", "tw-card-title", (unlocked ? meta.emoji + " " : "🔒 ") + meta.title));
+      card.appendChild(el("div", "tw-card-hint", unlocked ? ("达成条件：" + meta.hint) : ("解锁线索：" + meta.hint)));
+      dom.titleWallGrid.appendChild(card);
+    }
+  }
+
+  function openTitleWallModal() {
+    if (!dom.titleWallModal || state.titleWallOpen) return;
+    state.titleWallOpen = true;
+    renderTitleWall();
+    dom.titleWallModal.hidden = false;
+    if (dom.btnCloseTitleWall && typeof dom.btnCloseTitleWall.focus === "function") {
+      dom.btnCloseTitleWall.focus();
+    }
+  }
+
+  function closeTitleWallModal() {
+    if (!dom.titleWallModal || !state.titleWallOpen) return;
+    state.titleWallOpen = false;
+    dom.titleWallModal.hidden = true;
+    if (dom.btnTitleWall && typeof dom.btnTitleWall.focus === "function") {
+      dom.btnTitleWall.focus();
+    }
+  }
+
+  function handleTitleWallClick(e) {
+    var grid = dom.titleWallGrid;
+    if (!grid) return;
+    var target = e && e.target ? e.target : null;
+    while (target && target !== grid && !(target.getAttribute && target.getAttribute("data-title-id"))) {
+      target = target.parentNode;
+    }
+    if (!target || target === grid) return;
+    var titleId = target.getAttribute("data-title-id");
+    if (!titleId) return;
+    if (!equipGuessTitle(titleId)) return;
+    var meta = getTitleMeta(titleId);
+    renderTitleWall();
+    renderTitleCapsule();
+    syncGiftEquipButton();
+    showToast("已佩戴「" + (meta ? meta.emoji + " " + meta.title : titleId) + "」", "success", 2200, "top");
+  }
+
+  function syncGiftEquipButton(meta) {
+    var btn = dom.btnGiftEquipTitle;
+    if (!btn) return;
+    var coll = ensureTitleCollection();
+    var target = meta || getEquippedTitleMeta();
+    if (!target || coll.unlocked.indexOf(target.id) === -1) {
+      btn.hidden = true;
+      btn.removeAttribute("data-title-id");
+      return;
+    }
+    var equipped = coll.equippedId === target.id;
+    btn.hidden = false;
+    btn.classList.toggle("is-equipped", equipped);
+    btn.textContent = equipped ? "佩戴中" : "佩戴此称号";
+    btn.setAttribute("data-title-id", target.id);
+    btn.setAttribute("aria-pressed", equipped ? "true" : "false");
+  }
+
+  function handleGiftEquipTitleClick() {
+    var btn = dom.btnGiftEquipTitle;
+    if (!btn) return;
+    var titleId = btn.getAttribute("data-title-id");
+    if (!titleId) return;
+    var coll = ensureTitleCollection();
+    if (coll.equippedId === titleId) return;
+    if (!equipGuessTitle(titleId)) return;
+    var meta = getTitleMeta(titleId);
+    syncGiftEquipButton(meta);
+    renderTitleCapsule();
+    if (state.titleWallOpen) renderTitleWall();
+    showToast("已佩戴「" + (meta ? meta.emoji + " " + meta.title : titleId) + "」", "success", 2200, "top");
+  }
+
+  /* 揭晓音效：Web Audio 合成，音量温和（master 0.16，低于礼盒音效 0.24），无外部素材 */
+  function playTitleRevealSound(rarity, isNewUnlock) {
+    if (state.soundMuted) {
+      return false;
+    }
+    var ctx = getHiddenAudioContext();
+    if (!ctx || typeof ctx.createGain !== "function" || typeof ctx.createOscillator !== "function") {
+      return false;
+    }
+    try {
+      var key = String(rarity || "R").trim().toUpperCase();
+      var now = (typeof ctx.currentTime === "number" ? ctx.currentTime : 0) + 0.01;
+      var master = ctx.createGain();
+      master.gain.setValueAtTime(0.16, now);
+      var out = master;
+      if (typeof ctx.createDynamicsCompressor === "function") {
+        var comp = ctx.createDynamicsCompressor();
+        comp.threshold.setValueAtTime(-18, now);
+        comp.knee.setValueAtTime(14, now);
+        comp.ratio.setValueAtTime(4, now);
+        comp.attack.setValueAtTime(0.005, now);
+        comp.release.setValueAtTime(0.16, now);
+        master.connect(comp);
+        out = comp;
+      }
+      out.connect(ctx.destination);
+
+      var tone = function (freq, offset, dur, type, peak) {
+        var t0 = now + offset;
+        var t1 = t0 + dur;
+        var osc = ctx.createOscillator();
+        var env = ctx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(Math.max(20, freq), t0);
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.linearRampToValueAtTime(peak, t0 + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0006, t1);
+        osc.connect(env);
+        env.connect(master);
+        osc.start(t0);
+        osc.stop(t1 + 0.02);
+      };
+
+      if (key === "SSR") {
+        tone(659.25, 0.00, 0.34, "triangle", 0.11);
+        tone(783.99, 0.08, 0.34, "triangle", 0.11);
+        tone(987.77, 0.16, 0.36, "triangle", 0.12);
+        tone(1318.51, 0.24, 0.52, "sine", 0.12);
+      } else if (key === "SR") {
+        tone(659.25, 0.00, 0.32, "triangle", 0.11);
+        tone(880.00, 0.09, 0.42, "sine", 0.11);
+      } else {
+        tone(587.33, 0.00, 0.36, "sine", 0.10);
+      }
+      if (isNewUnlock) {
+        tone(1567.98, 0.32, 0.30, "sine", 0.07);
+      }
+      return true;
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  /* 价格标尺：把「你的猜价」与「真实折后」映射到同一 $0~$max 轨道 */
+  function renderGiftPriceRuler(ev) {
+    if (!ev) return;
+    var guess = Math.max(0, Number(ev.guessPrice) || 0);
+    var promo = Math.max(0, Number(ev.promoTotalUsd) || 0);
+    var orig = Math.max(0, Number(ev.origTotalUsd) || 0);
+    var peak = Math.max(guess, promo, orig);
+    var max = peak > 0 ? Math.ceil(peak * 1.15) : 100;
+    if (!Number.isFinite(max) || max <= 0) max = 100;
+    var toPct = function (v) {
+      return Math.max(0, Math.min(100, (v / max) * 100));
+    };
+    var targetPct = toPct(promo);
+    var guessPct = toPct(guess);
+
+    if (dom.guessRulerTarget) {
+      dom.guessRulerTarget.style.left = targetPct.toFixed(2) + "%";
+    }
+    if (dom.guessRulerGuess) {
+      dom.guessRulerGuess.style.left = guessPct.toFixed(2) + "%";
+      // 两个指针过近时把「你的猜价」标签上移一行，避免文字互相压盖
+      dom.guessRulerGuess.classList.toggle("is-close", Math.abs(targetPct - guessPct) < 16);
+    }
+    if (dom.guessRulerBand) {
+      dom.guessRulerBand.style.left = Math.min(targetPct, guessPct).toFixed(2) + "%";
+      dom.guessRulerBand.style.width = Math.abs(targetPct - guessPct).toFixed(2) + "%";
+    }
+    if (dom.guessRulerMax) {
+      dom.guessRulerMax.textContent = "$" + max;
+    }
+    if (dom.guessRulerStats) {
+      var errPct = Number(ev.errorPct);
+      var beat = Number(ev.beatPct);
+      dom.guessRulerStats.textContent =
+        "误差 " + (Number.isFinite(errPct) ? errPct.toFixed(1) : "0.0") + "% · 超越 " +
+        (Number.isFinite(beat) ? Math.round(beat) : 0) + "% 玩家";
+    }
+  }
+
+  function renderGiftTitleShowcase(ev, unlockInfo) {
+    var box = dom.giftTitleShowcase;
+    if (!box) return;
+    if (!ev || !ev.title) {
+      box.hidden = true;
+      box.classList.remove("is-stamped");
+      return;
+    }
+    var meta = getTitleMeta(ev.titleId || ev.title);
+    var rarity = String((meta && meta.rarity) || ev.rarity || "R").trim().toUpperCase();
+    box.hidden = false;
+    box.className = "gift-title-showcase " + titleRarityClass(rarity);
+
+    if (dom.giftTitleRarity) {
+      dom.giftTitleRarity.className = "title-rarity-pill " + titleRarityClass(rarity);
+      dom.giftTitleRarity.textContent =
+        (meta && meta.rarityLabel) || ev.rarityLabel || (rarity + " · 称号");
+    }
+    if (dom.giftTitleNew) {
+      dom.giftTitleNew.hidden = !Boolean(unlockInfo && unlockInfo.isNew);
+    }
+    if (dom.giftTitleStreak) {
+      var streak = unlockInfo ? Number(unlockInfo.streak || 0) : 0;
+      if (Number.isFinite(streak) && streak >= 2) {
+        dom.giftTitleStreak.hidden = false;
+        dom.giftTitleStreak.textContent = "⚡ 连击 ×" + streak;
+      } else {
+        dom.giftTitleStreak.hidden = true;
+      }
+    }
+    syncGiftEquipButton(meta);
+    renderGiftPriceRuler(ev);
+
+    // 盖章回弹 + 全息扫光：重排后重新挂 is-stamped
+    box.classList.remove("is-stamped");
+    if (typeof box.offsetWidth === "number") {
+      void box.offsetWidth;
+    }
+    box.classList.add("is-stamped");
+  }
+
+  function showTitleAwardOverlay(ev, unlockInfo) {
+    var ov = dom.titleAwardOverlay;
+    if (!ov || !ev) return;
+    var meta = getTitleMeta(ev.titleId || ev.title);
+    var rarity = String((meta && meta.rarity) || ev.rarity || "R").trim().toUpperCase();
+    ov.className = "title-award-overlay " + titleRarityClass(rarity);
+    if (dom.titleAwardRarity) {
+      dom.titleAwardRarity.textContent = (meta && meta.rarityLabel) || ev.rarityLabel || rarity;
+    }
+    if (dom.titleAwardEmoji) {
+      dom.titleAwardEmoji.textContent = (meta && meta.emoji) || ev.emotionTag || "🏅";
+    }
+    if (dom.titleAwardName) {
+      dom.titleAwardName.textContent = ev.title || (meta && meta.title) || "猜价称号";
+    }
+    if (dom.titleAwardSub) {
+      dom.titleAwardSub.textContent = (unlockInfo && unlockInfo.isNew)
+        ? "解锁全新猜价称号！"
+        : "触发稀有称号高光！";
+    }
+    if (dom.titleAwardMeta) {
+      var diff = roundUsd(ev.absDiffUsd);
+      var beat = Number(ev.beatPct);
+      dom.titleAwardMeta.textContent =
+        "误差 $" + diff.toFixed(2) + " · 超越 " + (Number.isFinite(beat) ? Math.round(beat) : 0) + "% 玩家";
+    }
+    ov.hidden = false;
+    state.titleAwardVisible = true;
+    if (state.titleAwardTimer) {
+      global.clearTimeout(state.titleAwardTimer);
+      state.titleAwardTimer = null;
+    }
+    state.titleAwardTimer = global.setTimeout(function () {
+      hideTitleAwardOverlay();
+    }, TITLE_AWARD_DURATION_MS);
+  }
+
+  function hideTitleAwardOverlay() {
+    if (state.titleAwardTimer) {
+      global.clearTimeout(state.titleAwardTimer);
+      state.titleAwardTimer = null;
+    }
+    if (!state.titleAwardVisible) return;
+    state.titleAwardVisible = false;
+    if (dom.titleAwardOverlay) {
+      dom.titleAwardOverlay.hidden = true;
+    }
+  }
+
+  /* 集齐 3 枚不同称号 → 额外 +1 次拆盒机会（每用户每场限 1 次，后端台账幂等 + local 兜底） */
+  function maybeClaimTitleMilestone() {
+    var coll = ensureTitleCollection();
+    if (coll.milestoneClaimed || state.titleMilestoneInFlight) return;
+    if (coll.unlocked.length < TITLE_MILESTONE_REQUIRED) return;
+    if (!root.DataService || typeof root.DataService.claimTitleMilestone !== "function") return;
+
+    state.titleMilestoneInFlight = true;
+    var unlockedCount = coll.unlocked.length;
+    Promise.resolve(root.DataService.claimTitleMilestone(state.userId, unlockedCount))
+      .then(function (res) {
+        state.titleMilestoneInFlight = false;
+        if (!res || !res.ok) return;
+        coll.milestoneClaimed = true;
+        writeTitleCollection();
+        if (state.titleWallOpen) renderTitleWall();
+        if (!res.granted) return;
+
+        var remaining = Number(res.remainingChances);
+        if (Number.isFinite(remaining) && remaining >= 0) {
+          state.remainingChances = Math.floor(remaining);
+        } else {
+          state.remainingChances = Math.max(0, Number(state.remainingChances || 0) + 1);
+        }
+        renderCornerMeta();
+        renderGiftModal();
+        showToast("🎉 集齐 3 枚猜价称号，拆盒机会 +1！", "success", 3600, "top");
+      })
+      .catch(function () {
+        state.titleMilestoneInFlight = false;
+      });
+  }
+
   var HIDDEN_CELEBRATION_THEMES = {
     HS_FEMALE_COS: {
       themeClass: "is-theme-porcelain-blue",
@@ -2457,7 +3090,7 @@
       themeClass: "is-theme-stage-hoop",
       particleStyle: "stage_hoop",
       eyebrow: "您发现了隐藏套装！",
-      title: "练习生舞台羁绊 · 全能偶像模式",
+      title: "练习生舞台 · 全能偶像",
       durationMs: 3450,
       palette: {
         glowInner: "rgba(226, 236, 255, 0.56)",
@@ -4391,7 +5024,8 @@
 
         var renderFrame = function (nowTs) {
           var now = typeof nowTs === "number" ? nowTs : Date.now();
-          var elapsed = (now - startTs) / 1000;
+          // rAF 时间戳可能早于 startTs（长任务后帧起始时间早于采样点），钳制为非负避免负半径
+          var elapsed = Math.max(0, (now - startTs) / 1000);
           var dt = Math.min(0.04, Math.max(0.001, (now - prevTs) / 1000));
           prevTs = now;
 
@@ -4931,6 +5565,14 @@
       grade: grade,
       direction: guessEval ? guessEval.direction : "exact",
       title: guessEval ? guessEval.title : "时尚穿搭玩家",
+      titleId: guessEval ? (guessEval.titleId || "") : "",
+      shortLabel: guessEval ? (guessEval.shortLabel || "") : "",
+      rarity: guessEval ? (guessEval.rarity || "R") : "R",
+      rarityLabel: guessEval ? (guessEval.rarityLabel || "") : "",
+      isSpecial: guessEval ? Boolean(guessEval.isSpecial) : false,
+      hint: guessEval ? (guessEval.hint || "") : "",
+      beatPct: guessEval && Number.isFinite(Number(guessEval.beatPct)) ? Number(guessEval.beatPct) : 0,
+      absDiffUsd: guessEval && Number.isFinite(Number(guessEval.absDiffUsd)) ? Number(guessEval.absDiffUsd) : 0,
       comment: guessEval ? guessEval.comment : "",
       emotionTag: guessEval ? guessEval.emotionTag : "✨",
       discountRatioText: guessEval ? guessEval.discountRatioText : "超值特惠",
@@ -5681,10 +6323,11 @@
     var locale = state.activity ? state.activity.default_locale : "zh";
     for (var i = 0; i < history.length; i += 1) {
       var entry = history[i];
-      if (!entry || !entry.prize_id) continue;
+      if (!entry || !entry.prize_id || entry.used) continue;
       var pid = String(entry.prize_id).trim();
-      if (!pid || seen[pid]) continue;
-      seen[pid] = true;
+      var instId = entry.coupon_instance_id ? String(entry.coupon_instance_id).trim() : "";
+      if (!pid || seen[instId || pid]) continue;
+      seen[instId || pid] = true;
       var tier = findTierByPrizeId(pid);
       var reward = tier && tier.reward ? tier.reward : null;
       if (!reward || String(reward.type || "").toLowerCase() !== "coupon") continue;
@@ -5693,6 +6336,7 @@
         : (root.H5ConfigAdapter ? root.H5ConfigAdapter.resolveTierName(tier, locale) : "大促优惠券");
       var candidate = {
         id: pid,
+        instanceId: instId || null,
         name: name,
         reward: reward,
         rewardInfo: formatCouponRewardDisplay(tier, name)
@@ -6036,6 +6680,19 @@
       if (res && res.ok && res.receipt) {
         ctx.receipt = res.receipt;
         ctx.localFallback = false;
+        if (
+          Number(res.receipt.couponSavedUsd) > 0 &&
+          ctx.coupon &&
+          ctx.coupon.id &&
+          ds &&
+          typeof ds.markCouponUsed === "function"
+        ) {
+          ds.markCouponUsed(
+            ctx.coupon.instanceId || ctx.coupon.id,
+            res.receipt.orderNo,
+            state.userId
+          );
+        }
         renderCheckoutReceipt(ctx);
         return;
       }
@@ -6185,7 +6842,9 @@
       add("bottomId", bottom ? bottom.itemId : "NONE");
       add("gender", info.gender || state.mannequinGender);
       var analysis = info.analysis;
-      var styleTitle = (analysis && analysis.styleTitle)
+      var hiddenMeta = info.hiddenSet || (analysis && analysis.hiddenSet) || null;
+      var styleTitle = (hiddenMeta && hiddenMeta.setTitle)
+        || (analysis && analysis.styleTitle)
         || (info.evaluation && info.evaluation.title)
         || (pricing && pricing.title)
         || "OOTD 精选穿搭";
@@ -6210,6 +6869,14 @@
       }
       if (info.evaluation && info.evaluation.grade) {
         add("grade", info.evaluation.grade);
+      }
+      if (info.evaluation && info.evaluation.title) {
+        // 后端 guessTitle 上限 24 字符；稀有度仅接受 SSR/SR/R
+        add("guessTitle", String(info.evaluation.title).slice(0, 24));
+        var rarity = String(info.evaluation.rarity || "").trim().toUpperCase();
+        if (rarity === "SSR" || rarity === "SR" || rarity === "R") {
+          add("guessTitleRarity", rarity);
+        }
       }
       if (info.hiddenSet && info.hiddenSet.setId) {
         add("hiddenSetId", info.hiddenSet.setId);
@@ -6449,22 +7116,75 @@
     drawWrappedCenteredText(ctx, info.styleTitle, 360, 132, 620, 52, 2);
 
     var gradeLabel = info.gradeText || "时尚穿搭玩家";
-    var gradeSize = 26;
-    ctx.font = posterFont(800, gradeSize);
-    while (gradeSize > 18 && ctx.measureText(gradeLabel).width > 560) {
-      gradeSize -= 2;
+    var rarityKey = String(info.titleRarity || "").trim().toUpperCase();
+    if (rarityKey && info.titleText) {
+      // 稀有度描边 + 完整称号大勋章 + 超越 XX% 玩家
+      var POSTER_RARITY = {
+        SSR: { from: "#FFF3B0", to: "#F59E0B", stroke: "#B45309", text: "#4A1D00", sub: "#78350F" },
+        SR: { from: "#C4B5FD", to: "#7C3AED", stroke: "#4C1D95", text: "#FFFFFF", sub: "rgba(255, 255, 255, 0.94)" },
+        R: { from: "#93C5FD", to: "#2563EB", stroke: "#1E3A8A", text: "#FFFFFF", sub: "rgba(255, 255, 255, 0.94)" }
+      };
+      var pal = POSTER_RARITY[rarityKey] || POSTER_RARITY.R;
+      var nameLine = rarityKey + " · " + (info.titleEmoji ? info.titleEmoji + " " : "") + info.titleText;
+      var subLine = (info.errorPct !== null && info.errorPct !== undefined
+        ? "误差 " + info.errorPct.toFixed(1) + "% · "
+        : "") + (info.beatPct !== null && info.beatPct !== undefined
+        ? "超越 " + info.beatPct + "% 玩家"
+        : "大促猜价战绩");
+
+      var nameSize = 27;
+      ctx.font = posterFont(900, nameSize);
+      while (nameSize > 17 && ctx.measureText(nameLine).width > 540) {
+        nameSize -= 2;
+        ctx.font = posterFont(900, nameSize);
+      }
+      var nameWidth = ctx.measureText(nameLine).width;
+      ctx.font = posterFont(700, 18);
+      var subWidth = ctx.measureText(subLine).width;
+
+      var capsuleWidth = Math.min(620, Math.max(nameWidth, subWidth) + 64);
+      var capsuleX = (720 - capsuleWidth) / 2;
+      var capsuleY = 204;
+      var capsuleH = 64;
+
+      var capsuleGrad = ctx.createLinearGradient(capsuleX, capsuleY, capsuleX + capsuleWidth, capsuleY + capsuleH);
+      capsuleGrad.addColorStop(0, pal.from);
+      capsuleGrad.addColorStop(1, pal.to);
+      ctx.fillStyle = capsuleGrad;
+      posterRoundRect(ctx, capsuleX, capsuleY, capsuleWidth, capsuleH, 32);
+      ctx.fill();
+      ctx.strokeStyle = pal.stroke;
+      ctx.lineWidth = 3;
+      posterRoundRect(ctx, capsuleX, capsuleY, capsuleWidth, capsuleH, 32);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = pal.text;
+      ctx.font = posterFont(900, nameSize);
+      ctx.fillText(nameLine, 360, capsuleY + 24);
+      ctx.fillStyle = pal.sub;
+      ctx.font = posterFont(700, 18);
+      ctx.fillText(subLine, 360, capsuleY + 47);
+      ctx.textBaseline = "alphabetic";
+    } else {
+      var gradeSize = 26;
       ctx.font = posterFont(800, gradeSize);
+      while (gradeSize > 18 && ctx.measureText(gradeLabel).width > 560) {
+        gradeSize -= 2;
+        ctx.font = posterFont(800, gradeSize);
+      }
+      var gradeWidth = Math.min(620, ctx.measureText(gradeLabel).width + 56);
+      var gradeX = (720 - gradeWidth) / 2;
+      var gradeY = 206;
+      ctx.fillStyle = "rgba(255, 45, 111, 0.88)";
+      posterRoundRect(ctx, gradeX, gradeY, gradeWidth, 52, 26);
+      ctx.fill();
+      ctx.fillStyle = "#FFFFFF";
+      ctx.textBaseline = "middle";
+      ctx.fillText(gradeLabel, 360, gradeY + 27);
+      ctx.textBaseline = "alphabetic";
     }
-    var gradeWidth = Math.min(620, ctx.measureText(gradeLabel).width + 56);
-    var gradeX = (720 - gradeWidth) / 2;
-    var gradeY = 206;
-    ctx.fillStyle = "rgba(255, 45, 111, 0.88)";
-    posterRoundRect(ctx, gradeX, gradeY, gradeWidth, 52, 26);
-    ctx.fill();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.textBaseline = "middle";
-    ctx.fillText(gradeLabel, 360, gradeY + 27);
-    ctx.textBaseline = "alphabetic";
 
     if (info.hiddenSet) {
       var hiddenBadgeText = "✨ 隐藏限定";
@@ -6551,6 +7271,7 @@
       gradeText = (evalRes.emotionTag ? evalRes.emotionTag + " " : "")
         + evalRes.grade + " 级 · " + evalRes.title;
     }
+    var titleMeta = evalRes ? getTitleMeta(evalRes.titleId || evalRes.title) : null;
     var orig = pricing ? roundUsd(pricing.origTotalUsd) : (evalRes ? roundUsd(evalRes.origTotalUsd) : 0);
     var promo = pricing ? roundUsd(pricing.promoTotalUsd) : (evalRes ? roundUsd(evalRes.promoTotalUsd) : 0);
     var saved = (evalRes && evalRes.savingsUsd !== undefined && evalRes.savingsUsd !== null)
@@ -6575,7 +7296,12 @@
       savedUsd: saved,
       hiddenSet: info.hiddenSet || (analysis && analysis.hiddenSet) || null,
       photoSrc: photoSrc,
-      userId: state.userId || "guest"
+      userId: state.userId || "guest",
+      titleText: evalRes && evalRes.title ? String(evalRes.title) : "",
+      titleEmoji: titleMeta ? titleMeta.emoji : ((evalRes && evalRes.emotionTag) || "🏅"),
+      titleRarity: String((titleMeta && titleMeta.rarity) || (evalRes && evalRes.rarity) || "").trim().toUpperCase(),
+      beatPct: (evalRes && Number.isFinite(Number(evalRes.beatPct))) ? Math.round(Number(evalRes.beatPct)) : null,
+      errorPct: (evalRes && Number.isFinite(Number(evalRes.errorPct))) ? Number(evalRes.errorPct) : null
     };
   }
 
@@ -7498,7 +8224,7 @@
     var tick = function (nowTs) {
       if (animSeq !== state.giftAnimSeq) return;
       var now = typeof nowTs === "number" ? nowTs : Date.now();
-      var elapsed = (now - startTs) / 1000;
+      var elapsed = Math.max(0, (now - startTs) / 1000);
       var dt = Math.min(0.04, Math.max(0.001, (now - prevTs) / 1000));
       prevTs = now;
       if (elapsed >= durSec) {
@@ -7679,7 +8405,7 @@
     var tick = function (nowTs) {
       if (animSeq !== state.giftAnimSeq) return;
       var now = typeof nowTs === "number" ? nowTs : Date.now();
-      var elapsed = now - startTs;
+      var elapsed = Math.max(0, now - startTs);
 
       // Phase 1: Golden voucher drops smoothly from hovering showcase (-46px) into open box (-6px) and lid snaps shut
       if (elapsed < orbMs) {
@@ -8316,6 +9042,10 @@
       if (dom.giftGradeBadge) {
         dom.giftGradeBadge.hidden = true;
       }
+      if (dom.giftTitleShowcase) {
+        dom.giftTitleShowcase.hidden = true;
+        dom.giftTitleShowcase.classList.remove("is-stamped");
+      }
       if (dom.giftEvalComment) {
         dom.giftEvalComment.textContent = "";
         dom.giftEvalComment.hidden = true;
@@ -8385,11 +9115,22 @@
 
     var pricing = computeOutfitPricing(pair);
     var guessVal = dom.guessSlider ? Number(dom.guessSlider.value) : pricing.origTotalUsd;
-    var evalRes = root.H5ConfigAdapter.evaluateGuess(guessVal, pricing.origTotalUsd, pricing.promoTotalUsd);
+    var hiddenRule = findHiddenSetRule(
+      state.mannequinGender,
+      pair.top ? pair.top.itemId : (pair.dress ? pair.dress.itemId : null),
+      pair.bottom ? pair.bottom.itemId : null
+    );
+    var collBefore = ensureTitleCollection();
+    var evalRes = root.H5ConfigAdapter.evaluateGuess(guessVal, pricing.origTotalUsd, pricing.promoTotalUsd, {
+      hasHiddenSet: Boolean(hiddenRule),
+      prevGoodStreak: Math.max(0, Number(collBefore.goodStreak || 0))
+    });
     var outfitItems = Array.isArray(pricing.items) ? pricing.items : [];
     if (outfitItems.length === 1) {
       evalRes = buildLocalSingleEvaluation(evalRes, pricing, outfitItems[0], state.mannequinGender);
     }
+
+    var unlockInfo = recordGuessTitleOutcome(evalRes);
 
     state.guessRevealed = true;
     state.guessEvaluation = evalRes;
@@ -8402,8 +9143,16 @@
 
     dom.giftBoxModal.hidden = false;
     renderGiftModal();
+    renderGiftTitleShowcase(evalRes, unlockInfo);
+    renderTitleCapsule();
     renderStatusBanners();
     prepareGiftShellShowcase();
+
+    playTitleRevealSound(evalRes.rarity, unlockInfo.isNew);
+    if (unlockInfo.isNew || String(evalRes.rarity || "").toUpperCase() === "SSR") {
+      showTitleAwardOverlay(evalRes, unlockInfo);
+    }
+    maybeClaimTitleMilestone();
 
     if (dom.btnCloseGiftModal && typeof dom.btnCloseGiftModal.focus === "function") {
       dom.btnCloseGiftModal.focus();
@@ -8413,6 +9162,7 @@
   function closeGiftModal(clearResult) {
     if (!dom.giftBoxModal || state.isDrawing) return;
     stopGiftBoxAnimations();
+    hideTitleAwardOverlay();
     state.giftPhase = "idle";
     dom.giftBoxModal.hidden = true;
     if (clearResult) {
@@ -8589,7 +9339,7 @@
       var rewardInfo = formatCouponRewardDisplay(tier, prizeName);
       var timeText = entry.won_at ? formatDateTime(entry.won_at, tz) : "";
 
-      var li = el("li", "win-history-item");
+      var li = el("li", "win-history-item" + (entry.used ? " is-used" : ""));
       var topRow = el("div", "win-history-top");
       topRow.appendChild(el("span", null, prizeName));
       topRow.appendChild(el("span", "win-history-value", rewardInfo.faceValue));
@@ -8599,6 +9349,9 @@
       metaRow.appendChild(el("span", null, rewardInfo.ruleText));
       if (timeText) {
         metaRow.appendChild(el("span", null, timeText));
+      }
+      if (entry.used) {
+        metaRow.appendChild(el("span", "win-history-used-pill", "已使用"));
       }
       li.appendChild(metaRow);
       dom.historyList.appendChild(li);
@@ -8660,6 +9413,7 @@
       }
 
       renderRacks();
+      tryApplyPendingRecommendOutfit(false);
       tryRestoreSessionOutfit(false);
       renderCornerMeta();
       syncBottomGuessBar();
@@ -8884,11 +9638,39 @@
 
     bindExtendedEvents();
 
+    if (dom.btnTitleWall) {
+      dom.btnTitleWall.addEventListener("click", openTitleWallModal);
+    }
+    if (dom.btnCloseTitleWall) {
+      dom.btnCloseTitleWall.addEventListener("click", closeTitleWallModal);
+    }
+    if (dom.titleWallModal) {
+      dom.titleWallModal.addEventListener("click", function (e) {
+        if (e.target === dom.titleWallModal) {
+          closeTitleWallModal();
+        }
+      });
+    }
+    if (dom.titleWallGrid) {
+      dom.titleWallGrid.addEventListener("click", handleTitleWallClick);
+    }
+    if (dom.btnGiftEquipTitle) {
+      dom.btnGiftEquipTitle.addEventListener("click", handleGiftEquipTitleClick);
+    }
+    if (dom.titleAwardOverlay) {
+      dom.titleAwardOverlay.addEventListener("click", hideTitleAwardOverlay);
+    }
+
     document.addEventListener("pointerdown", unlockHiddenAudioContext, { passive: true });
     document.addEventListener("keydown", unlockHiddenAudioContext, { passive: true });
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        // 全屏颁证高光：点击或 Esc 均可立即跳过
+        if (state.titleAwardVisible) {
+          hideTitleAwardOverlay();
+          return;
+        }
         // 低车确认卡片必须点「确认」关闭，Esc 不响应（裁决 D8）
         if (dom.lowCartOverlay && !dom.lowCartOverlay.hidden) {
           return;
@@ -8896,7 +9678,9 @@
         if (gesture) {
           cleanupDragState();
         }
-        if (dom.posterModal && !dom.posterModal.hidden) {
+        if (state.titleWallOpen) {
+          closeTitleWallModal();
+        } else if (dom.posterModal && !dom.posterModal.hidden) {
           closePosterModal();
         } else if (dom.checkoutBackdrop && !dom.checkoutBackdrop.hidden) {
           if (!state.checkoutSubmitting) {
@@ -8958,11 +9742,21 @@
         });
       }
 
-      // 新标签页默认空身女模；同标签页从广场返回或刷新则恢复上次搭配
-      var savedOutfit = readSessionOutfitSnapshot();
-      state.pendingSessionRestore = savedOutfit;
-      state.suppressRestoreWardrobeFx = Boolean(savedOutfit);
-      state.mannequinGender = (savedOutfit && savedOutfit.gender === "male") ? "male" : "female";
+      // 新标签页默认空身女模；若携带 ?recommend= 则优先自动切性别并穿上对应同款；否则从广场返回/刷新恢复上次搭配
+      var recommendIds = parseRecommendInputIds();
+      if (recommendIds.length > 0) {
+        var recGender = inferGenderForRecommendIds(recommendIds);
+        state.pendingSessionRestore = null;
+        state.suppressRestoreWardrobeFx = false;
+        state.pendingRecommendEquip = { ids: recommendIds, gender: recGender };
+        state.mannequinGender = recGender;
+      } else {
+        var savedOutfit = readSessionOutfitSnapshot();
+        state.pendingRecommendEquip = null;
+        state.pendingSessionRestore = savedOutfit;
+        state.suppressRestoreWardrobeFx = Boolean(savedOutfit);
+        state.mannequinGender = (savedOutfit && savedOutfit.gender === "male") ? "male" : "female";
+      }
       root.MannequinEngine.setGender(state.mannequinGender);
       syncGenderSwitchUI();
       syncFeedCategoryTab(state.mannequinGender);
@@ -8983,6 +9777,9 @@
       }
     }
 
+    // 称号收藏按 userId 分桶持久化，必须在 userId 就绪后读取
+    reloadTitleCollectionForUser();
+
     bindEvents();
     if (typeof global.addEventListener === "function") {
       global.addEventListener("beforeunload", function () {
@@ -8993,12 +9790,14 @@
           clearTimeout(state.hiddenUnlockTimer);
           state.hiddenUnlockTimer = null;
         }
+        hideTitleAwardOverlay();
       });
     }
     setupDebugGate();
     syncBottomGuessBar();
     renderCornerMeta();
     renderHiddenCollectionBadge();
+    renderTitleCapsule();
     loadActivityAndSync(false);
   }
 

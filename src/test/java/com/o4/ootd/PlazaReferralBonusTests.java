@@ -120,7 +120,7 @@ class PlazaReferralBonusTests {
         assertEquals(52.98, first.path("origTotalUsd").asDouble(), 0.0001);
         assertEquals(41.98, first.path("promoTotalUsd").asDouble(), 0.0001);
         assertEquals(11.0, first.path("savedUsd").asDouble(), 0.0001);
-        assertEquals(12, first.path("likes").asInt());
+        assertEquals(10, first.path("likes").asInt());
         assertTrue(first.path("hiddenSetId").isNull());
         assertFalse(first.path("isHiddenSet").asBoolean());
 
@@ -135,7 +135,7 @@ class PlazaReferralBonusTests {
         assertTrue(fifth.path("isHiddenSet").asBoolean());
 
         // 2. Savings sorting: savedUsd + (S?5:A?2:0) desc -> likes desc -> createdAt asc
-        // P5 saved=27+2(A)=29, P2 saved=15+2(A)=17 (likes=9) > P3 saved=12+5(S)=17 (likes=7) > P1 saved=11+5(S)=16
+        // P5 saved=27+2(A)=29, P2 saved=15+2(A)=17 (likes=9) > P3 saved=12+5(S)=17 (likes=8) > P1 saved=11+5(S)=16
         JsonNode savings = getJson("/api/plaza/posts", "sort", "savings");
         assertEquals("savings", savings.path("sort").asString());
         assertEquals(7, savings.path("total").asInt());
@@ -159,7 +159,7 @@ class PlazaReferralBonusTests {
         assertEquals(4, myCard.path("rank").asInt());
         assertEquals(42.9, myCard.path("beatPercent").asDouble(), 0.0001);
         assertEquals("潮流风向标", myCard.path("title").asString());
-        assertEquals(2, myCard.path("nextGapLikes").asInt());
+        assertEquals(1, myCard.path("nextGapLikes").asInt());
         assertEquals(7, myCard.path("totalPosts").asInt());
 
         JsonNode topCard = getJson("/api/plaza/leaderboard", "userId", "seed_user_1").path("myCard");
@@ -411,10 +411,10 @@ class PlazaReferralBonusTests {
         assertEquals(2, likeB.path("likes").asInt());
         assertFalse(likeB.path("authorBonusTriggered").asBoolean());
 
-        // 3rd like crosses threshold -> author +1 once
+        // 3rd like crosses threshold -> author +1 once (likes=3 < P6=4 -> rank 7)
         JsonNode likeC = postPayload("/api/plaza/posts/P7/like", Map.of("userId", "user_c"));
         assertEquals(3, likeC.path("likes").asInt());
-        assertEquals(6, likeC.path("rank").asInt());
+        assertEquals(7, likeC.path("rank").asInt());
         assertTrue(likeC.path("authorBonusTriggered").asBoolean());
         assertEquals(1, likeC.path("authorBonusDelta").asInt());
 
@@ -423,10 +423,10 @@ class PlazaReferralBonusTests {
         assertEquals(4, afterTrigger.path("effectiveLimit").asInt());
         assertEquals(4, afterTrigger.path("remainingChances").asInt());
 
-        // 4th like: no second grant; likes=4 ties seed P5 (likes 4) but saved 11 < 27 -> rank 6
+        // 4th like: no second grant; likes=4 ties seed P6 (likes 4) but saved 11 < 12 -> rank 7
         JsonNode likeD = postPayload("/api/plaza/posts/P7/like", Map.of("userId", "user_d"));
         assertEquals(4, likeD.path("likes").asInt());
-        assertEquals(6, likeD.path("rank").asInt());
+        assertEquals(7, likeD.path("rank").asInt());
         assertFalse(likeD.path("authorBonusTriggered").asBoolean());
         assertEquals(0, likeD.path("authorBonusDelta").asInt());
 
@@ -434,11 +434,11 @@ class PlazaReferralBonusTests {
         assertEquals(1, afterFourth.path("bonusDraws").asInt());
         assertEquals(4, afterFourth.path("remainingChances").asInt());
 
-        // Unlike does not revoke granted bonus
+        // Unlike does not revoke granted bonus (likes=3 < P6=4 -> rank 7)
         JsonNode unlikeB = postPayload("/api/plaza/posts/P7/like", Map.of("userId", "user_b"));
         assertFalse(unlikeB.path("liked").asBoolean());
         assertEquals(3, unlikeB.path("likes").asInt());
-        assertEquals(6, unlikeB.path("rank").asInt());
+        assertEquals(7, unlikeB.path("rank").asInt());
         assertFalse(unlikeB.path("authorBonusTriggered").asBoolean());
         assertEquals(0, unlikeB.path("authorBonusDelta").asInt());
 
@@ -782,6 +782,121 @@ class PlazaReferralBonusTests {
         expectPostError("/api/referral/share-bonus", Map.of("userId", "   "), 400, "INVALID_PARAM");
     }
 
+    @Test
+    void legacyPlazaSeedAutoUpgradesTitlesImageAndCompactLikesAndLikeOvertakesRank() throws Exception {
+        Path legacyFile = currentPlazaRoot.resolve("plaza-meta.json");
+        int[] legacyCounts = {12, 9, 7, 5, 4, 2, 0};
+        String[] genders = {"female", "male", "female", "male", "female", "male", "female"};
+        String[] tops = {"C008", "C018", "C004", "C014", "C091", "C013", "C004"};
+        String[] bottoms = {"C006", "M002", "C002", "C012", "C101", "C016", "C006"};
+        String[] titles = {"派对吸睛焦点", "练习生舞台之星", "都市松弛感千金", "街头潮酷玩家", "雾蓝瓷偶 · 珍珠茶会", "都市质感型男", "法式优雅缎面"};
+        String[] imgs = {
+                "assets/tryon/C008_C006.webp",
+                "assets/tryon-male/C018_M002.webp",
+                "assets/tryon/C004_C002.webp",
+                "assets/tryon-male/C014_C012.webp",
+                "assets/tryon/HIDDEN_COS.webp",
+                "assets/tryon-male/C013_C016.webp",
+                "assets/tryon/C004_C006.webp"
+        };
+        double[] origs = {52.98, 58.98, 58.98, 55.98, 91.98, 54.98, 51.98};
+        double[] promos = {41.98, 45.98, 46.98, 43.98, 64.98, 42.98, 40.98};
+        String[] grades = {"S", "A", "S", "B", "A", "B", "C"};
+        String[] hiddenIds = {null, "HS_MALE_STAGE", null, null, "HS_FEMALE_COS", null, null};
+
+        List<Map<String, Object>> posts = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            int seq = i + 1;
+            List<String> likers = new ArrayList<>();
+            for (int k = 1; k <= legacyCounts[i]; k++) {
+                likers.add("seed_liker_" + seq + "_" + k);
+            }
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("postId", "P" + seq);
+            m.put("userId", "seed_user_" + seq);
+            m.put("nickname", "种子" + seq);
+            m.put("gender", genders[i]);
+            m.put("topId", tops[i]);
+            m.put("bottomId", bottoms[i]);
+            m.put("styleTitle", titles[i]);
+            m.put("comment", "测试文案");
+            m.put("previewImageUrl", imgs[i]);
+            m.put("origTotalUsd", origs[i]);
+            m.put("promoTotalUsd", promos[i]);
+            m.put("guessGrade", grades[i]);
+            m.put("hiddenSetId", hiddenIds[i]);
+            m.put("createdAt", "2026-12-18T1" + i + ":00:00+08:00");
+            m.put("likes", legacyCounts[i]);
+            m.put("likedByUserIds", likers);
+            posts.add(m);
+        }
+        Map<String, Object> p103 = new LinkedHashMap<>();
+        p103.put("postId", "P103");
+        p103.put("userId", "u_custom");
+        p103.put("nickname", "搭配日记");
+        p103.put("gender", "female");
+        p103.put("topId", "C112");
+        p103.put("bottomId", "C122");
+        p103.put("styleTitle", "🌟 隐藏限定 · 花时来信");
+        p103.put("comment", "晴旅隐藏穿搭");
+        p103.put("previewImageUrl", "/runtime-assets/tryon/female/HIDDEN_LETTER.webp");
+        p103.put("origTotalUsd", 98.98);
+        p103.put("promoTotalUsd", 70.98);
+        p103.put("guessGrade", "S");
+        p103.put("hiddenSetId", "HS_FEMALE_LETTER");
+        p103.put("createdAt", "2026-12-20T22:01:00+08:00");
+        p103.put("likes", 0);
+        p103.put("likedByUserIds", List.of());
+        posts.add(p103);
+
+        Map<String, Object> store = new LinkedHashMap<>();
+        store.put("nextSequence", 104);
+        store.put("posts", posts);
+        Files.writeString(legacyFile, objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(store), StandardCharsets.UTF_8);
+
+        // Fresh PlazaService instance over the legacy file triggers ensureInitializedLocked() upgrade
+        com.o4.ootd.service.HiddenSetService hs = webApplicationContext.getBean(com.o4.ootd.service.HiddenSetService.class);
+        com.o4.ootd.service.PlazaService migrated = new com.o4.ootd.service.PlazaService(
+                currentPlazaRoot.toString(), hs, rewardLedgerService, activityManagerService, objectMapper);
+        migrated.init();
+
+        com.o4.ootd.model.CommunityModels.PlazaPostsResponse listed = migrated.listPosts("hot", "all", null);
+        assertEquals(8, listed.total());
+        com.o4.ootd.model.CommunityModels.PostView upgradedP2 = listed.posts().stream()
+                .filter(p -> "P2".equals(p.postId())).findFirst().orElseThrow();
+        assertEquals("T007", upgradedP2.topId());
+        assertEquals("K008", upgradedP2.bottomId());
+        assertEquals("练习生舞台 · 全能偶像", upgradedP2.styleTitle());
+        assertEquals("assets/tryon-male/HIDDEN_STAGE.webp", upgradedP2.previewImageUrl());
+        assertEquals(9, upgradedP2.likes());
+
+        com.o4.ootd.model.CommunityModels.PostView upgradedP103 = listed.posts().stream()
+                .filter(p -> "P103".equals(p.postId())).findFirst().orElseThrow();
+        assertEquals("花时来信 · 晴樱漫旅", upgradedP103.styleTitle());
+
+        com.o4.ootd.model.CommunityModels.PostView upgradedP1 = listed.posts().stream()
+                .filter(p -> "P1".equals(p.postId())).findFirst().orElseThrow();
+        assertEquals(10, upgradedP1.likes());
+
+        // 第 4 步：为缺少 guessTitle 的历史帖自动回填默认称号与稀有度
+        assertEquals("省钱人形计算器", upgradedP1.guessTitle());
+        assertEquals("SR", upgradedP1.guessTitleRarity());
+        assertEquals("秘境高定鉴赏家", upgradedP2.guessTitle());
+        assertEquals("SSR", upgradedP2.guessTitleRarity());
+        assertEquals("秘境高定鉴赏家", upgradedP103.guessTitle());
+        assertEquals("SSR", upgradedP103.guessTitleRarity());
+        com.o4.ootd.model.CommunityModels.PostView backfilledP4 = listed.posts().stream()
+                .filter(p -> "P4".equals(p.postId())).findFirst().orElseThrow();
+        assertEquals("天选砍价锦鲤", backfilledP4.guessTitle());
+        assertEquals("R", backfilledP4.guessTitleRarity());
+
+        // Single like pushes P2 (9->10, saved $15) past P1 (10, saved $11) to rank 1
+        com.o4.ootd.model.CommunityModels.LikeResponse likeRes = migrated.likePost("P2", Map.of("userId", "viewer_overtake"));
+        assertEquals(10, likeRes.likes());
+        assertEquals(1, likeRes.rank());
+        assertEquals("P2", migrated.listPosts("hot", "all", "viewer_overtake").posts().get(0).postId());
+    }
+
     private static Map<String, Object> referralBody(String inviterId, String visitorId) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("inviterId", inviterId);
@@ -797,5 +912,131 @@ class PlazaReferralBonusTests {
             }
         }
         throw new AssertionError("post not found: " + postId);
+    }
+
+    @Test
+    void titleMilestoneGrantsOncePerUserAndValidatesInput() throws Exception {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("userId", "u_title_1");
+        body.put("unlockedCount", 3);
+
+        JsonNode before = getJson("/api/rewards/chances", "userId", "u_title_1");
+        assertEquals(0, before.path("bonusDraws").asInt());
+        assertEquals(3, before.path("remainingChances").asInt());
+
+        // 首次达标：+1 次拆盒机会
+        JsonNode first = postPayload("/api/rewards/title-milestone", body);
+        assertTrue(first.path("granted").asBoolean());
+        assertTrue(first.path("reason").isNull());
+        assertEquals(1, first.path("inviterBonusTotal").asInt());
+        assertEquals(4, first.path("inviterRemainingChances").asInt());
+
+        JsonNode after = getJson("/api/rewards/chances", "userId", "u_title_1");
+        assertEquals(1, after.path("bonusDraws").asInt());
+        assertEquals(4, after.path("effectiveLimit").asInt());
+        assertEquals(4, after.path("remainingChances").asInt());
+
+        // 幂等：同一用户重复领取不再加赠
+        JsonNode second = postPayload("/api/rewards/title-milestone", body);
+        assertFalse(second.path("granted").asBoolean());
+        assertEquals("already_claimed", second.path("reason").asString());
+        assertEquals(1, second.path("inviterBonusTotal").asInt());
+        assertEquals(4, second.path("inviterRemainingChances").asInt());
+
+        // 另一用户互不影响
+        Map<String, Object> otherBody = new LinkedHashMap<>();
+        otherBody.put("userId", "u_title_2");
+        otherBody.put("unlockedCount", 10);
+        JsonNode other = postPayload("/api/rewards/title-milestone", otherBody);
+        assertTrue(other.path("granted").asBoolean());
+        assertEquals(1, other.path("inviterBonusTotal").asInt());
+
+        // 参数校验
+        Map<String, Object> tooFew = new LinkedHashMap<>();
+        tooFew.put("userId", "u_title_3");
+        tooFew.put("unlockedCount", 2);
+        expectPostError("/api/rewards/title-milestone", tooFew, 400, "INVALID_PARAM");
+
+        Map<String, Object> badUser = new LinkedHashMap<>();
+        badUser.put("userId", "   ");
+        badUser.put("unlockedCount", 3);
+        expectPostError("/api/rewards/title-milestone", badUser, 400, "INVALID_PARAM");
+
+        Map<String, Object> notInt = new LinkedHashMap<>();
+        notInt.put("userId", "u_title_4");
+        notInt.put("unlockedCount", "3");
+        expectPostError("/api/rewards/title-milestone", notInt, 400, "INVALID_PARAM");
+
+        Map<String, Object> noCount = new LinkedHashMap<>();
+        noCount.put("userId", "u_title_5");
+        expectPostError("/api/rewards/title-milestone", noCount, 400, "INVALID_PARAM");
+
+        // 校验失败的用户不应被写入台账
+        JsonNode untouched = getJson("/api/rewards/chances", "userId", "u_title_3");
+        assertEquals(0, untouched.path("bonusDraws").asInt());
+    }
+
+    @Test
+    void plazaPersistsGuessTitleAndRarityWithValidation() throws Exception {
+        // 1. 种子帖默认带称号与稀有度
+        JsonNode hot = getJson("/api/plaza/posts");
+        JsonNode p1 = findPost(hot.path("posts"), "P1");
+        assertEquals("省钱人形计算器", p1.path("guessTitle").asString());
+        assertEquals("SR", p1.path("guessTitleRarity").asString());
+        JsonNode p2 = findPost(hot.path("posts"), "P2");
+        assertEquals("秘境高定鉴赏家", p2.path("guessTitle").asString());
+        assertEquals("SSR", p2.path("guessTitleRarity").asString());
+
+        // 2. 发帖持久化称号与稀有度（稀有度统一大写）
+        Map<String, Object> payload = buildPostBody(
+                "title_creator_1", "称号测试员", "female", "C004", "C002",
+                "称号穿搭", "验证称号持久化。", "assets/tryon/C004_C002.webp",
+                60.0, 48.0, "S", null);
+        payload.put("guessTitle", "天选定价之神");
+        payload.put("guessTitleRarity", "ssr");
+        JsonNode created = postPayload("/api/plaza/posts", payload);
+        JsonNode post = created.path("post");
+        assertEquals("天选定价之神", post.path("guessTitle").asString());
+        assertEquals("SSR", post.path("guessTitleRarity").asString());
+
+        JsonNode listed = getJson("/api/plaza/posts");
+        JsonNode reloaded = findPost(listed.path("posts"), post.path("postId").asString());
+        assertEquals("天选定价之神", reloaded.path("guessTitle").asString());
+        assertEquals("SSR", reloaded.path("guessTitleRarity").asString());
+
+        // 3. 只传稀有度不传称号：稀有度被丢弃
+        Map<String, Object> rarityOnly = buildPostBody(
+                "title_creator_2", "稀有度测试", "female", "C008", "C006",
+                "只有稀有度", "不传称号时稀有度应被清空。", "assets/tryon/C008_C006.webp",
+                60.0, 48.0, "A", null);
+        rarityOnly.put("guessTitleRarity", "SR");
+        JsonNode rarityOnlyCreated = postPayload("/api/plaza/posts", rarityOnly);
+        assertTrue(rarityOnlyCreated.path("post").path("guessTitle").isNull());
+        assertTrue(rarityOnlyCreated.path("post").path("guessTitleRarity").isNull());
+
+        // 4. 不传称号：保持 null
+        Map<String, Object> noTitle = buildPostBody(
+                "title_creator_3", "无称号测试", "female", "C004", "C006",
+                "无称号穿搭", "不传称号。", "assets/tryon/C004_C006.webp",
+                60.0, 48.0, "B", null);
+        JsonNode noTitleCreated = postPayload("/api/plaza/posts", noTitle);
+        assertTrue(noTitleCreated.path("post").path("guessTitle").isNull());
+        assertTrue(noTitleCreated.path("post").path("guessTitleRarity").isNull());
+
+        // 5. 校验：稀有度非法 / 称号超长
+        Map<String, Object> badRarity = buildPostBody(
+                "title_creator_4", "坏稀有度", "female", "C004", "C002",
+                "坏稀有度", "稀有度非法。", "assets/tryon/C004_C002.webp",
+                60.0, 48.0, "S", null);
+        badRarity.put("guessTitle", "天选定价之神");
+        badRarity.put("guessTitleRarity", "UR");
+        expectPostError("/api/plaza/posts", badRarity, 400, "INVALID_PARAM");
+
+        Map<String, Object> tooLong = buildPostBody(
+                "title_creator_5", "超长称号", "female", "C004", "C002",
+                "超长称号", "称号超过 24 字符。", "assets/tryon/C004_C002.webp",
+                60.0, 48.0, "S", null);
+        tooLong.put("guessTitle", "一二三四五六七八九十一二三四五六七八九十一二三四五");
+        expectPostError("/api/plaza/posts", tooLong, 400, "INVALID_PARAM");
     }
 }

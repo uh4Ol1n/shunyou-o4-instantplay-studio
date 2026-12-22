@@ -5,14 +5,20 @@ package com.o4.ootd.controller;
 
 import com.o4.ootd.engine.ActivityRuntime;
 import com.o4.ootd.model.CommunityApiException;
+import com.o4.ootd.model.CommunityModels.ReferralClaimResponse;
 import com.o4.ootd.model.CommunityModels.RewardsChancesResponse;
 import com.o4.ootd.service.ActivityManagerService;
+import com.o4.ootd.service.ReferralService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Map;
 
 /**
  * 奖励次数查询控制器：只读返回当前活跃活动的加赠与剩余拆盒机会。
@@ -22,9 +28,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class RewardsController {
 
     private final ActivityManagerService activityManagerService;
+    private final ReferralService referralService;
 
-    public RewardsController(ActivityManagerService activityManagerService) {
+    public RewardsController(
+            ActivityManagerService activityManagerService,
+            ReferralService referralService) {
         this.activityManagerService = activityManagerService;
+        this.referralService = referralService;
     }
 
     @GetMapping("/chances")
@@ -50,6 +60,12 @@ public class RewardsController {
                 drawsUsed,
                 remainingChances
         ));
+    }
+
+    @PostMapping("/title-milestone")
+    public ResponseEntity<ReferralClaimResponse> claimTitleMilestone(
+            @RequestBody(required = false) Map<String, Object> body) {
+        return ResponseEntity.ok(referralService.claimTitleMilestone(body));
     }
 
     private static String requireUserId(String raw) {

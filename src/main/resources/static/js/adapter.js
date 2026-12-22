@@ -1268,7 +1268,154 @@
     };
   }
 
-  function evaluateGuess(guessPrice, origTotalUsd, promoTotalUsd) {
+  var GUESS_TITLE_CATALOG = [
+    {
+      id: "SNIPER_GOD",
+      title: "天选定价之神",
+      shortLabel: "🎯 定价之神",
+      emoji: "🎯",
+      rarity: "SSR",
+      rarityLabel: "SSR · 传说",
+      isSpecial: true,
+      gradeHint: "S",
+      hint: "猜价与折后价误差 ≤ $0.50 一发入魂解锁"
+    },
+    {
+      id: "HIDDEN_CONNOISSEUR",
+      title: "秘境高定鉴赏家",
+      shortLabel: "🌟 秘境鉴赏",
+      emoji: "🌟",
+      rarity: "SSR",
+      rarityLabel: "SSR · 传说",
+      isSpecial: true,
+      gradeHint: "隐藏",
+      hint: "穿着任意隐藏羁绊套装完成猜价解锁"
+    },
+    {
+      id: "STREAK_MASTER",
+      title: "连击估价大师",
+      shortLabel: "⚡ 连击大师",
+      emoji: "⚡",
+      rarity: "SSR",
+      rarityLabel: "SSR · 传说",
+      isSpecial: true,
+      gradeHint: "连击",
+      hint: "连续 2 次猜出 S/A 级解锁"
+    },
+    {
+      id: "BARGAIN_SLAYER",
+      title: "刀法如神砍价宗师",
+      shortLabel: "✂️ 砍价宗师",
+      emoji: "✂️",
+      rarity: "SR",
+      rarityLabel: "SR · 史诗",
+      isSpecial: true,
+      gradeHint: "砍价",
+      hint: "猜价 ≤ 真实折后价的 50% 解锁"
+    },
+    {
+      id: "LUXURY_APPRAISER",
+      title: "豪横高奢鉴定官",
+      shortLabel: "💎 高奢鉴定",
+      emoji: "💎",
+      rarity: "SR",
+      rarityLabel: "SR · 史诗",
+      isSpecial: true,
+      gradeHint: "高奢",
+      hint: "猜价 ≥ 原价 98% 且直省 ≥ $10 解锁"
+    },
+    {
+      id: "CALC_PRO",
+      title: "省钱人形计算器",
+      shortLabel: "👑 人形计算",
+      emoji: "👑",
+      rarity: "SR",
+      rarityLabel: "SR · 史诗",
+      isSpecial: false,
+      gradeHint: "S",
+      hint: "误差 ≤ 5% 达到 S 级解锁"
+    },
+    {
+      id: "GOLD_BUYER",
+      title: "大促金牌买手",
+      shortLabel: "✨ 金牌买手",
+      emoji: "✨",
+      rarity: "R",
+      rarityLabel: "R · 稀有",
+      isSpecial: false,
+      gradeHint: "A",
+      hint: "误差 ≤ 15% 达到 A 级解锁"
+    },
+    {
+      id: "KOI_BARGAIN",
+      title: "天选砍价锦鲤",
+      shortLabel: "🔥 砍价锦鲤",
+      emoji: "🔥",
+      rarity: "R",
+      rarityLabel: "R · 稀有",
+      isSpecial: false,
+      gradeHint: "B",
+      hint: "猜价比折后价偏低（B 级）解锁"
+    },
+    {
+      id: "STEAL_HUNTER",
+      title: "惊喜捡漏发现官",
+      shortLabel: "🎁 捡漏达人",
+      emoji: "🎁",
+      rarity: "R",
+      rarityLabel: "R · 稀有",
+      isSpecial: false,
+      gradeHint: "B",
+      hint: "猜价比折后价偏高（B 级）解锁"
+    },
+    {
+      id: "VIBE_PIONEER",
+      title: "气氛组时尚先驱",
+      shortLabel: "💫 气氛先驱",
+      emoji: "💫",
+      rarity: "R",
+      rarityLabel: "R · 稀有",
+      isSpecial: false,
+      gradeHint: "C",
+      hint: "完成一次随性估价（C 级）解锁"
+    }
+  ];
+
+  function getGuessTitleMeta(idOrTitle) {
+    var key = String(idOrTitle || "").trim();
+    if (!key) return null;
+    for (var i = 0; i < GUESS_TITLE_CATALOG.length; i += 1) {
+      var item = GUESS_TITLE_CATALOG[i];
+      if (item.id === key || item.title === key) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  function getGuessTitleShortLabel(idOrTitle) {
+    var meta = getGuessTitleMeta(idOrTitle);
+    if (meta) return meta.shortLabel;
+    var text = String(idOrTitle || "").trim();
+    return text.length > 6 ? text.slice(0, 6) : text;
+  }
+
+  function computeGuessBeatPct(grade, errorRate, absDiffUsd) {
+    if (absDiffUsd <= 0.5) return 99;
+    if (grade === "S") {
+      return Math.max(92, Math.min(98, Math.round(98 - errorRate * 120)));
+    }
+    if (grade === "A") {
+      return Math.max(80, Math.min(91, Math.round(91 - (errorRate - 0.05) * 110)));
+    }
+    if (grade === "B") {
+      return Math.max(62, Math.min(79, Math.round(79 - (errorRate - 0.15) * 48)));
+    }
+    return Math.max(51, Math.min(61, Math.round(61 - Math.min(10, (errorRate - 0.5) * 10))));
+  }
+
+  function evaluateGuess(guessPrice, origTotalUsd, promoTotalUsd, options) {
+    var opts = (options && typeof options === "object") ? options : {};
     var rawOrig = Number(origTotalUsd);
     var safeOrig = (Number.isFinite(rawOrig) && rawOrig >= 0) ? rawOrig : 0;
 
@@ -1282,6 +1429,7 @@
       ? rawPromo
       : (safeOrig > 0 ? safeOrig : 1);
 
+    var absDiffUsd = roundUsd(Math.abs(safeGuess - safePromo));
     var rawError = Math.abs(safeGuess - safePromo) / denom;
     var errorRate = Number.isFinite(rawError) ? Math.max(0, rawError) : 0;
     var errorPct = roundUsd(errorRate * 100);
@@ -1297,35 +1445,53 @@
     }
 
     var grade;
-    var title;
-    var comment;
-    var emotionTag;
-
     if (errorRate <= 0.05) {
       grade = "S";
-      title = "省钱人形计算器";
-      emotionTag = "👑";
-      comment = "误差不到 5%！你的时尚定价直觉比大数据还准，今天大促优惠绝对躲不过你的火眼金睛！";
     } else if (errorRate <= 0.15) {
       grade = "A";
-      title = "大促金牌买手";
-      emotionTag = "✨";
-      comment = "一眼锁定超值区间！你已经超越 82% 的玩家，买好货的眼光稳稳在线！";
     } else if (errorRate <= 0.5) {
       grade = "B";
-      if (direction === "low") {
-        title = "天选砍价锦鲤";
-        emotionTag = "🔥";
-        comment = "你把价格砍得超果断！虽然大促价是 $" + safePromo.toFixed(2) + "，但敢出低价的人运气向来不会差，先去拆盒领券再砍一刀！";
-      } else {
-        title = "惊喜捡漏发现官";
-        emotionTag = "🎁";
-        comment = "你以为要 $" + safeGuess.toFixed(2) + "，其实大促折后只要 $" + safePromo.toFixed(2) + "！价格低到超乎你的想象——这一轮直接帮你多省 $" + (safeGuess - safePromo).toFixed(2) + "！";
-      }
     } else {
       grade = "C";
-      title = "气氛组时尚先驱";
-      emotionTag = "💫";
+    }
+
+    var prevGoodStreak = Math.max(0, Number(opts.prevGoodStreak || 0));
+    var hasHiddenSet = Boolean(opts.hasHiddenSet);
+
+    var titleMeta;
+    var comment;
+
+    if (safePromo > 0 && absDiffUsd <= 0.5) {
+      titleMeta = getGuessTitleMeta("SNIPER_GOD");
+      comment = "一发入魂！与真实折后价 $" + safePromo.toFixed(2) + " 仅差 $" + absDiffUsd.toFixed(2) + "，你的定价直觉堪比全站 AI 算法！";
+    } else if (hasHiddenSet) {
+      titleMeta = getGuessTitleMeta("HIDDEN_CONNOISSEUR");
+      comment = "穿出隐藏羁绊还来精准估价，眼光稀缺度直接拉满！本套直省 $" + savingsUsd.toFixed(2) + "，快去拆盒领券叠加吧！";
+    } else if ((grade === "S" || grade === "A") && prevGoodStreak >= 1) {
+      titleMeta = getGuessTitleMeta("STREAK_MASTER");
+      comment = "连续 " + (prevGoodStreak + 1) + " 局稳稳锁定超值区间！误差仅 " + errorPct.toFixed(1) + "%，大促买手界的新晋传说就是你！";
+    } else if (safePromo > 0 && safeGuess <= safePromo * 0.5) {
+      titleMeta = getGuessTitleMeta("BARGAIN_SLAYER");
+      comment = "这刀法太狠了，直接对半再砍！真实折后价 $" + safePromo.toFixed(2) + " 已够划算，拆个盲盒叠券再冲一波最低价！";
+    } else if (safeOrig > 0 && safeGuess >= safeOrig * 0.98 && savingsUsd >= 10) {
+      titleMeta = getGuessTitleMeta("LUXURY_APPRAISER");
+      comment = "你以为这身高定值 $" + safeGuess.toFixed(2) + "，大促折后只要 $" + safePromo.toFixed(2) + "！一眼看穿贵气质感，直接帮你立省 $" + savingsUsd.toFixed(2) + "！";
+    } else if (grade === "S") {
+      titleMeta = getGuessTitleMeta("CALC_PRO");
+      comment = "误差不到 5%！你的时尚定价直觉比大数据还准，今天大促优惠绝对躲不过你的火眼金睛！";
+    } else if (grade === "A") {
+      titleMeta = getGuessTitleMeta("GOLD_BUYER");
+      comment = "一眼锁定超值区间！你的估价稳稳超越大多数玩家，买好货的眼光持续在线！";
+    } else if (grade === "B") {
+      if (direction === "low") {
+        titleMeta = getGuessTitleMeta("KOI_BARGAIN");
+        comment = "你把价格砍得超果断！虽然大促价是 $" + safePromo.toFixed(2) + "，但敢出低价的人运气向来不会差，先去拆盒领券再砍一刀！";
+      } else {
+        titleMeta = getGuessTitleMeta("STEAL_HUNTER");
+        comment = "你以为要 $" + safeGuess.toFixed(2) + "，其实大促折后只要 $" + safePromo.toFixed(2) + "！价格低到超乎你的想象——这一轮直接帮你多省 $" + Math.max(0, safeGuess - safePromo).toFixed(2) + "！";
+      }
+    } else {
+      titleMeta = getGuessTitleMeta("VIBE_PIONEER");
       comment = "价格只是数字，你的这套搭配气质直接值 $999！放心去开礼盒，优惠券概率跟大神一模一样！";
     }
 
@@ -1335,18 +1501,28 @@
       discountRatioText = ratio >= 9.95 ? "原价直选" : ratio.toFixed(1) + " 折";
     }
 
+    var beatPct = computeGuessBeatPct(grade, errorRate, absDiffUsd);
+
     return {
       guessPrice: roundUsd(safeGuess),
       origTotalUsd: roundUsd(safeOrig),
       promoTotalUsd: roundUsd(safePromo),
       savingsUsd: savingsUsd,
+      absDiffUsd: absDiffUsd,
       errorRate: errorRate,
       errorPct: errorPct,
       grade: grade,
       direction: direction,
-      title: title,
+      titleId: titleMeta.id,
+      title: titleMeta.title,
+      shortLabel: titleMeta.shortLabel,
+      rarity: titleMeta.rarity,
+      rarityLabel: titleMeta.rarityLabel,
+      isSpecial: Boolean(titleMeta.isSpecial),
+      hint: titleMeta.hint,
+      beatPct: beatPct,
       comment: comment,
-      emotionTag: emotionTag,
+      emotionTag: titleMeta.emoji,
       discountRatioText: discountRatioText
     };
   }
@@ -1355,6 +1531,9 @@
     roundUsd: roundUsd,
     COLOR_MAP: COLOR_MAP,
     FALLBACK_COLOR: FALLBACK_COLOR,
+    GUESS_TITLE_CATALOG: GUESS_TITLE_CATALOG,
+    getGuessTitleMeta: getGuessTitleMeta,
+    getGuessTitleShortLabel: getGuessTitleShortLabel,
     resolveColor: resolveColor,
     inferSlotAndSilhouette: inferSlotAndSilhouette,
     normalizeItem: normalizeItem,

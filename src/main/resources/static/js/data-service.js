@@ -104,6 +104,24 @@
     return null;
   }
 
+  function readFreshStorage(key) {
+    var storage = getStorage();
+    if (storage) {
+      try {
+        var val = storage.getItem(key);
+        if (val !== null && val !== undefined) {
+          memoryStorage[key] = val;
+          return val;
+        }
+        delete memoryStorage[key];
+        return null;
+      } catch (_err) {
+        // Fallback to in-memory cache if storage access fails
+      }
+    }
+    return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+  }
+
   function safeSetStorage(key, value) {
     var strVal = String(value);
     memoryStorage[key] = strVal;
@@ -471,6 +489,7 @@
         winsUsed: 0,
         bonusDraws: 0,
         firstShareClaimed: false,
+        titleMilestoneClaimed: false,
         winHistory: []
       };
     }
@@ -506,16 +525,17 @@
     return CHANCES_LIMIT_KEY_PREFIX + aid + "_" + userId;
   }
 
-  function getApiUserRecord(activityId, userId) {
+  function getApiUserRecord(activityId, userId, forceFresh) {
     var aid = activityId || currentActivityId || DataService.gameId || "active";
     var key = API_USER_STATE_PREFIX + aid + "_" + userId;
-    if (!apiUserRecords[key]) {
-      var raw = safeGetStorage(key);
+    if (forceFresh || !apiUserRecords[key]) {
+      var raw = forceFresh ? readFreshStorage(key) : safeGetStorage(key);
+      var parsedRec = null;
       if (raw) {
         try {
           var parsed = JSON.parse(raw);
           if (parsed && typeof parsed === "object") {
-            apiUserRecords[key] = {
+            parsedRec = {
               drawsUsed: Math.max(0, Number(parsed.drawsUsed || 0)),
               winsUsed: Math.max(0, Number(parsed.winsUsed || 0)),
               winHistory: Array.isArray(parsed.winHistory) ? parsed.winHistory : []
@@ -525,7 +545,9 @@
           // Ignore malformed local JSON
         }
       }
-      if (!apiUserRecords[key]) {
+      if (parsedRec) {
+        apiUserRecords[key] = parsedRec;
+      } else if (forceFresh || !apiUserRecords[key]) {
         apiUserRecords[key] = {
           drawsUsed: 0,
           winsUsed: 0,
@@ -534,6 +556,83 @@
       }
     }
     return apiUserRecords[key];
+  }
+
+  function makeCouponInstanceId() {
+    return "cpn_" + Date.now().toString(36) + "_" + randomHex(4);
+  }
+
+  function extractNumericAmount(text) {
+    var s = String(text || "");
+    var m = s.match(/(\d+(?:\.\d+)?)/);
+    if (!m) return 0;
+    var num = Number(m[1]);
+    return Number.isFinite(num) && num > 0 ? num : 0;
+  }
+
+  function findActivityTierById(act, prizeId) {
+    if (!prizeId || !act || !Array.isArray(act.tiers)) return null;
+    for (var i = 0; i < act.tiers.length; i += 1) {
+      var t = act.tiers[i];
+      if (t && t.prize_id === prizeId) return t;
+    }
+    return null;
+  }
+
+  function resolveCouponRecord(entry, index, act) {
+    if (!entry || typeof entry !== "object") return null;
+    var prizeId = entry.prize_id ? String(entry.prize_id).trim() : "";
+    if (!prizeId) return null;
+    var wonAt = entry.won_at ? String(entry.won_at).trim() : "";
+    var rawInstanceId = entry.coupon_instance_id ? String(entry.coupon_instance_id).trim() : "";
+    var instanceId = rawInstanceId || (prizeId + "|" + wonAt + "|" + index);
+    var tier = findActivityTierById(act, prizeId);
+    var reward = tier && tier.reward && typeof tier.reward === "object" ? tier.reward : null;
+    var defaultLocale = (act && act.default_locale) || "zh";
+    var name = entry.prize_name && String(entry.prize_name).trim()
+      ? String(entry.prize_name).trim()
+      : (tier ? resolveTierNameSafe(tier, defaultLocale) : prizeId);
+
+    var type = reward && reward.type ? String(reward.type).trim().toLowerCase() : "";
+    if (!type) {
+      var upperId = prizeId.toUpperCase();
+      if (upperId.indexOf("FREESHIP") !== -1 || name.indexOf("免邮") !== -1) {
+        type = "free_shipping";
+      } else if (upperId.indexOf("COUPON") !== -1 || name.indexOf("券") !== -1) {
+        type = "coupon";
+      } else {
+        type = "other";
+      }
+    }
+
+    var value = 0;
+    if (reward && reward.value !== undefined && reward.value !== null && Number.isFinite(Number(reward.value))) {
+      value = Math.max(0, Number(reward.value));
+    } else if (type === "coupon") {
+      value = extractNumericAmount(prizeId) || extractNumericAmount(name);
+    }
+
+    var currency = (reward && reward.currency) ? String(reward.currency).trim().toUpperCase() : "USD";
+    var minSpend = 0;
+    if (reward && reward.min_spend !== undefined && reward.min_spend !== null && Number.isFinite(Number(reward.min_spend))) {
+      minSpend = Math.max(0, Number(reward.min_spend));
+    }
+
+    return {
+      instanceId: instanceId,
+      prizeId: prizeId,
+      name: name,
+      type: type,
+      value: value,
+      currency: currency,
+      minSpend: minSpend,
+      wonAt: wonAt,
+      used: Boolean(entry.used),
+      usedAt: entry.used_at ? String(entry.used_at).trim() : null,
+      usedOrderNo: entry.used_order_no ? String(entry.used_order_no).trim() : null,
+      _sortTime: wonAt ? (Date.parse(wonAt) || 0) : 0,
+      _origIndex: index
+    };
   }
 
   function persistApiUserRecord(activityId, userId, record) {
@@ -1325,6 +1424,88 @@
         });
     },
 
+    claimTitleMilestone: function (userId, unlockedCount) {
+      var self = this;
+      var uid = userId !== undefined && userId !== null ? String(userId).trim() : self.getOrCreateUserId();
+      var count = Math.floor(Number(unlockedCount || 0));
+      if (!uid || !Number.isFinite(count) || count < 3) {
+        return Promise.resolve({ ok: false, reason: "invalid_param" });
+      }
+      if (self.mode !== "api") {
+        var act = ensureMockInitialized();
+        var perUserDraws = act.limits && act.limits.per_user_draws != null
+          ? Math.max(0, Number(act.limits.per_user_draws))
+          : 3;
+        var userRec = getMockUserRecord(uid);
+        var granted = !userRec.titleMilestoneClaimed;
+        if (granted) {
+          userRec.titleMilestoneClaimed = true;
+          userRec.bonusDraws = Math.max(0, Number(userRec.bonusDraws || 0)) + 1;
+        }
+        var mockRemaining = Math.max(0, perUserDraws + Number(userRec.bonusDraws || 0) - Number(userRec.drawsUsed || 0));
+        return Promise.resolve({
+          ok: true,
+          granted: granted,
+          reason: granted ? null : "already_claimed",
+          bonusTotal: Number(userRec.bonusDraws || 0),
+          remainingChances: mockRemaining
+        });
+      }
+      var url = self.apiBase + "/api/rewards/title-milestone";
+      return self.fetchWithTimeout(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          userId: uid,
+          unlockedCount: count
+        })
+      }, DEFAULT_TIMEOUT_MS)
+        .then(function (res) {
+          if (!res || typeof res.text !== "function") {
+            return null;
+          }
+          return res.text().then(function (text) {
+            var body = parseJsonSafe(text);
+            if (isSuccessStatus(res)) {
+              var safeBody = body && typeof body === "object" ? body : {};
+              var rawRemaining = safeBody.inviterRemainingChances;
+              if (rawRemaining === undefined) {
+                rawRemaining = safeBody.inviter_remaining_chances;
+              }
+              if (rawRemaining === undefined) {
+                rawRemaining = safeBody.remainingChances;
+              }
+              var rawBonus = safeBody.inviterBonusTotal;
+              if (rawBonus === undefined) {
+                rawBonus = safeBody.inviter_bonus_total;
+              }
+              var remNum = rawRemaining !== undefined && rawRemaining !== null ? Number(rawRemaining) : NaN;
+              if (Number.isFinite(remNum) && remNum >= 0) {
+                writeStoredApiChances(currentActivityId, uid, Math.floor(remNum));
+              }
+              return {
+                ok: true,
+                granted: Boolean(safeBody.granted),
+                reason: safeBody.reason || null,
+                bonusTotal: rawBonus !== undefined && rawBonus !== null ? Number(rawBonus) : null,
+                remainingChances: Number.isFinite(remNum) && remNum >= 0 ? Math.floor(remNum) : null
+              };
+            }
+            return {
+              ok: false,
+              status: Number(res.status),
+              reason: (body && typeof body === "object" && (body.code || body.reason)) || null
+            };
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+    },
+
     loadRewardsChances: function (userId) {
       var self = this;
       if (self.mode !== "api") {
@@ -1470,7 +1651,7 @@
                 cachedRewardsAfterDraw.remainingChances = rem;
               }
 
-              var userRec = getApiUserRecord(currentActivityId, uid);
+              var userRec = getApiUserRecord(currentActivityId, uid, true);
               var currentLimit = resolveCurrentApiLimit(currentActivityId, uid);
               var nextDrawsUsed = userRec.drawsUsed + 1;
               if (currentLimit !== null) {
@@ -1483,7 +1664,11 @@
                 userRec.winHistory.push({
                   prize_id: data.prize_id || null,
                   prize_name: data.prize_name || null,
-                  won_at: new Date().toISOString()
+                  won_at: new Date().toISOString(),
+                  coupon_instance_id: makeCouponInstanceId(),
+                  used: false,
+                  used_at: null,
+                  used_order_no: null
                 });
                 if (currentActivity && Array.isArray(currentActivity.tiers) && data.prize_id) {
                   for (var i = 0; i < currentActivity.tiers.length; i++) {
@@ -1663,7 +1848,11 @@
       userRec.winHistory.push({
         prize_id: hitTier.prize_id,
         prize_name: prizeName,
-        won_at: new Date().toISOString()
+        won_at: new Date().toISOString(),
+        coupon_instance_id: makeCouponInstanceId(),
+        used: false,
+        used_at: null,
+        used_order_no: null
       });
 
       currentActivity = cloneDeep(act);
@@ -1891,6 +2080,124 @@
       return 3;
     },
 
+    getActiveActivity: function () {
+      return currentActivity ? cloneDeep(currentActivity) : null;
+    },
+
+    getUserCoupons: function (activity, userId) {
+      var uid = userId || this.getOrCreateUserId();
+      var act = activity || currentActivity || (this.mode !== "api" ? ensureMockInitialized() : null);
+      var aid = (act && act.activity_id) ? act.activity_id : currentActivityId;
+      var history;
+      if (this.mode !== "api") {
+        var mockRec = getMockUserRecord(uid);
+        history = Array.isArray(mockRec.winHistory) ? mockRec.winHistory : [];
+      } else {
+        var apiRec = getApiUserRecord(aid, uid, true);
+        history = Array.isArray(apiRec.winHistory) ? apiRec.winHistory : [];
+      }
+      var list = [];
+      for (var i = 0; i < history.length; i += 1) {
+        var resolved = resolveCouponRecord(history[i], i, act);
+        if (resolved) list.push(resolved);
+      }
+      list.sort(function (a, b) {
+        if (b._sortTime !== a._sortTime) return b._sortTime - a._sortTime;
+        return b._origIndex - a._origIndex;
+      });
+      for (var j = 0; j < list.length; j += 1) {
+        delete list[j]._sortTime;
+        delete list[j]._origIndex;
+      }
+      return list;
+    },
+
+    pickBestAvailableCoupon: function (coupons, promoTotalUsd) {
+      if (!Array.isArray(coupons) || coupons.length === 0) return null;
+      var promo = Number(promoTotalUsd);
+      if (!Number.isFinite(promo) || promo < 0) return null;
+      promo = Math.round(promo * 100) / 100;
+
+      var best = null;
+      var bestSaved = 0;
+      var bestMinSpend = Infinity;
+      var bestWonTime = -1;
+
+      for (var i = 0; i < coupons.length; i += 1) {
+        var c = coupons[i];
+        if (!c || c.used) continue;
+        if (String(c.type || "").toLowerCase() !== "coupon") continue;
+        var val = Math.max(0, Number(c.value) || 0);
+        if (val <= 0) continue;
+        var minSpend = Math.max(0, Number(c.minSpend) || 0);
+        if (promo < minSpend) continue;
+        var saved = Math.round(Math.min(val, promo) * 100) / 100;
+        var wonTime = c.wonAt ? (Date.parse(c.wonAt) || 0) : 0;
+        if (
+          saved > bestSaved ||
+          (saved === bestSaved && minSpend < bestMinSpend) ||
+          (saved === bestSaved && minSpend === bestMinSpend && wonTime > bestWonTime)
+        ) {
+          best = c;
+          bestSaved = saved;
+          bestMinSpend = minSpend;
+          bestWonTime = wonTime;
+        }
+      }
+      if (!best) return null;
+      return { coupon: best, savedUsd: bestSaved };
+    },
+
+    markCouponUsed: function (idOrInstanceId, orderNo, userId, activityId) {
+      var target = typeof idOrInstanceId === "string" ? idOrInstanceId.trim() : "";
+      if (!target) return false;
+      var uid = userId || this.getOrCreateUserId();
+      var aid = activityId || currentActivityId || (currentActivity && currentActivity.activity_id) || DataService.gameId || "active";
+      var rec;
+      if (this.mode !== "api") {
+        rec = getMockUserRecord(uid);
+      } else {
+        rec = getApiUserRecord(aid, uid, true);
+      }
+      var history = rec && Array.isArray(rec.winHistory) ? rec.winHistory : [];
+      var matchIdx = -1;
+      for (var i = 0; i < history.length; i += 1) {
+        var entry = history[i];
+        if (!entry || entry.used) continue;
+        var pid = entry.prize_id ? String(entry.prize_id).trim() : "";
+        var wonAt = entry.won_at ? String(entry.won_at).trim() : "";
+        var rawInst = entry.coupon_instance_id ? String(entry.coupon_instance_id).trim() : "";
+        var derivedInst = rawInst || (pid + "|" + wonAt + "|" + i);
+        if (rawInst === target || derivedInst === target) {
+          matchIdx = i;
+          break;
+        }
+      }
+      if (matchIdx === -1) {
+        for (var j = history.length - 1; j >= 0; j -= 1) {
+          var fallbackEntry = history[j];
+          if (!fallbackEntry || fallbackEntry.used) continue;
+          if (fallbackEntry.prize_id && String(fallbackEntry.prize_id).trim() === target) {
+            matchIdx = j;
+            break;
+          }
+        }
+      }
+      if (matchIdx === -1) return false;
+
+      var matched = history[matchIdx];
+      if (!matched.coupon_instance_id) {
+        matched.coupon_instance_id = makeCouponInstanceId();
+      }
+      matched.used = true;
+      matched.used_at = new Date().toISOString();
+      matched.used_order_no = orderNo ? String(orderNo).trim() : null;
+      if (this.mode === "api") {
+        persistApiUserRecord(aid, uid, rec);
+      }
+      return true;
+    },
+
     getUserState: function (userId) {
       var uid = userId || this.getOrCreateUserId();
       if (this.mode !== "api") {
@@ -1904,7 +2211,7 @@
         };
       }
 
-      var apiRec = getApiUserRecord(currentActivityId, uid);
+      var apiRec = getApiUserRecord(currentActivityId, uid, true);
       return {
         userId: uid,
         remainingChances: this.getCurrentRemainingChances(uid),

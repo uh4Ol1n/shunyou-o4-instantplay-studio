@@ -657,7 +657,7 @@ class CartAndOutfitAnalysisTests {
         JsonNode maleHiddenSet = maleHidden.path("hiddenSet");
         assertFalse(maleHiddenSet.isNull());
         assertEquals("HS_MALE_STAGE", maleHiddenSet.path("setId").asString());
-        assertEquals("练习生舞台羁绊 · 全能偶像模式", maleHiddenSet.path("setTitle").asString());
+        assertEquals("练习生舞台 · 全能偶像", maleHiddenSet.path("setTitle").asString());
         assertEquals("✨ 隐藏限定", maleHiddenSet.path("plazaBadgeText").asString());
         assertEquals("雾感烟灰蓬松中分微卷发配极简银耳骨夹", maleHiddenSet.path("hairDesc").asString());
         assertEquals("黑色质感亮面皮质乐福鞋配黑袜", maleHiddenSet.path("shoesDesc").asString());
@@ -678,7 +678,7 @@ class CartAndOutfitAnalysisTests {
         JsonNode femaleHidden = analyzeJson("{\"gender\":\"female\",\"topId\":\"C091\",\"bottomId\":\"C101\"}");
         assertEquals("🌟 隐藏限定 · 雾蓝瓷偶", femaleHidden.path("styleTitle").asString());
         assertEquals("HS_FEMALE_COS", femaleHidden.path("hiddenSet").path("setId").asString());
-        assertEquals("雾蓝珍珠羁绊 · 瓷偶茶会模式", femaleHidden.path("hiddenSet").path("setTitle").asString());
+        assertEquals("雾蓝瓷偶 · 珍珠茶会", femaleHidden.path("hiddenSet").path("setTitle").asString());
         assertEquals(3, femaleHidden.path("highlights").size());
         assertEquals("雾蓝珍珠蕾丝胸衣与六层蕾丝蓬蓬裙触发隐藏羁绊，造型师为您换上瓷偶茶会发型、玛丽珍鞋与轻旋 Pose！",
                 femaleHidden.path("highlights").get(0).asString());
