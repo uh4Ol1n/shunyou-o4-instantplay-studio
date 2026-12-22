@@ -752,17 +752,6 @@ body[data-page="cart"] .top-title {
   font-size: 12px;
 }
 
-/* tabs 行右侧筛选图标：纯装饰（aria-hidden） */
-.tabs-filter {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  border-left: 1px solid var(--mall-border);
-  color: #555555;
-}
-
 .mall-main {
   padding: 8px 8px 4px;
 }
