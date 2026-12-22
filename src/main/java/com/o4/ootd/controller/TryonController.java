@@ -8,6 +8,7 @@ import com.o4.ootd.model.TryonModels.TryonHealthResponse;
 import com.o4.ootd.model.TryonModels.TryonItemUploadResponse;
 import com.o4.ootd.model.TryonModels.TryonTaskView;
 import com.o4.ootd.model.TryonModels.TryonWardrobeResponse;
+import com.o4.ootd.service.SeedreamTryonClient;
 import com.o4.ootd.service.TryonWardrobeService;
 import com.o4.ootd.service.TryonWorkerClient;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -52,6 +54,9 @@ public class TryonController {
     private final TryonWardrobeService tryonWardrobeService;
     private final Path storageRoot;
 
+    @Autowired(required = false)
+    private SeedreamTryonClient seedreamTryonClient;
+
     @Autowired
     public TryonController(
             TryonWorkerClient tryonWorkerClient,
@@ -72,6 +77,38 @@ public class TryonController {
     @GetMapping("/health")
     public ResponseEntity<TryonHealthResponse> health() {
         return ResponseEntity.ok(tryonWorkerClient.checkHealth());
+    }
+
+    @GetMapping("/seedream-status")
+    public ResponseEntity<Map<String, Object>> seedreamStatus() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        boolean configured = seedreamTryonClient != null && seedreamTryonClient.hasServerApiKey();
+        result.put("configured", configured);
+        result.put("endpoint", seedreamTryonClient != null ? seedreamTryonClient.getDefaultEndpoint() : SeedreamTryonClient.DEFAULT_ENDPOINT);
+        result.put("model", seedreamTryonClient != null ? seedreamTryonClient.getDefaultModel() : SeedreamTryonClient.DEFAULT_MODEL);
+        result.put("cutoutScriptReady", Files.isRegularFile(Path.of("scripts/cutout_tool.py").toAbsolutePath().normalize()));
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping(value = "/quick-matrix", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Map<String, Object>> uploadQuickMatrix(
+            @RequestPart("file") MultipartFile file,
+            @RequestParam("name") String name,
+            @RequestParam("gender") String gender,
+            @RequestParam("slot") String slot,
+            @RequestParam(value = "partnerIds", required = false) String partnerIds,
+            @RequestParam(value = "colorHex", required = false) String colorHex,
+            @RequestParam(value = "origPriceUsd", required = false) String origPriceUsd,
+            @RequestParam(value = "priceUsd", required = false) String priceUsd,
+            @RequestHeader(value = "X-Seedream-Api-Key", required = false) String apiKeyHeader,
+            @RequestHeader(value = "X-Seedream-Endpoint", required = false) String endpointHeader,
+            @RequestHeader(value = "X-Seedream-Model", required = false) String modelHeader) {
+        return ResponseEntity.ok(
+                tryonWardrobeService.uploadQuickMatrix(
+                        file, name, gender, slot, partnerIds, colorHex, origPriceUsd, priceUsd,
+                        apiKeyHeader, endpointHeader, modelHeader
+                )
+        );
     }
 
     @GetMapping("/hidden-audio-url")

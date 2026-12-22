@@ -336,6 +336,22 @@ try {
         throw "未找到可执行 JAR 文件: $jarPath"
     }
 
+    # 若本地存在不入库的 .env.local，自动加载 ARK_API_KEY 等演示环境变量（绝不打印明文）
+    $dotEnvLocal = Join-Path $ProjectRoot ".env.local"
+    if (Test-Path $dotEnvLocal) {
+        foreach ($rawLine in (Get-Content -Path $dotEnvLocal -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+            $line = $rawLine.Trim()
+            if (-not $line -or $line.StartsWith("#")) { continue }
+            $eq = $line.IndexOf("=")
+            if ($eq -le 0) { continue }
+            $k = $line.Substring(0, $eq).Trim()
+            $v = $line.Substring($eq + 1).Trim().Trim('"', "'")
+            if ($k -and $v -and -not [Environment]::GetEnvironmentVariable($k)) {
+                [Environment]::SetEnvironmentVariable($k, $v, "Process")
+            }
+        }
+    }
+
     # 3. 启动 Java 后端 (8000)
     Write-Step "[3/4] 启动 Java 后端服务 (http://127.0.0.1:${BackendPort})"
     $script:BackendProc = Start-Process -FilePath $javaInfo.JavaExe `
