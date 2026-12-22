@@ -157,6 +157,11 @@ public class PlazaService {
             throw invalidParam("origTotalUsd 必须大于或等于 promoTotalUsd");
         }
         String guessGrade = normalizeGuessGrade(body.get("guessGrade"));
+        String guessTitle = normalizeGuessTitle(body.get("guessTitle"));
+        String guessTitleRarity = normalizeGuessTitleRarity(body.get("guessTitleRarity"));
+        if (guessTitle == null && guessTitleRarity != null) {
+            guessTitleRarity = null;
+        }
         // 防伪造：始终以服务端隐藏羁绊规则匹配结果为准，忽略客户端传入的 hiddenSetId
         String hiddenSetId = hiddenSetService.matchRule(gender, topId, bottomId)
                 .map(HiddenSetRule::setId)
@@ -194,6 +199,8 @@ public class PlazaService {
                     origTotal.doubleValue(),
                     promoTotal.doubleValue(),
                     guessGrade,
+                    guessTitle,
+                    guessTitleRarity,
                     hiddenSetId,
                     nowIso(),
                     0,
@@ -302,6 +309,8 @@ public class PlazaService {
                     existing.origTotalUsd(),
                     existing.promoTotalUsd(),
                     existing.guessGrade(),
+                    existing.guessTitle(),
+                    existing.guessTitleRarity(),
                     existing.hiddenSetId(),
                     existing.createdAt(),
                     after,
@@ -485,6 +494,8 @@ public class PlazaService {
                     raw.origTotalUsd(),
                     raw.promoTotalUsd(),
                     raw.guessGrade(),
+                    isBlank(raw.guessTitle()) ? null : raw.guessTitle().trim(),
+                    isBlank(raw.guessTitleRarity()) ? null : raw.guessTitleRarity().trim().toUpperCase(Locale.ROOT),
                     hiddenSetId,
                     raw.createdAt(),
                     normalizedLikes,
@@ -501,6 +512,10 @@ public class PlazaService {
             return;
         }
 
+        if (upgradeLegacyPostsLocked()) {
+            dirty = true;
+        }
+
         int computedNext = Math.max(INITIAL_SEQUENCE, Math.max(store.nextSequence(), maxParsedSeq + 1));
         if (computedNext != store.nextSequence()) {
             dirty = true;
@@ -512,30 +527,246 @@ public class PlazaService {
         initialized = true;
     }
 
+    private boolean upgradeLegacyPostsLocked() {
+        boolean upgraded = false;
+        // 1. 升级旧 P2 占位搭配（C018/M002 / 练习生舞台之星）为真实隐藏变身图与统一标题
+        PlazaPost p2 = postsById.get("P2");
+        if (p2 != null && "seed_user_2".equals(p2.userId())) {
+            boolean isLegacyP2 = "C018".equals(p2.topId())
+                    || "M002".equals(p2.bottomId())
+                    || (p2.previewImageUrl() != null && p2.previewImageUrl().contains("C018_M002"))
+                    || "练习生舞台之星".equals(p2.styleTitle());
+            if (isLegacyP2) {
+                postsById.put("P2", new PlazaPost(
+                        p2.postId(),
+                        p2.userId(),
+                        p2.nickname(),
+                        "male",
+                        "T007",
+                        "K008",
+                        "练习生舞台 · 全能偶像",
+                        "烟灰白背带西裤配黑色圆领卫衣触发舞台隐藏羁绊，换上烟灰中分与黑皮乐福鞋气场拉满！",
+                        "assets/tryon-male/HIDDEN_STAGE.webp",
+                        64.98,
+                        49.98,
+                        p2.guessGrade() == null || p2.guessGrade().isBlank() ? "A" : p2.guessGrade(),
+                        "秘境高定鉴赏家",
+                        "SSR",
+                        "HS_MALE_STAGE",
+                        p2.createdAt(),
+                        p2.likes(),
+                        p2.likedByUserIds()
+                ));
+                upgraded = true;
+                log.info("已自动升级旧版 P2 种子为最新舞台隐藏变身图与统一套装名");
+            }
+        }
+
+        // 2. 统一所有带 hiddenSetId 帖子的 styleTitle 为规范 setTitle（如去除「🌟 隐藏限定 ·」前缀及旧后缀）
+        for (Map.Entry<String, PlazaPost> entry : new ArrayList<>(postsById.entrySet())) {
+            PlazaPost post = entry.getValue();
+            if (post == null || isBlank(post.hiddenSetId())) {
+                continue;
+            }
+            String title = post.styleTitle() == null ? "" : post.styleTitle().trim();
+            boolean needsTitleNorm = title.startsWith("🌟 隐藏限定")
+                    || title.startsWith("✨ 隐藏限定")
+                    || "练习生舞台之星".equals(title)
+                    || "练习生舞台羁绊 · 全能偶像模式".equals(title)
+                    || "雾蓝珍珠羁绊 · 瓷偶茶会模式".equals(title);
+            if (!needsTitleNorm) {
+                continue;
+            }
+            String canonicalTitle = resolveCanonicalHiddenTitle(post.gender(), post.hiddenSetId());
+            if (!isBlank(canonicalTitle) && !canonicalTitle.equals(title)) {
+                postsById.put(entry.getKey(), new PlazaPost(
+                        post.postId(),
+                        post.userId(),
+                        post.nickname(),
+                        post.gender(),
+                        post.topId(),
+                        post.bottomId(),
+                        canonicalTitle,
+                        post.comment(),
+                        post.previewImageUrl(),
+                        post.origTotalUsd(),
+                        post.promoTotalUsd(),
+                        post.guessGrade(),
+                        post.guessTitle(),
+                        post.guessTitleRarity(),
+                        post.hiddenSetId(),
+                        post.createdAt(),
+                        post.likes(),
+                        post.likedByUserIds()
+                ));
+                upgraded = true;
+                log.info("已自动归一隐藏套装帖标题: {} ({} -> {})", post.postId(), title, canonicalTitle);
+            }
+        }
+
+        // 3. 平滑迁移纯老版合成赞梯度 [12, 9, 7, 5, 4, 2, 0] -> 紧凑演示梯度 [10, 9, 8, 7, 6, 4, 0]
+        int[] legacyLikes = {12, 9, 7, 5, 4, 2, 0};
+        int[] compactLikes = {10, 9, 8, 7, 6, 4, 0};
+        boolean matchesLegacySeedLikes = true;
+        for (int i = 0; i < legacyLikes.length; i++) {
+            int seq = i + 1;
+            PlazaPost seed = postsById.get("P" + seq);
+            if (seed == null
+                    || !("seed_user_" + seq).equals(seed.userId())
+                    || seed.likes() != legacyLikes[i]
+                    || !onlySyntheticLikers(seed.likedByUserIds(), seq)) {
+                matchesLegacySeedLikes = false;
+                break;
+            }
+        }
+        if (matchesLegacySeedLikes) {
+            for (int i = 0; i < compactLikes.length; i++) {
+                int seq = i + 1;
+                PlazaPost seed = postsById.get("P" + seq);
+                int targetLikes = compactLikes[i];
+                List<String> likers = new ArrayList<>(targetLikes);
+                for (int k = 1; k <= targetLikes; k++) {
+                    likers.add("seed_liker_" + seq + "_" + k);
+                }
+                postsById.put("P" + seq, new PlazaPost(
+                        seed.postId(),
+                        seed.userId(),
+                        seed.nickname(),
+                        seed.gender(),
+                        seed.topId(),
+                        seed.bottomId(),
+                        seed.styleTitle(),
+                        seed.comment(),
+                        seed.previewImageUrl(),
+                        seed.origTotalUsd(),
+                        seed.promoTotalUsd(),
+                        seed.guessGrade(),
+                        seed.guessTitle(),
+                        seed.guessTitleRarity(),
+                        seed.hiddenSetId(),
+                        seed.createdAt(),
+                        targetLikes,
+                        likers
+                ));
+            }
+            upgraded = true;
+            log.info("已将纯初始合成种子赞数迁移为紧凑冲榜梯度 [10, 9, 8, 7, 6, 4, 0]");
+        }
+
+        // 4. 为缺少 guessTitle 的历史帖/种子帖自动回填对应称号与稀有度
+        for (Map.Entry<String, PlazaPost> entry : new ArrayList<>(postsById.entrySet())) {
+            PlazaPost post = entry.getValue();
+            if (post == null || !isBlank(post.guessTitle())) {
+                continue;
+            }
+            String[] defaultTitle = resolveDefaultGuessTitle(post);
+            if (defaultTitle != null) {
+                postsById.put(entry.getKey(), new PlazaPost(
+                        post.postId(),
+                        post.userId(),
+                        post.nickname(),
+                        post.gender(),
+                        post.topId(),
+                        post.bottomId(),
+                        post.styleTitle(),
+                        post.comment(),
+                        post.previewImageUrl(),
+                        post.origTotalUsd(),
+                        post.promoTotalUsd(),
+                        post.guessGrade(),
+                        defaultTitle[0],
+                        defaultTitle[1],
+                        post.hiddenSetId(),
+                        post.createdAt(),
+                        post.likes(),
+                        post.likedByUserIds()
+                ));
+                upgraded = true;
+            }
+        }
+        return upgraded;
+    }
+
+    private static String[] resolveDefaultGuessTitle(PlazaPost post) {
+        if (post == null) {
+            return null;
+        }
+        String uid = post.userId() == null ? "" : post.userId();
+        return switch (uid) {
+            case "seed_user_1" -> new String[]{"省钱人形计算器", "SR"};
+            case "seed_user_2" -> new String[]{"秘境高定鉴赏家", "SSR"};
+            case "seed_user_3" -> new String[]{"天选定价之神", "SSR"};
+            case "seed_user_4" -> new String[]{"天选砍价锦鲤", "R"};
+            case "seed_user_5" -> new String[]{"秘境高定鉴赏家", "SSR"};
+            case "seed_user_6" -> new String[]{"惊喜捡漏发现官", "R"};
+            case "seed_user_7" -> new String[]{"气氛组时尚先驱", "R"};
+            default -> {
+                if (!isBlank(post.hiddenSetId())) {
+                    yield new String[]{"秘境高定鉴赏家", "SSR"};
+                }
+                String grade = post.guessGrade() == null ? "" : post.guessGrade().trim().toUpperCase(Locale.ROOT);
+                yield switch (grade) {
+                    case "S" -> new String[]{"省钱人形计算器", "SR"};
+                    case "A" -> new String[]{"大促金牌买手", "R"};
+                    case "B" -> new String[]{"天选砍价锦鲤", "R"};
+                    case "C" -> new String[]{"气氛组时尚先驱", "R"};
+                    default -> null;
+                };
+            }
+        };
+    }
+
+    private String resolveCanonicalHiddenTitle(String gender, String hiddenSetId) {
+        for (HiddenSetRule rule : hiddenSetService.listForGender(gender)) {
+            if (hiddenSetId.equals(rule.setId()) && !isBlank(rule.setTitle())) {
+                return rule.setTitle().trim();
+            }
+        }
+        return switch (hiddenSetId) {
+            case "HS_MALE_STAGE" -> "练习生舞台 · 全能偶像";
+            case "HS_MALE_SUIT" -> "午夜流金 · 摩登绅士";
+            case "HS_MALE_CAMPUS" -> "盛夏晴空 · 青春返场";
+            case "HS_FEMALE_COS" -> "雾蓝瓷偶 · 珍珠茶会";
+            case "HS_FEMALE_HERON" -> "霜雪白鹭 · 绯樱雅舞";
+            case "HS_FEMALE_LETTER" -> "花时来信 · 晴樱漫旅";
+            default -> null;
+        };
+    }
+
+    private static boolean onlySyntheticLikers(List<String> likedByUserIds, int seq) {
+        String prefix = "seed_liker_" + seq + "_";
+        for (String liker : likedByUserIds) {
+            if (liker == null || !liker.startsWith(prefix)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private void loadSeedsLocked() {
         postsById.clear();
         nextSequence = INITIAL_SEQUENCE;
         putSeedLocked(1, "穿搭小天才", "female", "C008", "C006", "派对吸睛焦点",
                 "亮片上衣配墨绿长裙在灯光下特别出片，派对入场直接锁定全场焦点，折后价也很香！",
-                "assets/tryon/C008_C006.webp", 52.98, 41.98, "S", null, 12, "2026-12-18T10:00:00+08:00");
-        putSeedLocked(2, "省钱雷达", "male", "T007", "K008", "练习生舞台之星",
+                "assets/tryon/C008_C006.webp", 52.98, 41.98, "S", "省钱人形计算器", "SR", null, 10, "2026-12-18T10:00:00+08:00");
+        putSeedLocked(2, "省钱雷达", "male", "T007", "K008", "练习生舞台 · 全能偶像",
                 "烟灰白背带西裤配黑色圆领卫衣触发舞台隐藏羁绊，换上烟灰中分与黑皮乐福鞋气场拉满！",
-                "assets/tryon-male/HIDDEN_STAGE.webp", 64.98, 49.98, "A", "HS_MALE_STAGE", 9, "2026-12-18T11:00:00+08:00");
+                "assets/tryon-male/HIDDEN_STAGE.webp", 64.98, 49.98, "A", "秘境高定鉴赏家", "SSR", "HS_MALE_STAGE", 9, "2026-12-18T11:00:00+08:00");
         putSeedLocked(3, "衣橱猎人", "female", "C004", "C002", "都市松弛感千金",
                 "墨绿衬衫配酒红阔腿裤通勤约会都能打，松弛又显贵，直省十二美元太值了。",
-                "assets/tryon/C004_C002.webp", 58.98, 46.98, "S", null, 7, "2026-12-18T12:00:00+08:00");
+                "assets/tryon/C004_C002.webp", 58.98, 46.98, "S", "天选定价之神", "SSR", null, 8, "2026-12-18T12:00:00+08:00");
         putSeedLocked(4, "潮流观察员", "male", "C014", "C012", "街头潮酷玩家",
                 "藏青卫衣叠工装束脚裤随手一穿就是街头感，折后四十出头，学生党也能轻松入手。",
-                "assets/tryon-male/C014_C012.webp", 55.98, 43.98, "B", null, 5, "2026-12-18T13:00:00+08:00");
+                "assets/tryon-male/C014_C012.webp", 55.98, 43.98, "B", "天选砍价锦鲤", "R", null, 7, "2026-12-18T13:00:00+08:00");
         putSeedLocked(5, "折扣猎手", "female", "C091", "C101", "雾蓝瓷偶 · 珍珠茶会",
                 "雾蓝缎面胸衣叠搭六层蕾丝白纱蓬蓬裙像从欧式茶会画报里走出来，触发隐藏羁绊瞬间拉满氛围感！",
-                "assets/tryon/HIDDEN_COS.webp", 91.98, 64.98, "A", "HS_FEMALE_COS", 4, "2026-12-18T14:00:00+08:00");
+                "assets/tryon/HIDDEN_COS.webp", 91.98, 64.98, "A", "秘境高定鉴赏家", "SSR", "HS_FEMALE_COS", 6, "2026-12-18T14:00:00+08:00");
         putSeedLocked(6, "搭配日记", "male", "C013", "C016", "都市质感型男",
                 "雾霾蓝衬衫加焦糖牛仔裤干净利落，通勤日常都不出错，质感完全不输专柜款。",
-                "assets/tryon-male/C013_C016.webp", 54.98, 42.98, "B", null, 2, "2026-12-18T15:00:00+08:00");
+                "assets/tryon-male/C013_C016.webp", 54.98, 42.98, "B", "惊喜捡漏发现官", "R", null, 4, "2026-12-18T15:00:00+08:00");
         putSeedLocked(7, "闪光弹选手", "female", "C004", "C006", "法式优雅缎面",
                 "缎面衬衫配百褶长裙温柔又高级，法式氛围感稳稳拿捏，原价入手也觉得值。",
-                "assets/tryon/C004_C006.webp", 51.98, 40.98, "C", null, 0, "2026-12-18T16:00:00+08:00");
+                "assets/tryon/C004_C006.webp", 51.98, 40.98, "C", "气氛组时尚先驱", "R", null, 0, "2026-12-18T16:00:00+08:00");
         nextSequence = INITIAL_SEQUENCE;
     }
 
@@ -551,6 +782,8 @@ public class PlazaService {
             double origTotalUsd,
             double promoTotalUsd,
             String guessGrade,
+            String guessTitle,
+            String guessTitleRarity,
             String hiddenSetId,
             int likes,
             String createdAt) {
@@ -573,6 +806,8 @@ public class PlazaService {
                 origTotalUsd,
                 promoTotalUsd,
                 guessGrade,
+                guessTitle,
+                guessTitleRarity,
                 hiddenSetId,
                 createdAt,
                 likes,
@@ -641,6 +876,8 @@ public class PlazaService {
                 post.origTotalUsd(),
                 post.promoTotalUsd(),
                 post.guessGrade(),
+                post.guessTitle(),
+                post.guessTitleRarity(),
                 post.hiddenSetId(),
                 post.createdAt(),
                 post.likes(),
@@ -872,6 +1109,40 @@ public class PlazaService {
         if (!"S".equals(normalized) && !"A".equals(normalized)
                 && !"B".equals(normalized) && !"C".equals(normalized)) {
             throw invalidParam("guessGrade 仅支持 S/A/B/C 或 null");
+        }
+        return normalized;
+    }
+
+    private static String normalizeGuessTitle(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (!(raw instanceof String value) || containsControlChar(value)) {
+            throw invalidParam("guessTitle 必须是 1–24 个字符的字符串或 null");
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (trimmed.length() > 24) {
+            throw invalidParam("guessTitle 最多 24 个字符");
+        }
+        return trimmed;
+    }
+
+    private static String normalizeGuessTitleRarity(Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (!(raw instanceof String value) || containsControlChar(value)) {
+            throw invalidParam("guessTitleRarity 仅支持 SSR/SR/R 或 null");
+        }
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        if (!"SSR".equals(normalized) && !"SR".equals(normalized) && !"R".equals(normalized)) {
+            throw invalidParam("guessTitleRarity 仅支持 SSR/SR/R 或 null");
         }
         return normalized;
     }

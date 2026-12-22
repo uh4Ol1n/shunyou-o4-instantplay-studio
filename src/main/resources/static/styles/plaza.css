@@ -596,12 +596,13 @@ img {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .post-card {
   position: relative;
   min-width: 0;
+  height: 100%;
   border-radius: var(--radius-lg);
   background: var(--card-bg);
   border: 1px solid var(--line);
@@ -609,6 +610,26 @@ img {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.post-card.is-rank-up {
+  animation: rankUpPulse 1.4s ease-out;
+}
+
+@keyframes rankUpPulse {
+  0% {
+    transform: translateY(6px) scale(0.985);
+    box-shadow: 0 0 0 0 rgba(255, 216, 107, 0.78), 0 10px 28px rgba(255, 45, 111, 0.35);
+  }
+  40% {
+    transform: translateY(-2px) scale(1.01);
+    box-shadow: 0 0 0 6px rgba(255, 216, 107, 0.28), 0 14px 36px rgba(255, 45, 111, 0.45);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: var(--shadow-card);
+  }
 }
 
 /* Top 1-3: flowing gold border */
@@ -814,10 +835,11 @@ img {
 }
 
 .post-body {
-  padding: 13px 14px 14px;
+  flex: 1 1 auto;
+  padding: 12px 14px 13px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -865,30 +887,38 @@ img {
   color: var(--text-subtle);
 }
 
+.post-author-row .grade-badge {
+  margin-left: auto;
+}
+
 .post-title-row {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-height: 24px;
 }
 
 .post-style-title {
   margin: 0;
-  font-size: 16.5px;
+  flex: 1 1 auto;
+  font-size: 14.5px;
   line-height: 1.35;
   font-weight: 900;
   color: #FFFFFF;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .grade-badge {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 2px 7px;
   border-radius: var(--pill);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
   line-height: 1.4;
   white-space: nowrap;
@@ -920,25 +950,106 @@ img {
   border-color: rgba(209, 213, 219, 0.45);
 }
 
+/* 稀有度称号胶囊：限制最大宽度，避免撑破双列窄卡片的作者栏 */
+.grade-badge.rarity-ssr,
+.grade-badge.rarity-sr,
+.grade-badge.rarity-r {
+  max-width: 96px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.grade-badge.rarity-ssr {
+  color: #4A1D00;
+  background: linear-gradient(135deg, #FDE68A, #F59E0B 60%, #FB7185);
+  border-color: rgba(180, 83, 9, 0.85);
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.38);
+}
+
+.grade-badge.rarity-sr {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #7C3AED, #A855F7);
+  border-color: rgba(216, 180, 254, 0.6);
+}
+
+.grade-badge.rarity-r {
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  border-color: rgba(147, 197, 253, 0.6);
+}
+
+.post-comment-box {
+  height: 68px;
+  min-height: 68px;
+  max-height: 68px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 92, 141, 0.62) rgba(255, 255, 255, 0.05);
+}
+
+.post-comment-box::-webkit-scrollbar {
+  width: 5px;
+}
+
+.post-comment-box::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+}
+
+.post-comment-box::-webkit-scrollbar-thumb {
+  background: rgba(255, 92, 141, 0.62);
+  border-radius: 999px;
+}
+
+.post-comment-box::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 92, 141, 0.85);
+}
+
 .post-comment {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 12.5px;
+  line-height: 1.55;
   color: var(--text-muted);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
+.post-comment.is-empty {
+  color: var(--text-subtle);
+}
+
 .post-price-row {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  padding: 9px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  height: 60px;
+  min-height: 60px;
+  max-height: 60px;
+  padding: 7px 9px;
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 12.5px;
+  font-size: 11px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.price-pair {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .price-orig {
@@ -956,33 +1067,47 @@ img {
 }
 
 .price-saved {
-  margin-left: auto;
-  padding: 4px 9px;
+  margin-left: 0;
+  padding: 2px 9px;
   border-radius: var(--pill);
   background: linear-gradient(135deg, rgba(255, 45, 111, 0.92), rgba(255, 92, 141, 0.9));
   color: #FFFFFF;
   font-weight: 900;
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.4;
   box-shadow: 0 4px 12px rgba(255, 45, 111, 0.28);
   white-space: nowrap;
+}
+
+.post-honor-slot {
+  height: 104px;
+  min-height: 104px;
+  max-height: 104px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+  overflow: hidden;
 }
 
 .card-honor {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: 4px 8px;
 }
 
 .card-honor--gold {
-  padding: 8px 10px;
+  padding: 5px 8px;
+  gap: 3px 6px;
   border-radius: var(--radius-md);
   background: linear-gradient(135deg, rgba(201, 162, 39, 0.18), rgba(255, 45, 111, 0.1));
   border: 1px solid rgba(255, 216, 107, 0.38);
 }
 
 .honor-title {
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 1.3;
   font-weight: 900;
   color: #FFE8A3;
 }
@@ -999,11 +1124,11 @@ img {
 .vip-coupon-chip {
   display: inline-flex;
   align-items: center;
-  padding: 4px 9px;
+  padding: 3px 7px;
   border-radius: 8px;
   font-size: 10.5px;
   font-weight: 900;
-  line-height: 1.4;
+  line-height: 1.35;
   color: #3A2A00;
   background: linear-gradient(135deg, #FFF3B0, #FFD86B 55%, #C9A227);
   border: 1px dashed rgba(90, 64, 0, 0.55);
@@ -1025,11 +1150,11 @@ img {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  padding: 4px 9px;
+  padding: 3px 8px;
   border-radius: var(--pill);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
-  line-height: 1.4;
+  line-height: 1.35;
   color: #CFFAE6;
   background: rgba(52, 211, 153, 0.14);
   border: 1px solid rgba(52, 211, 153, 0.38);
@@ -1041,7 +1166,8 @@ img {
   justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 1px;
+  margin-top: auto;
+  padding-top: 2px;
 }
 
 .like-wrap {
@@ -1828,7 +1954,22 @@ img {
   }
 
   .post-body {
-    padding: 12px;
+    padding: 11px;
+  }
+
+  .post-style-title {
+    font-size: 13.5px;
+  }
+
+  .post-price-row {
+    font-size: 10.5px;
+    gap: 4px;
+    padding: 6px 7px;
+  }
+
+  .price-saved {
+    font-size: 10.5px;
+    padding: 2px 7px;
   }
 
   .form-grid-2 {

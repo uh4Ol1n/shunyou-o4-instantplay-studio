@@ -215,7 +215,7 @@ class PlazaSingleItemTests {
         assertFalse(like2.path("authorBonusTriggered").asBoolean());
         JsonNode like3 = postPayload("/api/plaza/posts/P101/like", Map.of("userId", "fan_3"));
         assertEquals(3, like3.path("likes").asInt());
-        assertEquals(6, like3.path("rank").asInt());
+        assertEquals(7, like3.path("rank").asInt());
         assertTrue(like3.path("authorBonusTriggered").asBoolean());
         assertEquals(1, like3.path("authorBonusDelta").asInt());
     }

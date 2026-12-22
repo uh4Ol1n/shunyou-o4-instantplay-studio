@@ -70,6 +70,26 @@
     C: "猜价 C 级"
   };
 
+  // 猜价称号（与试衣间 adapter.js 的 GUESS_TITLE_CATALOG 保持一致的精简镜像）
+  var MAX_GUESS_TITLE_LENGTH = 24;
+  var TITLE_META_BY_NAME = {
+    "天选定价之神": { shortLabel: "🎯 定价之神", rarity: "SSR" },
+    "秘境高定鉴赏家": { shortLabel: "🌟 秘境鉴赏", rarity: "SSR" },
+    "连击估价大师": { shortLabel: "⚡ 连击大师", rarity: "SSR" },
+    "刀法如神砍价宗师": { shortLabel: "✂️ 砍价宗师", rarity: "SR" },
+    "豪横高奢鉴定官": { shortLabel: "💎 高奢鉴定", rarity: "SR" },
+    "省钱人形计算器": { shortLabel: "👑 人形计算", rarity: "SR" },
+    "大促金牌买手": { shortLabel: "✨ 金牌买手", rarity: "R" },
+    "天选砍价锦鲤": { shortLabel: "🔥 砍价锦鲤", rarity: "R" },
+    "惊喜捡漏发现官": { shortLabel: "🎁 捡漏达人", rarity: "R" },
+    "气氛组时尚先驱": { shortLabel: "💫 气氛先驱", rarity: "R" }
+  };
+  var RARITY_LABELS = {
+    SSR: "SSR · 传说",
+    SR: "SR · 史诗",
+    R: "R · 稀有"
+  };
+
   var state = {
     initialized: false,
     userId: "",
@@ -84,8 +104,12 @@
     chances: null,
     myCard: null,
     likingIds: {},
+    recentlyPromotedPostId: "",
+    promotedTimer: null,
     submitting: false,
     formGrade: null,
+    formGuessTitle: "",
+    formGuessTitleRarity: "",
     formHiddenSetId: null,
     prefill: null,
     previewTimer: null,
@@ -135,6 +159,27 @@
     var upper = safeString(value).trim().toUpperCase();
     if (upper === "S" || upper === "A" || upper === "B" || upper === "C") return upper;
     return null;
+  }
+
+  function normalizeTitleRarity(value) {
+    var upper = safeString(value).trim().toUpperCase();
+    if (upper === "SSR" || upper === "SR" || upper === "R") return upper;
+    return "";
+  }
+
+  // 称号胶囊元数据：优先用服务端/URL 传入的稀有度，缺失时按名称查表兜底
+  function resolveGuessTitleMeta(title, rarity) {
+    var name = safeString(title).trim();
+    if (!name) return null;
+    var known = hasOwn(TITLE_META_BY_NAME, name) ? TITLE_META_BY_NAME[name] : null;
+    var rarityKey = normalizeTitleRarity(rarity) || (known ? known.rarity : "R");
+    return {
+      title: name,
+      shortLabel: known ? known.shortLabel : (name.length > 6 ? name.slice(0, 6) : name),
+      rarity: rarityKey,
+      rarityLabel: RARITY_LABELS[rarityKey] || rarityKey,
+      rarityClass: "rarity-" + rarityKey.toLowerCase()
+    };
   }
 
   function esc(value) {
@@ -596,6 +641,8 @@
       orig: paramVal(params, "orig"),
       promo: paramVal(params, "promo"),
       grade: normalizeGrade(paramVal(params, "grade")),
+      guessTitle: paramVal(params, "guessTitle").slice(0, MAX_GUESS_TITLE_LENGTH),
+      guessTitleRarity: normalizeTitleRarity(paramVal(params, "guessTitleRarity")),
       hiddenSetId: paramVal(params, "hiddenSetId") || null
     };
     if (!prefill.gender) {
@@ -613,6 +660,7 @@
       prefill.orig ||
       prefill.promo ||
       prefill.grade ||
+      prefill.guessTitle ||
       prefill.hiddenSetId
     );
     return prefill;
@@ -672,6 +720,8 @@
     if (dom.pfOrig) dom.pfOrig.value = (orig !== null && orig > 0) ? formatInputNumber(orig) : "";
     if (dom.pfPromo) dom.pfPromo.value = (promo !== null && promo > 0) ? formatInputNumber(promo) : "";
     state.formGrade = prefill.grade || null;
+    state.formGuessTitle = prefill.guessTitle || "";
+    state.formGuessTitleRarity = prefill.guessTitleRarity || "";
     state.formHiddenSetId = prefill.hiddenSetId || null;
     renderFormBadges();
     updateFormPreview();
@@ -688,6 +738,8 @@
     if (dom.pfOrig) dom.pfOrig.value = "";
     if (dom.pfPromo) dom.pfPromo.value = "";
     state.formGrade = null;
+    state.formGuessTitle = "";
+    state.formGuessTitleRarity = "";
     state.formHiddenSetId = null;
     renderFormBadges();
     updateFormPreview();
@@ -698,6 +750,7 @@
     if (!dom.pfPrefillBadges) return;
     var hasGrade = !!state.formGrade;
     var hasHidden = !!state.formHiddenSetId;
+    var titleMeta = resolveGuessTitleMeta(state.formGuessTitle, state.formGuessTitleRarity);
     if (dom.pfGradeBadge) {
       if (hasGrade) {
         dom.pfGradeBadge.hidden = false;
@@ -708,8 +761,20 @@
         dom.pfGradeBadge.textContent = "";
       }
     }
+    if (dom.pfTitleBadge) {
+      if (titleMeta) {
+        dom.pfTitleBadge.hidden = false;
+        dom.pfTitleBadge.className = "grade-badge " + titleMeta.rarityClass;
+        dom.pfTitleBadge.textContent = titleMeta.shortLabel;
+        dom.pfTitleBadge.title = titleMeta.rarityLabel + " · " + titleMeta.title;
+      } else {
+        dom.pfTitleBadge.hidden = true;
+        dom.pfTitleBadge.textContent = "";
+        dom.pfTitleBadge.removeAttribute("title");
+      }
+    }
     if (dom.pfHiddenBadge) dom.pfHiddenBadge.hidden = !hasHidden;
-    dom.pfPrefillBadges.hidden = !(hasGrade || hasHidden);
+    dom.pfPrefillBadges.hidden = !(hasGrade || hasHidden || titleMeta);
   }
 
   function updateFormPreview() {
@@ -980,7 +1045,7 @@
     if (saved !== null) saved = Math.max(0, saved);
     var isLiking = !!state.likingIds[likingKey(postId)];
 
-    var card = createEl("article", "post-card tier-" + tier);
+    var card = createEl("article", "post-card tier-" + tier + (state.recentlyPromotedPostId && state.recentlyPromotedPostId === postId ? " is-rank-up" : ""));
     if (postId) card.setAttribute("data-post-id", postId);
     card.setAttribute("aria-label", "第 " + rank + " 名穿搭：" + styleTitle);
 
@@ -1037,32 +1102,48 @@
     else if (genderKey === "male") subText = "男模";
     if (subText) authorMeta.appendChild(createEl("span", "author-sub", subText));
     authorRow.appendChild(authorMeta);
+    // 作者栏右侧：优先渲染稀有度精简称号胶囊，无称号时回退「猜价 X 级」；不增加卡片高度
+    var titleMeta = resolveGuessTitleMeta(post.guessTitle, post.guessTitleRarity);
+    if (titleMeta) {
+      var titleBadge = createEl("span", "grade-badge " + titleMeta.rarityClass, titleMeta.shortLabel);
+      titleBadge.title = titleMeta.rarityLabel + " · " + titleMeta.title;
+      authorRow.appendChild(titleBadge);
+    } else if (grade) {
+      authorRow.appendChild(createEl("span", "grade-badge grade-" + grade.toLowerCase(), GRADE_LABELS[grade]));
+    }
     body.appendChild(authorRow);
 
     var titleRow = createEl("div", "post-title-row");
-    titleRow.appendChild(createEl("h3", "post-style-title", styleTitle));
-    if (grade) {
-      titleRow.appendChild(createEl("span", "grade-badge grade-" + grade.toLowerCase(), GRADE_LABELS[grade]));
-    }
+    var styleTitleEl = createEl("h3", "post-style-title", styleTitle);
+    styleTitleEl.title = styleTitle;
+    titleRow.appendChild(styleTitleEl);
     body.appendChild(titleRow);
 
-    if (comment) body.appendChild(createEl("p", "post-comment", comment));
+    var commentBox = createEl("div", "post-comment-box");
+    commentBox.setAttribute("tabindex", "0");
+    commentBox.setAttribute("aria-label", styleTitle + " 穿搭介绍");
+    var commentEl = createEl("p", comment ? "post-comment" : "post-comment is-empty", comment || "暂无穿搭心得");
+    commentBox.appendChild(commentEl);
+    body.appendChild(commentBox);
 
     var priceRow = createEl("div", "post-price-row");
-    priceRow.appendChild(createEl("span", "price-orig", "原价 " + formatUsd(orig)));
+    var pricePair = createEl("div", "price-pair");
+    pricePair.appendChild(createEl("span", "price-orig", "原价 " + formatUsd(orig)));
     var arrow = createEl("span", "price-arrow", "→");
     arrow.setAttribute("aria-hidden", "true");
-    priceRow.appendChild(arrow);
-    priceRow.appendChild(createEl("span", "price-promo", "折后 " + formatUsd(promo)));
+    pricePair.appendChild(arrow);
+    pricePair.appendChild(createEl("span", "price-promo", "折后 " + formatUsd(promo)));
+    priceRow.appendChild(pricePair);
     priceRow.appendChild(createEl("span", "price-saved", "直省 " + formatUsd(saved)));
     body.appendChild(priceRow);
 
-    // Rank honor tier
+    // Fixed-height rank honor slot (keeps all cards strictly equal height)
+    var honorSlot = createEl("div", "post-honor-slot");
     if (tier === "gold") {
       var goldHonor = createEl("div", "card-honor card-honor--gold");
       goldHonor.appendChild(createEl("span", "honor-title", "👑 " + rankTitle));
       goldHonor.appendChild(createEl("span", "vip-coupon-chip", "高定玩家专属满减 VIP 券（模拟权益）"));
-      body.appendChild(goldHonor);
+      honorSlot.appendChild(goldHonor);
     } else if (tier === "elite") {
       var eliteHonor = createEl("div", "card-honor card-honor--elite");
       eliteHonor.appendChild(createEl("span", "honor-title", "✦ " + rankTitle));
@@ -1070,16 +1151,17 @@
       if (likes < 3) gapText = "再获 " + (3 - likes) + " 赞冲击前三金框";
       else gapText = "距前三还差 " + Math.max(1, rank - 3) + " 个名次";
       eliteHonor.appendChild(createEl("span", "honor-hint", gapText));
-      body.appendChild(eliteHonor);
+      honorSlot.appendChild(eliteHonor);
     } else {
       var normalHonor = createEl("div", "card-honor card-honor--normal");
       normalHonor.appendChild(createEl("span", "honor-title honor-title--muted", "✦ " + rankTitle));
-      body.appendChild(normalHonor);
+      honorSlot.appendChild(normalHonor);
     }
 
     if (likes >= 3) {
-      body.appendChild(createEl("span", "bonus-chip", "🎁 人气破圈礼盒已解锁 +1 次"));
+      honorSlot.appendChild(createEl("span", "bonus-chip", "🎁 人气破圈礼盒已解锁 +1 次"));
     }
+    body.appendChild(honorSlot);
 
     // Footer / like
     var footer = createEl("div", "post-footer");
@@ -1330,10 +1412,62 @@
      Data loading
      ------------------------------------------------------------------------ */
 
-  function loadPosts() {
+  function postSavedAmount(post) {
+    var saved = toFiniteNumber(post && post.savedUsd);
+    if (saved !== null) return Math.max(0, saved);
+    var orig = toFiniteNumber(post && post.origTotalUsd);
+    var promo = toFiniteNumber(post && post.promoTotalUsd);
+    if (orig !== null && promo !== null) return Math.max(0, orig - promo);
+    return 0;
+  }
+
+  function postSavingsScore(post) {
+    var grade = normalizeGrade(post && post.guessGrade);
+    var bonus = grade === "S" ? 5 : (grade === "A" ? 2 : 0);
+    return postSavedAmount(post) + bonus;
+  }
+
+  function postCreatedMs(post) {
+    var raw = post && post.createdAt ? String(post.createdAt) : "";
+    var ms = raw ? Date.parse(raw) : NaN;
+    return isFinite(ms) ? ms : Number.MAX_SAFE_INTEGER;
+  }
+
+  function sortPostsInPlace() {
+    if (!Array.isArray(state.posts) || state.posts.length === 0) return;
+    var isHot = state.sort === "hot";
+    state.posts.sort(function (a, b) {
+      var likesA = Math.max(0, Math.floor(toFiniteNumber(a && a.likes) || 0));
+      var likesB = Math.max(0, Math.floor(toFiniteNumber(b && b.likes) || 0));
+      if (isHot) {
+        if (likesB !== likesA) return likesB - likesA;
+        var savDiff = postSavedAmount(b) - postSavedAmount(a);
+        if (Math.abs(savDiff) > 0.0001) return savDiff > 0 ? 1 : -1;
+      } else {
+        var scoreDiff = postSavingsScore(b) - postSavingsScore(a);
+        if (Math.abs(scoreDiff) > 0.0001) return scoreDiff > 0 ? 1 : -1;
+        if (likesB !== likesA) return likesB - likesA;
+      }
+      var timeA = postCreatedMs(a);
+      var timeB = postCreatedMs(b);
+      if (timeA !== timeB) return timeA - timeB;
+      return String((a && a.postId) || "").localeCompare(String((b && b.postId) || ""));
+    });
+    for (var i = 0; i < state.posts.length; i += 1) {
+      var p = state.posts[i];
+      if (!p || typeof p !== "object") continue;
+      p.rank = i + 1;
+      p.rankTitle = getRankTitleFor(p.rank);
+    }
+  }
+
+  function loadPosts(opts) {
+    var silent = Boolean(opts && opts.silent);
     var seq = ++state.loadSeq;
-    state.loading = true;
-    showLoading();
+    if (!silent) {
+      state.loading = true;
+      showLoading();
+    }
     var url = "/api/plaza/posts?sort=" + encodeURIComponent(state.sort)
       + "&gender=" + encodeURIComponent(state.gender)
       + "&userId=" + encodeURIComponent(state.userId);
@@ -1350,6 +1484,7 @@
     }).catch(function (err) {
       if (seq !== state.loadSeq) return;
       state.loading = false;
+      if (silent) return;
       state.posts = [];
       showErrorState(err);
     });
@@ -1436,6 +1571,7 @@
     var prevLiked = !!post.likedByMe;
     var prevLikesRaw = toFiniteNumber(post.likes);
     var prevLikes = prevLikesRaw !== null ? Math.max(0, Math.floor(prevLikesRaw)) : 0;
+    var prevRank = Math.max(1, Math.floor(toFiniteNumber(post.rank) || 1));
     var nextLiked = !prevLiked;
     var nextLikes = Math.max(0, prevLikes + (nextLiked ? 1 : -1));
 
@@ -1452,10 +1588,18 @@
         if (data && typeof data.liked === "boolean") post.likedByMe = data.liked;
         else post.likedByMe = nextLiked;
 
-        var serverRank = toFiniteNumber(data && data.rank);
-        if (serverRank !== null && serverRank >= 1) {
-          post.rank = Math.floor(serverRank);
-          post.rankTitle = getRankTitleFor(post.rank);
+        sortPostsInPlace();
+        var nextRank = Math.max(1, Math.floor(toFiniteNumber(post.rank) || prevRank));
+        var promoted = post.likedByMe && nextRank < prevRank;
+        if (promoted) {
+          state.recentlyPromotedPostId = postId;
+          if (state.promotedTimer) clearTimeout(state.promotedTimer);
+          state.promotedTimer = setTimeout(function () {
+            state.recentlyPromotedPostId = "";
+            state.promotedTimer = null;
+          }, 1500);
+          var titleHint = safeString(post.styleTitle).trim() || "该搭配";
+          showToast("🔥 冲榜成功！「" + titleHint + "」已升至第 " + nextRank + " 名！");
         }
 
         if (data && data.authorBonusTriggered && safeString(post.userId) === state.userId) {
@@ -1468,12 +1612,14 @@
         setTimeout(function () {
           delete state.likingIds[key];
           if (!state.loading) renderPosts();
+          loadPosts({ silent: true });
           loadLeaderboard();
         }, wait);
       })
       .catch(function (err) {
         post.likedByMe = prevLiked;
         post.likes = prevLikes;
+        sortPostsInPlace();
         delete state.likingIds[key];
         if (err && err.code === "SELF_LIKE") {
           showToast("不能给自己点赞哦");
@@ -1608,6 +1754,8 @@
         origTotalUsd: orig,
         promoTotalUsd: promo,
         guessGrade: state.formGrade || null,
+        guessTitle: state.formGuessTitle || null,
+        guessTitleRarity: state.formGuessTitle ? (state.formGuessTitleRarity || null) : null,
         hiddenSetId: state.formHiddenSetId || null
       }
     };
@@ -1630,6 +1778,8 @@
       state.previewTimer = null;
     }
     state.formGrade = null;
+    state.formGuessTitle = "";
+    state.formGuessTitleRarity = "";
     state.formHiddenSetId = null;
     var genderKey = dom.pfGender ? (normalizeGender(dom.pfGender.value) || "female") : "female";
     if (dom.pfNickname) dom.pfNickname.value = state.nickname;
@@ -1910,6 +2060,7 @@
     dom.pfSavingPreview = $("pf-saving-preview");
     dom.pfPrefillBadges = $("pf-prefill-badges");
     dom.pfGradeBadge = $("pf-grade-badge");
+    dom.pfTitleBadge = $("pf-title-badge");
     dom.pfHiddenBadge = $("pf-hidden-badge");
     dom.pfFormError = $("pf-form-error");
     dom.pfSubmit = $("pf-submit");

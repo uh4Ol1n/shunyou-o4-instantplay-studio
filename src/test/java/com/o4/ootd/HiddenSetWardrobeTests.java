@@ -114,7 +114,7 @@ class HiddenSetWardrobeTests {
         assertEquals("C101", femaleRule.requiredBottomId());
         assertEquals(List.of("雾蓝胸衣", "六层蓬蓬裙"), femaleRule.requiredTraits());
         assertEquals("/runtime-assets/tryon/female/HIDDEN_COS.webp", femaleRule.transformImageUrl());
-        assertEquals("雾蓝珍珠羁绊 · 瓷偶茶会模式", femaleRule.setTitle());
+        assertEquals("雾蓝瓷偶 · 珍珠茶会", femaleRule.setTitle());
         assertEquals("雾蓝蕾丝蝴蝶结珍珠发箍黑长直", femaleRule.hairDesc());
         assertEquals("白蕾丝短袜配雾蓝交叉绑带玛丽珍鞋", femaleRule.shoesDesc());
         assertEquals("双手轻提六层蓬蓬裙摆茶会 Pose", femaleRule.poseDesc());
@@ -166,7 +166,7 @@ class HiddenSetWardrobeTests {
         assertEquals("K008", maleRule.requiredBottomId());
         assertEquals(List.of("黑卫衣", "灰背带裤"), maleRule.requiredTraits());
         assertEquals("/runtime-assets/tryon/male/HIDDEN_STAGE.webp", maleRule.transformImageUrl());
-        assertEquals("练习生舞台羁绊 · 全能偶像模式", maleRule.setTitle());
+        assertEquals("练习生舞台 · 全能偶像", maleRule.setTitle());
         assertEquals("雾感烟灰蓬松中分微卷发配极简银耳骨夹", maleRule.hairDesc());
         assertEquals("黑色质感亮面皮质乐福鞋配黑袜", maleRule.shoesDesc());
         assertEquals("黑高领银吊牌配烟灰纯白背带西裤聚光定格", maleRule.poseDesc());
@@ -293,7 +293,7 @@ class HiddenSetWardrobeTests {
         List<HiddenSetRule> initialMale = hiddenSetService.listForGender("male");
         assertEquals(3, initialMale.size());
         HiddenSetRule original = initialMale.get(0);
-        assertEquals("练习生舞台羁绊 · 全能偶像模式", original.setTitle());
+        assertEquals("练习生舞台 · 全能偶像", original.setTitle());
 
         HiddenSetRule modified = new HiddenSetRule(
                 original.setId(),
@@ -348,7 +348,7 @@ class HiddenSetWardrobeTests {
     void brokenHotReloadKeepsPreviousRules() throws Exception {
         List<HiddenSetRule> before = hiddenSetService.listForGender("male");
         assertEquals(3, before.size());
-        assertEquals("练习生舞台羁绊 · 全能偶像模式", before.get(0).setTitle());
+        assertEquals("练习生舞台 · 全能偶像", before.get(0).setTitle());
 
         Path configFile = currentTryonRoot.resolve("hidden-sets.json");
         Files.writeString(configFile, "{\"broken\": [", StandardCharsets.UTF_8);
@@ -356,7 +356,7 @@ class HiddenSetWardrobeTests {
 
         List<HiddenSetRule> after = hiddenSetService.listForGender("male");
         assertEquals(3, after.size());
-        assertEquals("练习生舞台羁绊 · 全能偶像模式", after.get(0).setTitle());
+        assertEquals("练习生舞台 · 全能偶像", after.get(0).setTitle());
     }
 
     @Test
@@ -380,7 +380,7 @@ class HiddenSetWardrobeTests {
         assertTrue(Files.isRegularFile(configFile), "Clean hidden-sets.json must be recreated");
         assertEquals(3, service.listForGender("female").size());
         assertEquals(3, service.listForGender("male").size());
-        assertEquals("练习生舞台羁绊 · 全能偶像模式", service.listForGender("male").get(0).setTitle());
+        assertEquals("练习生舞台 · 全能偶像", service.listForGender("male").get(0).setTitle());
         assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_STAGE.webp")));
         assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_SUIT.webp")));
         assertTrue(Files.isRegularFile(isolated.resolve("male").resolve("HIDDEN_CAMPUS.webp")));
