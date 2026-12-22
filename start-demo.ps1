@@ -421,12 +421,13 @@ try {
         -RedirectStandardError $BackendErrLog `
         -PassThru
 
-    $mallUrl  = "http://127.0.0.1:${BackendPort}/mall.html?mode=api"
-    $adminUrl = "http://127.0.0.1:${BackendPort}/index.html"
-    $playUrl  = "http://127.0.0.1:${BackendPort}/play.html?stay=1&mode=api"
-    $plazaUrl = "http://127.0.0.1:${BackendPort}/plaza.html?mode=api"
+    $mirrorUrl = "http://127.0.0.1:${BackendPort}/mirror.html"
+    $mallUrl   = "http://127.0.0.1:${BackendPort}/mall.html?mode=api"
+    $adminUrl  = "http://127.0.0.1:${BackendPort}/index.html"
+    $playUrl   = "http://127.0.0.1:${BackendPort}/play.html?stay=1&mode=api"
+    $plazaUrl  = "http://127.0.0.1:${BackendPort}/plaza.html?mode=api"
 
-    if (-not (Wait-HttpReady -Url $mallUrl -TimeoutSec 45 -WatchProc $script:BackendProc)) {
+    if (-not (Wait-HttpReady -Url $mirrorUrl -TimeoutSec 45 -WatchProc $script:BackendProc)) {
         Write-Host ""
         Write-Host "  [ERROR] 后端启动失败或超时，日志尾部：" -ForegroundColor Red
         if (Test-Path $BackendErrLog) { Get-Content $BackendErrLog -Tail 30 }
@@ -435,13 +436,15 @@ try {
     }
     Write-Ok "Java 后端已就绪 (PID=$($script:BackendProc.Id))"
 
-    # 5. 先开运营工作台，再开商城首页（确保演示第一眼看到商城页面）
-    Write-Step "[5/5] 打开演示页面（商城首页置前 + 运营工作台）"
+    # 5. 依次打开运营工作台 -> 单屏商城 -> 三屏镜像（保证最前台第一眼看到三屏镜像）
+    Write-Step "[5/5] 打开演示页面（运营工作台 + 单屏商城 + 三屏镜像置前）"
     if (-not $NoBrowser) {
         Start-Process $adminUrl
-        Start-Sleep -Milliseconds 1200
+        Start-Sleep -Milliseconds 900
         Start-Process $mallUrl
-        Write-Ok "已依次打开运营工作台与商城首页（当前激活页：商城首页）。"
+        Start-Sleep -Milliseconds 1100
+        Start-Process $mirrorUrl
+        Write-Ok "已依次打开运营工作台、单屏商城与三屏镜像页（当前激活页：三屏镜像演示）。"
     } else {
         Write-Host "  已启用 -NoBrowser，跳过自动打开浏览器。" -ForegroundColor DarkGray
     }
@@ -449,10 +452,13 @@ try {
     Write-Host ""
     Write-Host "============================================================" -ForegroundColor Green
     Write-Host "  全部服务已运行中！直接开始演示即可：" -ForegroundColor Green
-    Write-Host "    商城首页（前台）: $mallUrl" -ForegroundColor White
+    Write-Host "    三屏镜像（前台）: $mirrorUrl" -ForegroundColor White
+    Write-Host "    单屏商城首页    : $mallUrl" -ForegroundColor White
     Write-Host "    运营工作台      : $adminUrl" -ForegroundColor White
-    Write-Host "    虚拟试穿小游戏  : $playUrl" -ForegroundColor DarkGray
-    Write-Host "    穿搭广场        : $plazaUrl" -ForegroundColor DarkGray
+    Write-Host "    单屏虚拟试穿    : $playUrl" -ForegroundColor DarkGray
+    Write-Host "    单屏穿搭广场    : $plazaUrl" -ForegroundColor DarkGray
+    Write-Host "    三屏操作        : 直接操作中间手机（左右同步点击/拖拽/滑块/滚动；第1个礼盒必中一等奖）" -ForegroundColor Cyan
+    Write-Host "    辅助快捷键      : 1=商城  2=试穿  3=广场  M=切换api/mock  R=重置" -ForegroundColor DarkGray
     if ($script:WorkerProc -and -not $script:WorkerProc.HasExited) {
         Write-Host "    tryon-worker    : http://${WorkerHost}:${WorkerPort}/v1/health (Mock)" -ForegroundColor DarkGray
     }

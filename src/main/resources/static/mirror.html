@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050507">
+  <title>瞬游工坊 · 三屏镜像演示 (中屏主控 · 左右实时同步)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FF2D6F'/%3E%3Cpath d='M10 11L16 8L22 11L24 16L21 17V24H11V17L8 16Z' fill='%23FFF'/%3E%3C/svg%3E">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #050507;
+      overflow: hidden;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+    /* 3840×1152 (10:3) 固定大屏舞台，左右安全边距各 192px，纯三台手机居中均布 */
+    .stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 3840px;
+      height: 1152px;
+      margin: -576px 0 0 -1920px;
+      transform: scale(var(--s, 1));
+      transform-origin: 50% 50%;
+      background: #050507;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 192px;
+    }
+    /* outline 不占布局空间，430×932 × 1.150214 = 494.59×1072，确保右/底 0px 裁切 */
+    .phone {
+      width: 495px;
+      height: 1072px;
+      border-radius: 54px;
+      border: 0;
+      outline: 5px solid #2A2B31;
+      overflow: hidden;
+      background: #000000;
+      flex: none;
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.05), 0 28px 80px rgba(0, 0, 0, 0.72);
+    }
+    /* 左右两台设为只读镜像，所有鼠标/触摸操作均以中间主控手机为准 */
+    .phone.is-follower iframe {
+      pointer-events: none;
+    }
+    .phone iframe {
+      width: 430px;
+      height: 932px;
+      border: 0;
+      transform: scale(1.150214);
+      transform-origin: 0 0;
+      display: block;
+      background: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage" aria-label="三屏镜像演示舞台">
+    <div class="phone is-follower"><iframe id="f1" name="mirror_1" title="左屏镜像手机"></iframe></div>
+    <div class="phone is-master"><iframe id="f2" name="mirror_2" title="中屏主控手机"></iframe></div>
+    <div class="phone is-follower"><iframe id="f3" name="mirror_3" title="右屏镜像手机"></iframe></div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+
+    var stage = document.getElementById("stage");
+    function fitStage() {
+      var sx = window.innerWidth / 3840;
+      var sy = window.innerHeight / 1152;
+      stage.style.setProperty("--s", String(Math.min(sx, sy)));
+    }
+    window.addEventListener("resize", fitStage);
+    fitStage();
+
+    var f1 = document.getElementById("f1");
+    var f2 = document.getElementById("f2");
+    var f3 = document.getElementById("f3");
+    var allFrames = [f1, f2, f3];
+    var followerFrames = [f1, f3];
+
+    function readInitialParams() {
+      var mode = "api";
+      var startPage = "mall";
+      try {
+        var params = new URLSearchParams(window.location.search || "");
+        var rawMode = String(params.get("mode") || "").trim().toLowerCase();
+        if (rawMode === "api" || rawMode === "mock") mode = rawMode;
+        var rawPage = String(params.get("page") || "").trim().toLowerCase();
+        if (rawPage === "mall" || rawPage === "play" || rawPage === "plaza") startPage = rawPage;
+      } catch (_err) {}
+      return { mode: mode, startPage: startPage };
+    }
+
+    var initCfg = readInitialParams();
+    var currentMode = initCfg.mode;
+    var currentStartPage = initCfg.startPage;
+
+    // 共享给 mirror-shim.js 的全局容器
+    window.__mirrorSeed = 20261224;
+    window.__mirrorStorage = {};
+    window.__mirrorRpc = { byKey: {} };
+    window.__mirrorNextDrawFirstPrize = false;
+
+    var lastSyncedRoute = "";
+    var activePointer = null;
+    var suppressClickUntil = 0;
+    var masterLowCartDismissedOnRoute = "";
+
+    /* 异步弹窗状态对账器：防止中屏比左右从屏早几十毫秒加载完并被用户点掉后，左右从屏迟到弹出且滞留 */
+    function reconcileFollowerOverlays() {
+      var mw;
+      var md;
+      try {
+        mw = f2.contentWindow;
+        md = f2.contentDocument;
+      } catch (_err) {
+        return;
+      }
+      if (!mw || !md) return;
+
+      var curRoute = canonicalRouteOf(mw);
+      var masterLow = md.getElementById("low-cart-overlay");
+      var masterLowDismissed = Boolean(
+        masterLow && masterLow.hidden && (
+          masterLowCartDismissedOnRoute === curRoute ||
+          (mw.OOTDApp && mw.OOTDApp.PlayApp && typeof mw.OOTDApp.PlayApp.getState === "function" &&
+            mw.OOTDApp.PlayApp.getState() && mw.OOTDApp.PlayApp.getState().enterRecommendToastShown)
+        )
+      );
+
+      var masterAward = md.getElementById("title-award-overlay");
+      var masterAwardHidden = Boolean(masterAward && masterAward.hidden);
+
+      forEachFollower(function (_fw, fd) {
+        if (masterLowDismissed) {
+          var fLow = fd.getElementById("low-cart-overlay");
+          if (fLow && !fLow.hidden) {
+            var fBtn = fd.getElementById("btn-low-cart-confirm");
+            if (fBtn && typeof fBtn.click === "function") {
+              fBtn.click();
+            } else {
+              fLow.hidden = true;
+            }
+          }
+        }
+        if (masterAwardHidden) {
+          var fAward = fd.getElementById("title-award-overlay");
+          if (fAward && !fAward.hidden) {
+            fAward.click();
+          }
+        }
+      });
+    }
+
+    window.setInterval(reconcileFollowerOverlays, 180);
+
+    function buildPageUrl(pageName, mirrorIdx) {
+      var m = encodeURIComponent(currentMode);
+      var idx = encodeURIComponent(String(mirrorIdx));
+      if (pageName === "play") {
+        return "play.html?stay=1&mode=" + m + "&mirrorIdx=" + idx;
+      }
+      if (pageName === "plaza") {
+        return "plaza.html?mode=" + m + "&mirrorIdx=" + idx;
+      }
+      return "mall.html?mode=" + m + "&mirrorIdx=" + idx;
+    }
+
+    function rewriteUrlForMirror(rawHref, targetIdx) {
+      try {
+        var u = new URL(rawHref, window.location.href);
+        u.searchParams.set("mirrorIdx", String(targetIdx));
+        return u.pathname + u.search + u.hash;
+      } catch (_err) {
+        return rawHref;
+      }
+    }
+
+    function canonicalRouteOf(win) {
+      try {
+        var u = new URL(win.location.href);
+        u.searchParams.delete("mirrorIdx");
+        return u.pathname + "?" + u.searchParams.toString() + u.hash;
+      } catch (_err) {
+        return "";
+      }
+    }
+
+    function escapeCssAttr(val) {
+      return String(val).replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    }
+
+    /* 为中屏被操作元素生成稳定路径，以便在左右从屏 100% 精准定位同一 DOM 节点 */
+    function describeElement(doc, el) {
+      if (!el || el.nodeType !== 1) return null;
+      if (el === doc.documentElement) return { kind: "docEl" };
+      if (el === doc.body) return { kind: "body" };
+
+      if (el.id) {
+        try {
+          var byId = doc.getElementById(el.id);
+          if (byId === el) {
+            return { kind: "id", id: el.id };
+          }
+        } catch (_e) {}
+      }
+
+      var dataAttrs = ["data-item-id", "data-box-idx", "data-recommend", "data-post-id", "data-gender", "data-sort", "data-title-id"];
+      for (var di = 0; di < dataAttrs.length; di += 1) {
+        var attr = dataAttrs[di];
+        var val = el.getAttribute(attr);
+        if (val !== null && val !== "") {
+          var tag = el.tagName.toLowerCase();
+          var sel = tag + "[" + attr + '="' + escapeCssAttr(val) + '"]';
+          try {
+            var matches = doc.querySelectorAll(sel);
+            if (matches.length === 1 && matches[0] === el) {
+              return { kind: "selector", selector: sel };
+            }
+          } catch (_e2) {}
+        }
+      }
+
+      // 基于最近唯一锚点（#id 或 body）+ 元素标签序数构造精确 DOM 路径
+      var steps = [];
+      var cur = el;
+      var anchorId = null;
+      while (cur && cur.nodeType === 1 && cur !== doc.body && cur !== doc.documentElement) {
+        if (cur.id) {
+          try {
+            if (doc.getElementById(cur.id) === cur) {
+              anchorId = cur.id;
+              break;
+            }
+          } catch (_e3) {}
+        }
+        var parent = cur.parentElement;
+        if (!parent) break;
+        var tagName = cur.tagName;
+        var nth = 0;
+        var sib = parent.firstElementChild;
+        while (sib) {
+          if (sib === cur) break;
+          if (sib.tagName === tagName) nth += 1;
+          sib = sib.nextElementSibling;
+        }
+        steps.push({ tag: tagName, nth: nth });
+        cur = parent;
+      }
+      steps.reverse();
+      return { kind: "path", anchorId: anchorId, steps: steps };
+    }
+
+    function resolveElement(doc, desc) {
+      if (!doc || !desc) return null;
+      if (desc.kind === "docEl") return doc.documentElement;
+      if (desc.kind === "body") return doc.body;
+      if (desc.kind === "id") return doc.getElementById(desc.id);
+      if (desc.kind === "selector") {
+        try {
+          return doc.querySelector(desc.selector);
+        } catch (_e) {
+          return null;
+        }
+      }
+      if (desc.kind === "path") {
+        var node = desc.anchorId ? doc.getElementById(desc.anchorId) : doc.body;
+        if (!node) return null;
+        for (var i = 0; i < desc.steps.length; i += 1) {
+          var st = desc.steps[i];
+          var found = null;
+          var count = 0;
+          var child = node.firstElementChild;
+          while (child) {
+            if (child.tagName === st.tag) {
+              if (count === st.nth) {
+                found = child;
+                break;
+              }
+              count += 1;
+            }
+            child = child.nextElementSibling;
+          }
+          if (!found) return null;
+          node = found;
+        }
+        return node;
+      }
+      return null;
+    }
+
+    function forEachFollower(fn) {
+      followerFrames.forEach(function (frame, idx) {
+        try {
+          var w = frame.contentWindow;
+          var d = frame.contentDocument;
+          if (w && d) fn(w, d, frame, idx === 0 ? 1 : 3);
+        } catch (_err) {}
+      });
+    }
+
+    function syncFollowersToMasterRoute(force) {
+      var mw;
+      try {
+        mw = f2.contentWindow;
+        if (!mw || !mw.location || !mw.location.href || mw.location.href === "about:blank") return;
+      } catch (_err) {
+        return;
+      }
+      var masterRoute = canonicalRouteOf(mw);
+      if (!masterRoute) return;
+      if (!force && masterRoute === lastSyncedRoute) return;
+      lastSyncedRoute = masterRoute;
+
+      followerFrames.forEach(function (frame, idx) {
+        var mirrorIdx = idx === 0 ? 1 : 3;
+        try {
+          var fw = frame.contentWindow;
+          var followerRoute = fw ? canonicalRouteOf(fw) : "";
+          if (force || followerRoute !== masterRoute) {
+            var nextUrl = rewriteUrlForMirror(mw.location.href, mirrorIdx);
+            if (fw && fw.location && frame.getAttribute("src")) {
+              fw.location.replace(nextUrl);
+            } else {
+              frame.setAttribute("src", nextUrl);
+            }
+          }
+        } catch (_e) {
+          frame.setAttribute("src", rewriteUrlForMirror(mw.location.href, mirrorIdx));
+        }
+      });
+    }
+
+    function dispatchPointerToFollowers(eventType, targetDesc, evt, dispatchOnDocument) {
+      forEachFollower(function (fw, fd) {
+        var target = dispatchOnDocument ? fd : (resolveElement(fd, targetDesc) || fd.elementFromPoint(evt.clientX, evt.clientY) || fd.body);
+        if (!target) return;
+        try {
+          var Ctor = fw.PointerEvent || fw.MouseEvent || fw.Event;
+          var cloned = new Ctor(eventType, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            clientX: evt.clientX,
+            clientY: evt.clientY,
+            screenX: evt.screenX,
+            screenY: evt.screenY,
+            button: evt.button,
+            buttons: evt.buttons,
+            pointerId: evt.pointerId || 1,
+            pointerType: evt.pointerType || "mouse",
+            isPrimary: evt.isPrimary !== false
+          });
+          target.dispatchEvent(cloned);
+        } catch (_err) {}
+      });
+    }
+
+    function mirrorInputValue(evt, eventType) {
+      var masterDoc = f2.contentDocument;
+      var el = evt.target;
+      if (!masterDoc || !el || el.nodeType !== 1) return;
+      var desc = describeElement(masterDoc, el);
+      if (!desc) return;
+      var tag = el.tagName.toUpperCase();
+      var inputType = String(el.type || "").toLowerCase();
+      var val = el.value;
+      var checked = el.checked;
+      var selectedIndex = el.selectedIndex;
+
+      forEachFollower(function (fw, fd) {
+        var target = resolveElement(fd, desc);
+        if (!target) return;
+        try {
+          if (tag === "INPUT" && (inputType === "checkbox" || inputType === "radio")) {
+            target.checked = checked;
+          } else if (tag === "SELECT") {
+            target.selectedIndex = selectedIndex;
+            target.value = val;
+          } else if ("value" in target) {
+            target.value = val;
+          }
+          target.dispatchEvent(new fw.Event(eventType, { bubbles: true, cancelable: true }));
+        } catch (_err) {}
+      });
+    }
+
+    function mirrorScroll(evt) {
+      var masterWin = f2.contentWindow;
+      var masterDoc = f2.contentDocument;
+      if (!masterWin || !masterDoc) return;
+      var t = evt.target;
+      if (!t || t === masterDoc || t === masterWin || t === masterDoc.documentElement || t === masterDoc.body) {
+        var sx = masterWin.scrollX || (masterDoc.documentElement ? masterDoc.documentElement.scrollLeft : 0) || 0;
+        var sy = masterWin.scrollY || (masterDoc.documentElement ? masterDoc.documentElement.scrollTop : 0) || 0;
+        forEachFollower(function (fw) {
+          try {
+            fw.scrollTo(sx, sy);
+          } catch (_e) {}
+        });
+        return;
+      }
+      if (t.nodeType === 1) {
+        var desc = describeElement(masterDoc, t);
+        if (!desc) return;
+        var st = t.scrollTop;
+        var sl = t.scrollLeft;
+        forEachFollower(function (_fw, fd) {
+          var target = resolveElement(fd, desc);
+          if (!target) return;
+          try {
+            target.scrollTop = st;
+            target.scrollLeft = sl;
+          } catch (_e2) {}
+        });
+      }
+    }
+
+    function bindMasterFrameListeners() {
+      var mw;
+      var md;
+      try {
+        mw = f2.contentWindow;
+        md = f2.contentDocument;
+      } catch (_err) {
+        return;
+      }
+      if (!mw || !md || mw.__mirrorMasterBound) return;
+      mw.__mirrorMasterBound = true;
+
+      /* 1. Pointer 拖拽全链路镜像（覆盖衣架拖衣服换装、模特旋转、OOTD 滑轨拖动等） */
+      md.addEventListener("pointerdown", function (e) {
+        if (!e.isTrusted) return;
+        var desc = describeElement(md, e.target);
+        activePointer = {
+          pointerId: e.pointerId || 1,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+          targetDesc: desc
+        };
+        dispatchPointerToFollowers("pointerdown", desc, e, false);
+      }, true);
+
+      md.addEventListener("pointermove", function (e) {
+        if (!e.isTrusted || !activePointer) return;
+        if (Math.hypot(e.clientX - activePointer.startX, e.clientY - activePointer.startY) > 6) {
+          activePointer.moved = true;
+        }
+        dispatchPointerToFollowers("pointermove", activePointer.targetDesc, e, true);
+      }, true);
+
+      function handlePointerEnd(type, e) {
+        if (!e.isTrusted || !activePointer) return;
+        var wasDrag = activePointer.moved;
+        var desc = activePointer.targetDesc;
+        activePointer = null;
+        if (wasDrag) {
+          suppressClickUntil = Date.now() + 120;
+        }
+        dispatchPointerToFollowers(type, desc, e, true);
+      }
+
+      md.addEventListener("pointerup", function (e) {
+        handlePointerEnd("pointerup", e);
+      }, true);
+
+      md.addEventListener("pointercancel", function (e) {
+        handlePointerEnd("pointercancel", e);
+      }, true);
+
+      /* 2. 点击镜像（按钮、卡片、Tab、链接、拆盒、弹窗关闭、切换男女模等全部操作） */
+      md.addEventListener("click", function (e) {
+        if (!e.isTrusted) return;
+        if (Date.now() < suppressClickUntil) return;
+        var el = e.target;
+        if (!el || el.nodeType !== 1) return;
+        // 若点中按钮/链接内部的图标或 span，定位到真实元素，若缺失再兜底可点击祖先
+        var exactDesc = describeElement(md, el);
+        var clickableAncestor = (typeof el.closest === "function")
+          ? el.closest("a, button, label, input, [role='button'], [role='tab'], .rack-card, .ootd-card, .product-card")
+          : null;
+        var fallbackDesc = clickableAncestor ? describeElement(md, clickableAncestor) : null;
+
+        if (
+          el.id === "btn-low-cart-confirm" ||
+          (clickableAncestor && clickableAncestor.id === "btn-low-cart-confirm")
+        ) {
+          masterLowCartDismissedOnRoute = canonicalRouteOf(mw);
+        }
+
+        // 点击第 1 个盲盒(data-box-idx="0")：三台同步注入必中一等奖种子 7 并标记本次演示开奖对齐一等奖
+        var shellBoxEl = (typeof el.closest === "function") ? el.closest(".gift-shell-box[data-box-idx]") : null;
+        if (shellBoxEl) {
+          var boxIdxAttr = String(shellBoxEl.getAttribute("data-box-idx") || "");
+          if (boxIdxAttr === "0") {
+            window.__mirrorNextDrawFirstPrize = true;
+            allFrames.forEach(function (frame) {
+              try {
+                if (frame.contentWindow && typeof frame.contentWindow.__mirrorReseed === "function") {
+                  frame.contentWindow.__mirrorReseed(7);
+                }
+              } catch (_eSeed) {}
+            });
+          } else {
+            window.__mirrorNextDrawFirstPrize = false;
+          }
+        }
+
+        // 注意：若点击的是 range 滑块或文本输入框，由 input/change 镜像，不重复 click
+        var tag = el.tagName.toUpperCase();
+        var iType = String(el.type || "").toLowerCase();
+        if (tag === "INPUT" && (iType === "range" || iType === "text" || iType === "search")) {
+          return;
+        }
+
+        // 若是 <a> 导航链接，点击后会触发中屏 load 同步导航；依然立刻触发从屏 click 保持零延迟响应
+        forEachFollower(function (_fw, fd) {
+          var target = resolveElement(fd, exactDesc) || resolveElement(fd, fallbackDesc);
+          if (!target) return;
+          try {
+            if (typeof target.click === "function") {
+              target.click();
+            } else {
+              target.dispatchEvent(new fd.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
+            }
+          } catch (_eClick) {}
+        });
+      }, true);
+
+      /* 3. 滑块 / 搜索框 / 复选框 / 文本域实时同步 */
+      md.addEventListener("input", function (e) {
+        if (!e.isTrusted) return;
+        mirrorInputValue(e, "input");
+      }, true);
+
+      md.addEventListener("change", function (e) {
+        if (!e.isTrusted) return;
+        mirrorInputValue(e, "change");
+      }, true);
+
+      /* 4. 页面与内部所有滚动容器实时同步（商城流、OOTD 横幅、礼盒结果弹窗等） */
+      md.addEventListener("scroll", function (e) {
+        mirrorScroll(e);
+      }, true);
+      mw.addEventListener("scroll", function (e) {
+        mirrorScroll(e);
+      }, { passive: true });
+
+      /* 5. 快捷键透传：中屏内按键也能触发全局 R / 1 / 2 / 3 / M（输入框打字时不抢占） */
+      mw.addEventListener("keydown", function (e) {
+        var t = e.target;
+        var tag = t && t.tagName ? t.tagName.toUpperCase() : "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) {
+          return;
+        }
+        handleGlobalShortcut(e);
+      }, false);
+
+      /* 6. 路由变化兜底监听（hashchange / popstate） */
+      mw.addEventListener("hashchange", function () {
+        syncFollowersToMasterRoute(false);
+      });
+      mw.addEventListener("popstate", function () {
+        syncFollowersToMasterRoute(false);
+      });
+    }
+
+    f2.addEventListener("load", function () {
+      activePointer = null;
+      masterLowCartDismissedOnRoute = "";
+      bindMasterFrameListeners();
+      syncFollowersToMasterRoute(false);
+    });
+
+    function navigateAll(pageName, clearState) {
+      if (clearState) {
+        window.__mirrorStorage = {};
+        window.__mirrorRpc = { byKey: {} };
+        window.__mirrorNextDrawFirstPrize = false;
+        lastSyncedRoute = "";
+        masterLowCartDismissedOnRoute = "";
+      }
+      allFrames.forEach(function (frame, i) {
+        var url = buildPageUrl(pageName, i + 1);
+        try {
+          if (frame.contentWindow && frame.contentWindow.location && frame.getAttribute("src")) {
+            frame.contentWindow.location.replace(url);
+          } else {
+            frame.setAttribute("src", url);
+          }
+        } catch (_err) {
+          frame.setAttribute("src", url);
+        }
+      });
+    }
+
+    function reset() {
+      navigateAll(currentStartPage, true);
+    }
+
+    function goPage(pageName) {
+      var target = (pageName === "play" || pageName === "plaza") ? pageName : "mall";
+      navigateAll(target, false);
+    }
+
+    function toggleMode() {
+      currentMode = currentMode === "api" ? "mock" : "api";
+      reset();
+      return currentMode;
+    }
+
+    function handleGlobalShortcut(e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "r" || e.key === "R") {
+        e.preventDefault();
+        reset();
+      } else if (e.key === "1") {
+        e.preventDefault();
+        goPage("mall");
+      } else if (e.key === "2") {
+        e.preventDefault();
+        goPage("play");
+      } else if (e.key === "3") {
+        e.preventDefault();
+        goPage("plaza");
+      } else if (e.key === "m" || e.key === "M") {
+        e.preventDefault();
+        toggleMode();
+      }
+    }
+
+    window.addEventListener("keydown", handleGlobalShortcut, false);
+
+    // 首次装载初始页面（默认 mall.html + mode=api，支持 ?page=play / ?mode=mock）
+    navigateAll(currentStartPage, true);
+
+    window.__demo = {
+      reset: reset,
+      goPage: goPage,
+      toggleMode: toggleMode,
+      getState: function () {
+        var masterUrl = "";
+        try { masterUrl = f2.contentWindow.location.href; } catch (_e) {}
+        return {
+          mode: currentMode,
+          masterUrl: masterUrl
+        };
+      }
+    };
+  })();
+  </script>
+</body>
+</html>
