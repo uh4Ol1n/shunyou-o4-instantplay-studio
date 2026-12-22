@@ -11,18 +11,13 @@ $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $ProjectRoot
 
 $BackendPort = if ($env:SERVER_PORT) { [int]$env:SERVER_PORT } else { 8000 }
-$WorkerPort  = if ($env:TRYON_PORT)  { [int]$env:TRYON_PORT }  else { 8091 }
-$WorkerHost  = if ($env:TRYON_HOST)  { $env:TRYON_HOST }       else { "127.0.0.1" }
 
 $LogsDir = Join-Path $ProjectRoot "logs"
 New-Item -ItemType Directory -Path $LogsDir -Force | Out-Null
 
-$WorkerOutLog  = Join-Path $LogsDir "demo-tryon-worker.out.log"
-$WorkerErrLog  = Join-Path $LogsDir "demo-tryon-worker.err.log"
 $BackendOutLog = Join-Path $LogsDir "demo-backend.out.log"
 $BackendErrLog = Join-Path $LogsDir "demo-backend.err.log"
 
-$script:WorkerProc  = $null
 $script:BackendProc = $null
 $script:CleanedUp   = $false
 
@@ -59,7 +54,7 @@ function Stop-ListeningPort([int]$Port, [string]$Label) {
             Write-Ok "端口 $Port ($Label) 已释放。"
             return
         }
-        Start-Sleep -Milliseconds 250
+        Start-Sleep -Milliseconds 180
     }
     Write-WarnLine "端口 $Port ($Label) 仍可能处于释放中，继续尝试启动..."
 }
@@ -107,8 +102,8 @@ function Get-JavaInfo([string]$JavaExe) {
             $major = [int]$Matches[1]
         }
     }
-    $realJava  = Join-Path $realHome "bin\java.exe"
-    $hasJavac  = Test-Path (Join-Path $realHome "bin\javac.exe")
+    $realJava = Join-Path $realHome "bin\java.exe"
+    $hasJavac = Test-Path (Join-Path $realHome "bin\javac.exe")
     return [pscustomobject]@{
         JavaExe  = $realJava
         JavaHome = $realHome
@@ -138,7 +133,7 @@ function Find-Java21([bool]$NeedCompile) {
         if (Test-Path $envJava) { $candidates.Add($envJava) }
     }
 
-    # 3. 常见 Windows JDK 安装目录（避免仅依赖可能指向老版本/垫片的 PATH）
+    # 3. 常见 Windows JDK 安装目录
     $searchRoots = @(
         (Join-Path $env:LOCALAPPDATA "jdks"),
         (Join-Path $env:USERPROFILE ".jdks"),
@@ -167,7 +162,6 @@ function Find-Java21([bool]$NeedCompile) {
     }
 
     $seenHomes = @{}
-    $matched   = @()
     foreach ($exe in $candidates) {
         $info = Get-JavaInfo $exe
         if (-not $info) { continue }
@@ -177,22 +171,14 @@ function Find-Java21([bool]$NeedCompile) {
 
         if ($info.Major -lt 21) { continue }
         if ($NeedCompile -and -not $info.HasJavac) { continue }
-        $matched += $info
+        return $info
     }
-
-    if ($matched.Count -eq 0) {
-        return $null
-    }
-    # 优先便携目录，否则优先已匹配列表中首个高版本 JDK
-    $portablePrefix = (Join-Path $ProjectRoot "runtime\jdk").ToLowerInvariant()
-    $portableHit = $matched | Where-Object { $_.JavaHome.ToLowerInvariant().StartsWith($portablePrefix) } | Select-Object -First 1
-    if ($portableHit) { return $portableHit }
-    return ($matched | Sort-Object -Property @{ Expression = { $_.HasJavac }; Descending = $true }, @{ Expression = { $_.Major }; Descending = $true } | Select-Object -First 1)
+    return $null
 }
 
 function Install-PortableJava21([bool]$NeedCompile) {
-    $imageType = if ($NeedCompile) { "jdk" } else { "jre" }
-    $sizeHint  = if ($NeedCompile) { "约 195 MB" } else { "约 50 MB" }
+    $imageType  = if ($NeedCompile) { "jdk" } else { "jre" }
+    $sizeHint   = if ($NeedCompile) { "约 195 MB" } else { "约 50 MB" }
     $runtimeDir = Join-Path $ProjectRoot "runtime"
     $jdkDir     = Join-Path $runtimeDir "jdk"
     $tmpZip     = Join-Path $runtimeDir ("portable-java21-" + $imageType + ".zip")
@@ -234,6 +220,10 @@ function Test-JarUpToDate([string]$JarPath) {
         return $false
     }
     $jarTime = (Get-Item $JarPath).LastWriteTimeUtc
+    # Spring Boot 可复现构建会把 JAR 默认时间戳写为 1980-02-01，视为未盖章需重编
+    if ($jarTime.Year -lt 2020) {
+        return $false
+    }
     $pomFile = Join-Path $ProjectRoot "pom.xml"
     if ((Test-Path $pomFile) -and (Get-Item $pomFile).LastWriteTimeUtc -gt $jarTime) {
         return $false
@@ -250,40 +240,6 @@ function Test-JarUpToDate([string]$JarPath) {
     return $true
 }
 
-function Test-WorkerPython([string]$PythonExe) {
-    if (-not $PythonExe) { return $false }
-    if ($PythonExe -ne "python" -and -not (Test-Path $PythonExe)) { return $false }
-    $prevEap = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    try {
-        & $PythonExe -c "import fastapi, uvicorn" 2>$null | Out-Null
-        return ($LASTEXITCODE -eq 0)
-    } catch {
-        return $false
-    } finally {
-        $ErrorActionPreference = $prevEap
-    }
-}
-
-function Resolve-WorkerPython {
-    $workerDir = Join-Path $ProjectRoot "tryon-worker"
-    $parentDir = Split-Path -Parent $ProjectRoot
-    $candidates = @()
-    if ($env:TRYON_VENV) {
-        $candidates += (Join-Path $env:TRYON_VENV "Scripts\python.exe")
-    }
-    $candidates += (Join-Path $workerDir ".venv\Scripts\python.exe")
-    $candidates += (Join-Path $parentDir "旧库\shunyou-o4-instantplay-studio\tryon-worker\.venv\Scripts\python.exe")
-    $candidates += "python"
-
-    foreach ($cand in $candidates) {
-        if (Test-WorkerPython $cand) {
-            return $cand
-        }
-    }
-    return $null
-}
-
 function Wait-HttpReady([string]$Url, [int]$TimeoutSec, [System.Diagnostics.Process]$WatchProc) {
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     while ((Get-Date) -lt $deadline) {
@@ -296,7 +252,7 @@ function Wait-HttpReady([string]$Url, [int]$TimeoutSec, [System.Diagnostics.Proc
                 return $true
             }
         } catch {
-            Start-Sleep -Milliseconds 400
+            Start-Sleep -Milliseconds 200
         }
     }
     return $false
@@ -309,12 +265,7 @@ function Stop-ManagedServices {
         Write-Host "  正在停止 Java 后端 (PID=$($script:BackendProc.Id))..." -ForegroundColor Yellow
         Stop-Process -Id $script:BackendProc.Id -Force -ErrorAction SilentlyContinue
     }
-    if ($script:WorkerProc -and -not $script:WorkerProc.HasExited) {
-        Write-Host "  正在停止 tryon-worker Mock (PID=$($script:WorkerProc.Id))..." -ForegroundColor Yellow
-        Stop-Process -Id $script:WorkerProc.Id -Force -ErrorAction SilentlyContinue
-    }
     Stop-ListeningPort -Port $BackendPort -Label "Java 后端"
-    Stop-ListeningPort -Port $WorkerPort  -Label "tryon-worker"
 }
 
 $null = Register-EngineEvent -SourceIdentifier PowerShell.Exiting -Action {
@@ -330,12 +281,11 @@ try {
     Write-Host "============================================================" -ForegroundColor Magenta
 
     # 1. 清理旧进程
-    Write-Step "[1/5] 清理旧服务进程 (端口 $BackendPort / $WorkerPort)"
+    Write-Step "[1/4] 清理旧服务进程 (端口 $BackendPort)"
     Stop-ListeningPort -Port $BackendPort -Label "Java 后端"
-    Stop-ListeningPort -Port $WorkerPort  -Label "tryon-worker"
 
     # 2. 双模式判断 JAR 与自动准备 Java 21+
-    Write-Step "[2/5] 检测运行环境与后端 JAR"
+    Write-Step "[2/4] 检测运行环境与后端 JAR"
     $distJar   = Join-Path $ProjectRoot "dist\ootd-game.jar"
     $targetJar = Join-Path $ProjectRoot "target\ootd-game-0.0.1-SNAPSHOT.jar"
 
@@ -353,11 +303,11 @@ try {
     } elseif (-not $ForceBuild -and (Test-JarUpToDate $targetJar)) {
         $jarPath     = $targetJar
         $needCompile = $false
-        Write-Ok "检测到 target JAR 已为最新版本，跳过重复打包直接启动。"
+        Write-Ok "检测到 target JAR 已为最新版本，跳过重复打包直接秒启。"
     } else {
         $jarPath     = $targetJar
         $needCompile = $true
-        Write-Host "  未找到最新 JAR（或源码已更新），准备使用 JDK 21+ 现场打包..." -ForegroundColor DarkGray
+        Write-Host "  未找到最新 JAR（或源码已更新），准备使用 JDK 21+ 打包..." -ForegroundColor DarkGray
     }
 
     $javaInfo = Find-Java21 -NeedCompile $needCompile
@@ -365,7 +315,6 @@ try {
         $javaInfo = Install-PortableJava21 -NeedCompile $needCompile
     }
 
-    # 将解析出的真实 JDK 根目录写入当前会话，彻底规避 javapath 垫片报错
     $env:JAVA_HOME = $javaInfo.JavaHome
     $env:PATH      = (Join-Path $javaInfo.JavaHome "bin") + ";" + $env:PATH
     Write-Ok "已锁定 Java $($javaInfo.Major) ($($javaInfo.JavaHome))"
@@ -376,6 +325,10 @@ try {
         if ($LASTEXITCODE -ne 0) {
             throw "Maven 打包失败（退出码 $LASTEXITCODE），请检查上方报错信息。"
         }
+        # 修正 Spring Boot Reproducible Builds 的 1980 默认时间戳，使后续启动可直接秒启跳过重复编译
+        if (Test-Path $jarPath) {
+            (Get-Item $jarPath).LastWriteTimeUtc = [DateTime]::UtcNow
+        }
         Write-Ok "最新 JAR 打包完成: $jarPath"
     }
 
@@ -383,36 +336,8 @@ try {
         throw "未找到可执行 JAR 文件: $jarPath"
     }
 
-    # 3. 启动 tryon-worker Mock (8091)
-    Write-Step "[3/5] 启动 tryon-worker Mock 服务 (http://${WorkerHost}:${WorkerPort})"
-    $workerDir = Join-Path $ProjectRoot "tryon-worker"
-    $workerPy  = Resolve-WorkerPython
-    if ($workerPy -and (Test-Path $workerDir)) {
-        Write-Host "  Python 环境: $workerPy" -ForegroundColor DarkGray
-        $env:TRYON_PROVIDER = "mock"
-        $env:TRYON_HOST     = $WorkerHost
-        $env:TRYON_PORT     = [string]$WorkerPort
-        $script:WorkerProc = Start-Process -FilePath $workerPy `
-            -ArgumentList @("-m", "uvicorn", "app.main:app", "--host", $WorkerHost, "--port", "$WorkerPort") `
-            -WorkingDirectory $workerDir `
-            -WindowStyle Hidden `
-            -RedirectStandardOutput $WorkerOutLog `
-            -RedirectStandardError $WorkerErrLog `
-            -PassThru
-        $workerUrl = "http://${WorkerHost}:${WorkerPort}/v1/health"
-        if (Wait-HttpReady -Url $workerUrl -TimeoutSec 20 -WatchProc $script:WorkerProc) {
-            Write-Ok "tryon-worker Mock 已就绪 (PID=$($script:WorkerProc.Id)) -> $workerUrl"
-        } else {
-            Write-WarnLine "tryon-worker Mock 启动超时或异常，请查看日志: $WorkerErrLog（不影响 8000 主服务启动）"
-        }
-    } else {
-        Write-WarnLine "未找到已安装 fastapi/uvicorn 的 Python 环境，已跳过 8091 tryon-worker（不影响主服务演示）。"
-        Write-Host "  提示：如需启用商家上传换装 Mock，可执行：" -ForegroundColor DarkGray
-        Write-Host "    python -m venv tryon-worker\.venv; .\tryon-worker\.venv\Scripts\pip install -r tryon-worker\requirements.txt" -ForegroundColor DarkGray
-    }
-
-    # 4. 启动 Java 后端 (8000)
-    Write-Step "[4/5] 启动 Java 后端服务 (http://127.0.0.1:${BackendPort})"
+    # 3. 启动 Java 后端 (8000)
+    Write-Step "[3/4] 启动 Java 后端服务 (http://127.0.0.1:${BackendPort})"
     $script:BackendProc = Start-Process -FilePath $javaInfo.JavaExe `
         -ArgumentList @("-jar", $jarPath) `
         -WorkingDirectory $ProjectRoot `
@@ -436,32 +361,29 @@ try {
     }
     Write-Ok "Java 后端已就绪 (PID=$($script:BackendProc.Id))"
 
-    # 5. 依次打开运营工作台 -> 单屏商城 -> 三屏镜像（保证最前台第一眼看到三屏镜像）
-    Write-Step "[5/5] 打开演示页面（运营工作台 + 单屏商城 + 三屏镜像置前）"
+    # 4. 打开演示页面：运营工作台 -> 单屏商城 -> 三屏实时投影置前
+    Write-Step "[4/4] 打开演示页面（运营工作台 + 单屏商城 + 三屏实时投影置前）"
     if (-not $NoBrowser) {
         Start-Process $adminUrl
-        Start-Sleep -Milliseconds 900
+        Start-Sleep -Milliseconds 450
         Start-Process $mallUrl
-        Start-Sleep -Milliseconds 1100
+        Start-Sleep -Milliseconds 550
         Start-Process $mirrorUrl
-        Write-Ok "已依次打开运营工作台、单屏商城与三屏镜像页（当前激活页：三屏镜像演示）。"
+        Write-Ok "已依次打开运营工作台、单屏商城与三屏实时投影页（当前激活页：三屏投影）。"
     } else {
         Write-Host "  已启用 -NoBrowser，跳过自动打开浏览器。" -ForegroundColor DarkGray
     }
 
     Write-Host ""
     Write-Host "============================================================" -ForegroundColor Green
-    Write-Host "  全部服务已运行中！直接开始演示即可：" -ForegroundColor Green
-    Write-Host "    三屏镜像（前台）: $mirrorUrl" -ForegroundColor White
+    Write-Host "  服务已运行中！直接开始演示即可：" -ForegroundColor Green
+    Write-Host "    三屏投影（前台）: $mirrorUrl" -ForegroundColor White
     Write-Host "    单屏商城首页    : $mallUrl" -ForegroundColor White
     Write-Host "    运营工作台      : $adminUrl" -ForegroundColor White
     Write-Host "    单屏虚拟试穿    : $playUrl" -ForegroundColor DarkGray
     Write-Host "    单屏穿搭广场    : $plazaUrl" -ForegroundColor DarkGray
-    Write-Host "    三屏投影        : 点顶部按钮选当前标签页共享，即 60fps 硬件直投左右屏（第1个礼盒必中一等奖）" -ForegroundColor Cyan
+    Write-Host "    三屏投影操作    : 点顶部按钮选当前标签页共享，即 60fps 直投左右屏（第1个礼盒必中一等奖）" -ForegroundColor Cyan
     Write-Host "    辅助快捷键      : P=开启投影  1=商城  2=试穿  3=广场  M=切换api/mock  R=重置" -ForegroundColor DarkGray
-    if ($script:WorkerProc -and -not $script:WorkerProc.HasExited) {
-        Write-Host "    tryon-worker    : http://${WorkerHost}:${WorkerPort}/v1/health (Mock)" -ForegroundColor DarkGray
-    }
     Write-Host "    日志文件目录    : $LogsDir" -ForegroundColor DarkGray
     Write-Host "============================================================" -ForegroundColor Green
 
