@@ -6106,86 +6106,9 @@
     return null;
   }
 
-  function buildLocalCartFallbackItems(gender) {
-    var g = gender === "male" ? "male" : "female";
-    var catalog = getActiveGenderCatalog();
-    var items = [];
-    var seen = {};
-    var push = function (entry) {
-      if (!entry || !entry.itemId || seen[entry.itemId]) return;
-      seen[entry.itemId] = true;
-      items.push(entry);
-    };
-
-    for (var e = 0; e < LOCAL_EGG_DEFS.length; e += 1) {
-      var def = LOCAL_EGG_DEFS[e];
-      if (def.gender !== g) continue;
-      var baseId = def.slot === "top" ? def.equipTopId : def.equipBottomId;
-      var base = findLocalCatalogItemAnywhere(baseId);
-      var fallbackPrice = def.slot === "top" ? 22.99 : 19.99;
-      var fallbackOrig = def.slot === "top" ? 29.99 : 27.99;
-      var price = base && Number.isFinite(Number(base.priceUsd)) && Number(base.priceUsd) > 0
-        ? Number(base.priceUsd)
-        : fallbackPrice;
-      var orig = base && Number.isFinite(Number(base.origPriceUsd)) && Number(base.origPriceUsd) > 0
-        ? Number(base.origPriceUsd)
-        : fallbackOrig;
-      if (orig < price) orig = price;
-      push({
-        itemId: def.itemId,
-        nameZh: def.nameZh,
-        gender: def.gender,
-        slot: def.slot,
-        priceUsd: roundUsd(price),
-        origPriceUsd: roundUsd(orig),
-        colorHex: (base && base.colorHex) || "#8E9AAF",
-        thumbUrl: def.thumbUrl,
-        isEasterEgg: true,
-        eggTag: def.eggTag,
-        cropped: false,
-        custom: false,
-        source: "egg",
-        equipTopId: def.equipTopId,
-        equipBottomId: def.equipBottomId,
-        cropMode: null,
-        color: base ? base.color : "",
-        silhouette: base ? base.silhouette : "",
-        tags: base && Array.isArray(base.tags) ? base.tags : []
-      });
-    }
-
-    var appendCatalog = function (list) {
-      var arr = Array.isArray(list) ? list : [];
-      for (var i = 0; i < arr.length; i += 1) {
-        var it = arr[i];
-        if (!it || !it.itemId) continue;
-        if (it.slot !== "top" && it.slot !== "bottom") continue;
-        push({
-          itemId: it.itemId,
-          nameZh: it.nameZh,
-          gender: g,
-          slot: it.slot,
-          priceUsd: roundUsd(it.priceUsd),
-          origPriceUsd: roundUsd(it.origPriceUsd),
-          colorHex: it.colorHex || "",
-          thumbUrl: it.thumbUrl || "",
-          isEasterEgg: false,
-          eggTag: null,
-          cropped: false,
-          custom: false,
-          source: "builtin",
-          equipTopId: null,
-          equipBottomId: null,
-          cropMode: null,
-          color: it.color || "",
-          silhouette: it.silhouette || "",
-          tags: Array.isArray(it.tags) ? it.tags : []
-        });
-      }
-    };
-    appendCatalog(catalog.topItems);
-    appendCatalog(catalog.bottomItems);
-    return items;
+  function buildLocalCartFallbackItems(_gender) {
+    // 决赛纯净版默认空购物车，不预置任何虚拟商品
+    return [];
   }
 
   function findCartItemById(itemId) {

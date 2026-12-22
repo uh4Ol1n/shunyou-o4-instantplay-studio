@@ -121,6 +121,7 @@ public class CartService {
 
     private final Path cartRoot;
     private final int maxItems;
+    private final boolean seedDefaults;
     private final TryonPathValidator pathValidator;
     private final TryonWorkerClient tryonWorkerClient;
     private final DataCatalogService dataCatalogService;
@@ -139,6 +140,7 @@ public class CartService {
     public CartService(
             @Value("${o4.runtime.cart-root:runtime-data/cart}") String cartRootConfig,
             @Value("${o4.cart.max-items:30}") int maxItems,
+            @Value("${o4.cart.seed-defaults:false}") boolean seedDefaults,
             TryonPathValidator pathValidator,
             TryonWorkerClient tryonWorkerClient,
             DataCatalogService dataCatalogService,
@@ -150,12 +152,29 @@ public class CartService {
                 : cartRootConfig.trim();
         this.cartRoot = Path.of(rootText).toAbsolutePath().normalize();
         this.maxItems = maxItems > 0 ? maxItems : 30;
+        this.seedDefaults = seedDefaults;
         this.pathValidator = pathValidator;
         this.tryonWorkerClient = tryonWorkerClient;
         this.dataCatalogService = dataCatalogService;
         this.tryonWardrobeService = tryonWardrobeService;
         this.activityManagerService = activityManagerService;
         this.objectMapper = objectMapper;
+    }
+
+    /**
+     * 兼容既有直接构造单测的 8 参构造器（默认开启测试种子）。
+     */
+    public CartService(
+            String cartRootConfig,
+            int maxItems,
+            TryonPathValidator pathValidator,
+            TryonWorkerClient tryonWorkerClient,
+            DataCatalogService dataCatalogService,
+            TryonWardrobeService tryonWardrobeService,
+            ActivityManagerService activityManagerService,
+            ObjectMapper objectMapper) {
+        this(cartRootConfig, maxItems, true, pathValidator, tryonWorkerClient,
+                dataCatalogService, tryonWardrobeService, activityManagerService, objectMapper);
     }
 
     @PostConstruct
@@ -196,13 +215,15 @@ public class CartService {
                 items.add(item);
             }
         }
-        for (CartItem item : staticCartItems()) {
-            if (seen.contains(item.itemId()) || removedSnapshot.contains(item.itemId())) {
-                continue;
-            }
-            seen.add(item.itemId());
-            if (genderMatches(gender, item.gender())) {
-                items.add(item);
+        if (seedDefaults) {
+            for (CartItem item : staticCartItems()) {
+                if (seen.contains(item.itemId()) || removedSnapshot.contains(item.itemId())) {
+                    continue;
+                }
+                seen.add(item.itemId());
+                if (genderMatches(gender, item.gender())) {
+                    items.add(item);
+                }
             }
         }
         for (CartImportMeta meta : importsSnapshot) {
@@ -224,7 +245,7 @@ public class CartService {
         if (IMPORT_SEQ_PATTERN.matcher(itemId).matches()) {
             throw new CommunityApiException(HttpStatus.BAD_REQUEST, "INVALID_PARAM", "导入款不支持加购: " + itemId);
         }
-        if (isEggSeedId(itemId) || isBuiltinSeedId(itemId)) {
+        if (seedDefaults && (isEggSeedId(itemId) || isBuiltinSeedId(itemId))) {
             CartItem staticItem = findStaticCartItem(itemId);
             if (staticItem == null) {
                 throw new CommunityApiException(HttpStatus.NOT_FOUND, "ITEM_NOT_FOUND", "未找到商品: " + itemId);
@@ -741,7 +762,7 @@ public class CartService {
             return null;
         }
         String itemId = meta.itemId();
-        if (isEggSeedId(itemId) || isBuiltinSeedId(itemId)) {
+        if (seedDefaults && (isEggSeedId(itemId) || isBuiltinSeedId(itemId))) {
             return findStaticCartItem(itemId);
         }
         Optional<CatalogItem> catalogOpt = dataCatalogService.findCatalogItem(itemId);

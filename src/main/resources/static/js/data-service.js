@@ -2,9 +2,9 @@
   "use strict";
 
   var USER_ID_STORAGE_KEY = "ootd_user_id";
-  var CHANCES_KEY_PREFIX = "ootd_chances_";
-  var CHANCES_LIMIT_KEY_PREFIX = "ootd_chances_limit_";
-  var API_USER_STATE_PREFIX = "ootd_api_user_";
+  var CHANCES_KEY_PREFIX = "ootd_chances_finals_";
+  var CHANCES_LIMIT_KEY_PREFIX = "ootd_chances_limit_finals_";
+  var API_USER_STATE_PREFIX = "ootd_api_user_finals_";
   var DAY_MS = 24 * 60 * 60 * 1000;
   var DEFAULT_TIMEOUT_MS = 8000;
   var WARDROBE_TIMEOUT_MS = 5000;

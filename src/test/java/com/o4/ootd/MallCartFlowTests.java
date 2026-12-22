@@ -87,6 +87,7 @@ class MallCartFlowTests {
         }
         registry.add("tryon.storage.root", () -> currentTryonRoot.toString());
         registry.add("o4.runtime.cart-root", () -> currentCartRoot.toString());
+        registry.add("o4.cart.seed-defaults", () -> "true");
         registry.add("o4.runtime.plaza-root", () -> currentPlazaRoot.toString());
         registry.add("tryon.worker.base-url", () -> "http://127.0.0.1:" + mockWorker.getAddress().getPort());
     }
