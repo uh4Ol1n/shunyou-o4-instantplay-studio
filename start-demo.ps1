@@ -352,10 +352,11 @@ try {
         }
     }
 
-    # 3. 启动 Java 后端 (8000)
+    # 3. 启动 Java 后端 (8000) — 使用相对路径避免父目录含空格/括号时 PowerShell 5.1 截断参数
     Write-Step "[3/4] 启动 Java 后端服务 (http://127.0.0.1:${BackendPort})"
+    $jarRelPath = "target\ootd-game-0.0.1-SNAPSHOT.jar"
     $script:BackendProc = Start-Process -FilePath $javaInfo.JavaExe `
-        -ArgumentList @("-jar", $jarPath) `
+        -ArgumentList @("-jar", $jarRelPath) `
         -WorkingDirectory $ProjectRoot `
         -WindowStyle Hidden `
         -RedirectStandardOutput $BackendOutLog `
