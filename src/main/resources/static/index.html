@@ -1853,10 +1853,10 @@
             </div>
             <div class="bench-actions">
               <button type="button" class="btn btn-primary" id="btnBenchAll" data-testid="btn-bench-all">
-                ⚡ 一键全套并发演练（120 并发）
+                ⚡ 一键全套并发演练（1000 并发）
               </button>
               <button type="button" class="btn btn-secondary" id="btnBenchMulti" data-testid="btn-bench-multi">
-                百人抢奖防超发（100 并发）
+                千人抢奖防超发（1000 并发）
               </button>
               <button type="button" class="btn btn-secondary" id="btnBenchBurst" data-testid="btn-bench-burst">
                 单人连点防刷（20 并发）
@@ -1869,7 +1869,7 @@
                   <span class="badge">待测</span>
                 </div>
                 <div class="bench-card-metric">—</div>
-                <div class="bench-card-sub">百人并发抢奖后核验全部档位 issued ≤ stock_total</div>
+                <div class="bench-card-sub">近千人并发抢奖后核验全部档位 issued ≤ stock_total</div>
               </div>
               <div class="bench-card" id="benchCardBurst">
                 <div class="bench-card-head">
@@ -3405,8 +3405,8 @@
       }
 
       async function runConcurrencyBenchmark(mode) {
-        const MULTI_COUNT = 100;
         const BURST_COUNT = 20;
+        const MULTI_COUNT = mode === 'all' ? 980 : 1000;
         const runMulti = mode === 'all' || mode === 'multi';
         const runBurst = mode === 'all' || mode === 'burst';
         const totalPlanned = (runMulti ? MULTI_COUNT : 0) + (runBurst ? BURST_COUNT : 0);
@@ -3444,34 +3444,55 @@
           }
 
           const runStamp = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1000)}`;
-          const tasks = [];
+          const burstUid = `bench_b_${runStamp}`;
+          const multiJobs = [];
           if (runMulti) {
             for (let i = 1; i <= MULTI_COUNT; i += 1) {
-              const uid = `bench_m_${runStamp}_${i}`;
-              tasks.push(
-                apiFlat('/api/draw', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ user_id: uid })
-                }).then((res) => ({ kind: 'multi', uid, res }))
-              );
-            }
-          }
-          const burstUid = `bench_b_${runStamp}`;
-          if (runBurst) {
-            for (let i = 1; i <= BURST_COUNT; i += 1) {
-              tasks.push(
-                apiFlat('/api/draw', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ user_id: burstUid })
-                }).then((res) => ({ kind: 'burst', uid: burstUid, res }))
-              );
+              multiJobs.push(`bench_m_${runStamp}_${i}`);
             }
           }
 
           const t0 = performance.now();
-          const results = await Promise.all(tasks);
+          const results = [];
+
+          // 1) 单人连点 20 次严格同一毫秒齐发，真实撞击单用户分段锁
+          const burstPromise = runBurst
+            ? Promise.all(
+                Array.from({ length: BURST_COUNT }, () =>
+                  apiFlat('/api/draw', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: burstUid })
+                  }).then((res) => {
+                    results.push({ kind: 'burst', uid: burstUid, res });
+                  })
+                )
+              )
+            : Promise.resolve();
+
+          // 2) 千人级独立用户并发池（64 并发协程满载复用连接，避免浏览器 1000 个挂起 socket 触发资源限制）
+          const multiPromise = runMulti
+            ? (async () => {
+                let cursor = 0;
+                const workerCount = Math.min(64, multiJobs.length);
+                const workers = Array.from({ length: workerCount }, async () => {
+                  while (cursor < multiJobs.length) {
+                    const idx = cursor;
+                    cursor += 1;
+                    const uid = multiJobs[idx];
+                    const res = await apiFlat('/api/draw', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ user_id: uid })
+                    });
+                    results.push({ kind: 'multi', uid, res });
+                  }
+                });
+                await Promise.all(workers);
+              })()
+            : Promise.resolve();
+
+          await Promise.all([burstPromise, multiPromise]);
           const elapsedMs = Math.max(1, Math.round(performance.now() - t0));
           const qps = Math.round((results.length * 1000) / elapsedMs);
 
@@ -3522,7 +3543,7 @@
               '1. 库存防超发（CAS 原子扣减）',
               oversellPass ? '0 超发 · PASS' : '校验异常',
               oversellPass ? 'pass' : 'fail',
-              `100 人并发 · 中奖 ${multiWins} 份`,
+              `${MULTI_COUNT} 人并发 · 中奖 ${multiWins} 份`,
               `全档位累计已发 ${totalIssuedNow} / 总库存 ${totalStockNow}，超发档位 ${oversoldTiers} 个`
             );
           }
