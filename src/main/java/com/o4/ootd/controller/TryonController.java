@@ -97,6 +97,7 @@ public class TryonController {
             @RequestParam("gender") String gender,
             @RequestParam("slot") String slot,
             @RequestParam(value = "partnerIds", required = false) String partnerIds,
+            @RequestParam(value = "matchMode", required = false) String matchMode,
             @RequestParam(value = "colorHex", required = false) String colorHex,
             @RequestParam(value = "origPriceUsd", required = false) String origPriceUsd,
             @RequestParam(value = "priceUsd", required = false) String priceUsd,
@@ -105,7 +106,7 @@ public class TryonController {
             @RequestHeader(value = "X-Seedream-Model", required = false) String modelHeader) {
         return ResponseEntity.ok(
                 tryonWardrobeService.uploadQuickMatrix(
-                        file, name, gender, slot, partnerIds, colorHex, origPriceUsd, priceUsd,
+                        file, name, gender, slot, partnerIds, matchMode, colorHex, origPriceUsd, priceUsd,
                         apiKeyHeader, endpointHeader, modelHeader
                 )
         );

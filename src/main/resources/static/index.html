@@ -1991,7 +1991,7 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"></path>
             </svg>
-            ⚡ 商家新品极速试穿矩阵（Seedream 5.0 · 3 并发 + 标准精抠）
+            ⚡ 商家新品极速试穿矩阵（Seedream 5.0 并发 + 标准精抠）
           </h2>
           <span class="badge" id="qmStatusBadge" data-testid="qm-status-badge">检测中...</span>
         </div>
@@ -2000,8 +2000,8 @@
           <div class="qm-grid">
             <form id="qmForm" class="qm-card" autocomplete="off">
               <div class="section-heading">
-                <span>1. 上传新品平铺图并勾选购物车 2 件搭配单品</span>
-                <span class="badge num">单次 3 并发 · 约 10–18s</span>
+                <span>1. 上传新品平铺图并匹配购物车对侧单品</span>
+                <span class="badge num" id="qmPlanBadge">并发生成 · 透明等高</span>
               </div>
 
               <div class="qm-upload-box">
@@ -2044,9 +2044,18 @@
               </div>
 
               <div class="field" style="margin-bottom:8px;">
-                <div class="section-heading" style="margin-bottom:4px;">
-                  <span id="qmPartnerHeading">从购物车选择任意 2 件对侧单品生成搭配矩阵</span>
-                  <span class="badge num" id="qmPartnerCount">已选 0 / 2</span>
+                <div class="section-heading" style="margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+                  <span id="qmPartnerHeading">从购物车中选择并匹配对侧单品</span>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm btn-primary" id="btnQmModeManual" data-testid="btn-qm-mode-manual">✋ 运营自选</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnQmModeAuto" data-testid="btn-qm-mode-auto">🤖 自动匹配</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnQmSelectAll">全选</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="btnQmClearAll">清空</button>
+                    <span class="badge num" id="qmPartnerCount">已选 0 件</span>
+                  </div>
+                </div>
+                <div id="qmAutoHint" style="font-size:0.75rem;color:var(--ink-muted);margin-bottom:6px;" hidden>
+                  已开启自动化生成模式：系统将自动读取当前购物车同性别对侧单品并智能匹配生成试穿矩阵，无需人工勾选。
                 </div>
                 <div id="qmPartnerList" class="qm-partner-list"></div>
               </div>
@@ -2058,7 +2067,7 @@
 
               <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                 <button type="submit" class="btn btn-primary" id="btnQmGenerate" data-testid="btn-qm-generate">
-                  ⚡ 3 并发极速生成试穿矩阵
+                  ⚡ 并发生成试穿矩阵
                 </button>
                 <button type="button" class="btn btn-secondary" id="btnQmRefresh">刷新购物车与衣橱</button>
               </div>
@@ -2080,7 +2089,7 @@
                   <div class="qm-bar-fill" id="qmProgressBar"></div>
                 </div>
                 <div id="qmProgressDesc" style="font-size:0.76rem;color:var(--ink-muted);">
-                  上传 1 张新品图后，系统自动并发生成「1 张单穿 + 2 张购物车搭配」，经标准 8 步透明精抠与 H=1080 等高对齐后直接进入试穿衣橱。
+                  上传 1 张新品图后，支持运营从购物车自由选择或一键自动化匹配对侧单品，并发生成「新品单穿 + 搭配矩阵」并经标准 8 步透明精抠与 H=1080 等高对齐后直接进入试穿衣橱。
                 </div>
                 <div id="qmPreviewGrid" class="qm-preview-grid" hidden></div>
               </div>
@@ -4923,6 +4932,12 @@
         const partnerHeading = document.getElementById('qmPartnerHeading');
         const partnerCount = document.getElementById('qmPartnerCount');
         const partnerList = document.getElementById('qmPartnerList');
+        const planBadge = document.getElementById('qmPlanBadge');
+        const btnModeManual = document.getElementById('btnQmModeManual');
+        const btnModeAuto = document.getElementById('btnQmModeAuto');
+        const btnSelectAll = document.getElementById('btnQmSelectAll');
+        const btnClearAll = document.getElementById('btnQmClearAll');
+        const autoHint = document.getElementById('qmAutoHint');
         const apiKeyInput = document.getElementById('qmApiKeyInput');
         const btnGen = document.getElementById('btnQmGenerate');
         const btnRefresh = document.getElementById('btnQmRefresh');
@@ -4938,7 +4953,10 @@
         const wardrobeList = document.getElementById('qmWardrobeList');
 
         let cartItemsCache = [];
+        let currentCandidates = [];
         let selectedPartnerIds = [];
+        let matchMode = 'manual'; // 'manual' | 'auto'
+        let manualSelectionTouched = false;
         let pollTimer = null;
         let clockTimer = null;
         let activeStartMs = 0;
@@ -4964,11 +4982,25 @@
           return String(item.itemId || '');
         }
 
+        function syncModeButtons() {
+          const isAuto = matchMode === 'auto';
+          if (btnModeManual) {
+            btnModeManual.className = isAuto ? 'btn btn-sm btn-secondary' : 'btn btn-sm btn-primary';
+          }
+          if (btnModeAuto) {
+            btnModeAuto.className = isAuto ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-secondary';
+          }
+          if (btnSelectAll) btnSelectAll.style.display = isAuto ? 'none' : 'inline-flex';
+          if (btnClearAll) btnClearAll.style.display = isAuto ? 'none' : 'inline-flex';
+          if (autoHint) autoHint.hidden = !isAuto;
+        }
+
         function renderPartners() {
+          syncModeButtons();
           const g = genderSelect.value === 'male' ? 'male' : 'female';
           const oppSlot = slotSelect.value === 'top' ? 'bottom' : 'top';
           const oppLabel = oppSlot === 'bottom' ? '下装' : '上衣';
-          partnerHeading.textContent = `从购物车选择任意 2 件${g === 'female' ? '女装' : '男装'}${oppLabel}生成搭配矩阵`;
+          partnerHeading.textContent = `从购物车中选择并匹配${g === 'female' ? '女装' : '男装'}${oppLabel}`;
 
           const candidates = [];
           const seen = new Set();
@@ -4984,27 +5016,42 @@
               priceUsd: it.priceUsd
             });
           }
+          currentCandidates = candidates;
 
-          // 保留仍有效的已选项，若为空则默认勾选前 2 件
-          selectedPartnerIds = selectedPartnerIds.filter((id) => seen.has(id)).slice(0, 2);
-          if (selectedPartnerIds.length === 0 && candidates.length > 0) {
-            selectedPartnerIds = candidates.slice(0, 2).map((c) => c.realId);
+          selectedPartnerIds = selectedPartnerIds.filter((id) => seen.has(id)).slice(0, 6);
+          if (!manualSelectionTouched && selectedPartnerIds.length === 0 && candidates.length > 0) {
+            selectedPartnerIds = candidates.slice(0, Math.min(2, candidates.length)).map((c) => c.realId);
           }
 
-          partnerCount.textContent = `已选 ${selectedPartnerIds.length} / 2`;
+          const isAuto = matchMode === 'auto';
+          const autoIds = candidates.slice(0, Math.min(3, candidates.length)).map((c) => c.realId);
+          const effectiveCount = isAuto ? Math.max(1, autoIds.length || 2) : selectedPartnerIds.length;
+          if (isAuto) {
+            partnerCount.textContent = `自动匹配 ${autoIds.length || 2} 件`;
+            if (planBadge) planBadge.textContent = `自动并发 · 共 ${1 + (autoIds.length || 2)} 张`;
+            btnGen.textContent = `🤖 自动化匹配并生成矩阵（共 ${1 + (autoIds.length || 2)} 张）`;
+          } else {
+            partnerCount.textContent = `已选 ${selectedPartnerIds.length} / ${Math.min(6, Math.max(candidates.length, 1))} 件`;
+            if (planBadge) planBadge.textContent = effectiveCount > 0 ? `自选并发 · 共 ${1 + effectiveCount} 张` : '请选择搭配单品';
+            btnGen.textContent = effectiveCount > 0
+              ? `⚡ 并发生成试穿矩阵（单穿 + ${effectiveCount} 搭配）`
+              : '⚡ 并发生成试穿矩阵';
+          }
+
           if (candidates.length === 0) {
-            partnerList.innerHTML = `<div style="font-size:0.76rem;color:var(--ink-muted);">购物车暂无${g === 'female' ? '女装' : '男装'}${oppLabel}，系统将自动选取默认搭配 2 件。</div>`;
+            partnerList.innerHTML = `<div style="font-size:0.76rem;color:var(--ink-muted);">购物车暂无${g === 'female' ? '女装' : '男装'}${oppLabel}，将由系统自动匹配默认推荐单品。</div>`;
             return;
           }
 
           partnerList.innerHTML = candidates.map((c) => {
-            const checked = selectedPartnerIds.includes(c.realId);
+            const checked = isAuto ? autoIds.includes(c.realId) : selectedPartnerIds.includes(c.realId);
+            const tagText = isAuto ? (checked ? '🤖 自动匹配' : '候选') : (checked ? '✓ 已选' : '点击勾选');
             return `
-              <div class="qm-partner-chip ${checked ? 'is-selected' : ''}" data-partner-id="${esc(c.realId)}">
+              <div class="qm-partner-chip ${checked ? 'is-selected' : ''}" data-partner-id="${esc(c.realId)}" style="${isAuto ? 'opacity:0.86;cursor:default;' : ''}">
                 <img src="${esc(c.thumbUrl)}" alt="${esc(c.nameZh)}" />
                 <div class="qm-partner-meta">
                   <span class="qm-partner-name">${esc(c.nameZh)}</span>
-                  <span class="qm-partner-id mono">${esc(c.realId)} ${checked ? '✓ 已选' : '点击勾选'}</span>
+                  <span class="qm-partner-id mono">${esc(c.realId)} ${tagText}</span>
                 </div>
               </div>
             `;
@@ -5134,25 +5181,59 @@
 
         genderSelect.addEventListener('change', () => {
           selectedPartnerIds = [];
+          manualSelectionTouched = false;
           renderPartners();
           loadWardrobe();
         });
 
         slotSelect.addEventListener('change', () => {
           selectedPartnerIds = [];
+          manualSelectionTouched = false;
           renderPartners();
         });
 
+        if (btnModeManual) {
+          btnModeManual.addEventListener('click', () => {
+            matchMode = 'manual';
+            renderPartners();
+          });
+        }
+        if (btnModeAuto) {
+          btnModeAuto.addEventListener('click', () => {
+            matchMode = 'auto';
+            renderPartners();
+          });
+        }
+        if (btnSelectAll) {
+          btnSelectAll.addEventListener('click', () => {
+            matchMode = 'manual';
+            manualSelectionTouched = true;
+            selectedPartnerIds = currentCandidates.slice(0, 6).map((c) => c.realId);
+            renderPartners();
+          });
+        }
+        if (btnClearAll) {
+          btnClearAll.addEventListener('click', () => {
+            matchMode = 'manual';
+            manualSelectionTouched = true;
+            selectedPartnerIds = [];
+            renderPartners();
+          });
+        }
+
         partnerList.addEventListener('click', (e) => {
+          if (matchMode === 'auto') return;
           const chip = e.target.closest('.qm-partner-chip[data-partner-id]');
           if (!chip) return;
           const pid = chip.getAttribute('data-partner-id');
           if (!pid) return;
+          manualSelectionTouched = true;
           if (selectedPartnerIds.includes(pid)) {
             selectedPartnerIds = selectedPartnerIds.filter((x) => x !== pid);
           } else {
-            if (selectedPartnerIds.length >= 2) {
-              selectedPartnerIds.shift();
+            if (selectedPartnerIds.length >= 6) {
+              showToast('单次并发最多支持勾选 6 件购物车搭配单品', 'warn');
+              return;
             }
             selectedPartnerIds.push(pid);
           }
@@ -5198,13 +5279,18 @@
             setFormErr('请填入豆包 Seedream API Key，或在本机配置 ARK_API_KEY');
             return;
           }
+          if (matchMode === 'manual' && currentCandidates.length > 0 && selectedPartnerIds.length === 0) {
+            setFormErr('请至少勾选 1 件购物车对侧单品，或切换为「🤖 自动匹配」模式');
+            return;
+          }
 
           const fd = new FormData();
           fd.append('file', f);
           fd.append('name', name);
           fd.append('gender', genderSelect.value);
           fd.append('slot', slotSelect.value);
-          if (selectedPartnerIds.length > 0) {
+          fd.append('matchMode', matchMode);
+          if (matchMode === 'manual' && selectedPartnerIds.length > 0) {
             fd.append('partnerIds', selectedPartnerIds.join(','));
           }
           fd.append('origPriceUsd', origInput.value || '39.99');
@@ -5218,8 +5304,12 @@
           tryonJump.style.display = 'none';
           stopTimers();
           activeStartMs = performance.now();
-          progressTitle.textContent = '正在 3 并发调用豆包 Seedream 5.0 生图...';
-          progressDesc.textContent = `目标组合：单穿 + 搭配 [${selectedPartnerIds.join(', ') || '默认 2 件'}]，生成后将自动执行标准 8 步透明精抠与 H=1080 等高对齐。`;
+          progressTitle.textContent = matchMode === 'auto'
+            ? '正在自动匹配购物车单品并并发调用豆包 Seedream 5.0 生图...'
+            : `正在并发调用豆包 Seedream 5.0 生成（单穿 + ${selectedPartnerIds.length} 件搭配）...`;
+          progressDesc.textContent = matchMode === 'auto'
+            ? '自动化匹配模式：系统正读取购物车对侧单品并并发生成试穿图，随后执行标准 8 步透明精抠与 H=1080 等高对齐。'
+            : `运营自选组合：单穿 + [${selectedPartnerIds.join(', ')}]，生成后将自动执行标准 8 步透明精抠与 H=1080 等高对齐。`;
           progressBar.style.width = '18%';
           clockTimer = setInterval(() => {
             progressTimer.textContent = `${((performance.now() - activeStartMs) / 1000).toFixed(1)}s`;
@@ -5238,7 +5328,8 @@
             const taskId = res.data.taskId;
             const itemId = res.data.itemId;
             const partners = res.data.partnerIds || selectedPartnerIds;
-            showToast(`已启动 3 并发试穿矩阵生成 (${itemId})`, 'ok');
+            const totalCnt = Number(res.data.totalImages || (1 + partners.length));
+            showToast(`已启动 ${totalCnt} 并发试穿矩阵生成 (${itemId})`, 'ok');
 
             pollTimer = setInterval(async () => {
               try {
@@ -5270,7 +5361,7 @@
                   progressBar.style.width = `${pct}%`;
                   progressTitle.textContent = done > 0
                     ? `生图已回传 (${done}/${total})，正在批量精抠与 1080 等高对齐...`
-                    : `3 并发调用豆包 Seedream 5.0 中 (0/${total})...`;
+                    : `并发调用豆包 Seedream 5.0 中 (0/${total})...`;
                 }
               } catch (_pollErr) {
                 // keep polling

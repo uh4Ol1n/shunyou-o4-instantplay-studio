@@ -95,13 +95,16 @@ public class TryonWardrobeService {
     @Autowired(required = false)
     private TryonCutoutService tryonCutoutService;
 
+    @Autowired(required = false)
+    private CartService cartService;
+
     private final ReentrantLock stateLock = new ReentrantLock();
     private final ExecutorService serialExecutor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "tryon-serial-worker");
         thread.setDaemon(true);
         return thread;
     });
-    private final ExecutorService quickMatrixExecutor = Executors.newFixedThreadPool(4, runnable -> {
+    private final ExecutorService quickMatrixExecutor = Executors.newFixedThreadPool(6, runnable -> {
         Thread thread = new Thread(runnable, "tryon-seedream-pool");
         thread.setDaemon(true);
         return thread;
@@ -325,8 +328,8 @@ public class TryonWardrobeService {
     }
 
     /**
-     * 演示版快速试穿矩阵：上传 1 张新品平铺图 + 指定购物车中任意 1–2 件对侧单品，
-     * 通过豆包 Seedream 5.0 并发生成（1 张单穿 + 1–2 张搭配 = 最多 3 张），并经标准 8 步精抠与 1080 等高对齐后直接写入动态衣橱。
+     * 商家新品快速试穿矩阵：上传 1 张新品平铺图，从购物车中由运营自选或系统自动匹配对侧单品，
+     * 通过豆包 Seedream 5.0 并发生成（1 张单穿 + 所选/自动匹配搭配图），经标准 8 步精抠与 1080 等高对齐后写入动态衣橱。
      */
     public Map<String, Object> uploadQuickMatrix(
             MultipartFile file,
@@ -334,6 +337,7 @@ public class TryonWardrobeService {
             String gender,
             String slot,
             String partnerIdsCsv,
+            String matchMode,
             String colorHex,
             String origPriceUsd,
             String priceUsd,
@@ -355,7 +359,8 @@ public class TryonWardrobeService {
         String validColorHex = pathValidator.validateColorHex(colorHex);
         ValidatedPrice validPrice = pathValidator.validatePrices(origPriceUsd, priceUsd);
         ValidatedImage validImage = pathValidator.validateImage(file);
-        List<String> partnerIds = resolveQuickPartners(validGender, validSlot, partnerIdsCsv);
+        String normalizedMode = "auto".equalsIgnoreCase(matchMode == null ? "" : matchMode.trim()) ? "auto" : "manual";
+        List<String> partnerIds = resolveQuickPartners(validGender, validSlot, partnerIdsCsv, normalizedMode);
 
         String itemId;
         String taskId;
@@ -457,11 +462,12 @@ public class TryonWardrobeService {
         resp.put("priceUsd", validPrice.priceUsd());
         resp.put("thumbUrl", thumbUrl);
         resp.put("partnerIds", partnerIds);
+        resp.put("matchMode", normalizedMode);
         resp.put("totalImages", 1 + partnerIds.size());
         return resp;
     }
 
-    private List<String> resolveQuickPartners(String gender, String slot, String partnerIdsCsv) {
+    private List<String> resolveQuickPartners(String gender, String slot, String partnerIdsCsv, String matchMode) {
         List<String> resolved = new ArrayList<>();
         Map<String, String> eggAlias = Map.ofEntries(
                 Map.entry("EGG_F_COS_TOP", "C091"),
@@ -477,7 +483,8 @@ public class TryonWardrobeService {
                 Map.entry("EGG_M_CAMPUS_TOP", "T002"),
                 Map.entry("EGG_M_CAMPUS_BOTTOM", "K007")
         );
-        if (partnerIdsCsv != null && !partnerIdsCsv.isBlank()) {
+        // 1) 运营自选模式：读取运营勾选的全部有效对侧单品（单次最多 6 件防接口限流）
+        if (!"auto".equals(matchMode) && partnerIdsCsv != null && !partnerIdsCsv.isBlank()) {
             for (String token : partnerIdsCsv.split("[,;\\s]+")) {
                 String id = token.trim();
                 if (id.isEmpty()) {
@@ -490,9 +497,37 @@ public class TryonWardrobeService {
                 if (!resolved.contains(id)) {
                     resolved.add(id);
                 }
-                if (resolved.size() >= 2) {
+                if (resolved.size() >= 6) {
                     break;
                 }
+            }
+        }
+        // 2) 自动匹配模式（或未手动勾选时）：实时读取当前购物车同性别对侧单品自动匹配（优先匹配前 3 件）
+        if (resolved.isEmpty() && cartService != null) {
+            String oppSlot = "top".equals(slot) ? "bottom" : "top";
+            try {
+                var cartResp = cartService.listCartItems(gender);
+                if (cartResp != null && cartResp.items() != null) {
+                    for (var ci : cartResp.items()) {
+                        if (ci == null || !oppSlot.equalsIgnoreCase(ci.slot())) {
+                            continue;
+                        }
+                        String realId = "top".equals(oppSlot)
+                                ? (ci.equipTopId() != null && !ci.equipTopId().isBlank() ? ci.equipTopId() : ci.itemId())
+                                : (ci.equipBottomId() != null && !ci.equipBottomId().isBlank() ? ci.equipBottomId() : ci.itemId());
+                        realId = eggAlias.getOrDefault(realId, realId);
+                        if (realId != null && realId.matches("^[A-Za-z0-9]{2,16}$")
+                                && !realId.startsWith("CI")
+                                && !resolved.contains(realId)) {
+                            resolved.add(realId);
+                            if (resolved.size() >= 3) {
+                                break;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                log.warn("自动匹配读取购物车对侧单品失败，使用兜底推荐: {}", ex.getMessage());
             }
         }
         if (resolved.isEmpty()) {
