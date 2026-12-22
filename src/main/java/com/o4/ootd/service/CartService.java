@@ -120,8 +120,11 @@ public class CartService {
                     "assets/tryon-male/thumbs/K007.webp", "盛夏晴空 · 青春返场", "T002", "K007")
     );
 
-    // 演示版本默认清空普通内置商品，仅保留全部 6 套（12 件）隐藏彩蛋单品
-    private static final List<BuiltinSeed> BUILTIN_SEEDS = List.of();
+    // 演示版本默认保留全部 6 套（12 件）隐藏彩蛋单品 + 男装补充 T008（上衣）与 K004（裤子），共 14 件
+    private static final List<BuiltinSeed> BUILTIN_SEEDS = List.of(
+            new BuiltinSeed("T008", "male", "top", "assets/tryon-male/thumbs/T008.webp"),
+            new BuiltinSeed("K004", "male", "bottom", "assets/tryon-male/thumbs/K004.webp")
+    );
 
     private final Path cartRoot;
     private final int maxItems;

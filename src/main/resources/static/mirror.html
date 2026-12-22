@@ -463,6 +463,7 @@
         navigateMaster("plaza");
       } else if (e.key === "r" || e.key === "R") {
         e.preventDefault();
+        try { window.sessionStorage.removeItem("ootd_demo_first_draw_done_v1"); } catch (_eR) {}
         navigateMaster(currentStartPage);
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();

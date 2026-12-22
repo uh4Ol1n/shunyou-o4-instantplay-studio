@@ -1,23 +1,24 @@
-/* 三屏视频投影演示辅助（极简版，仅在 mirror.html 的唯一主控 iframe 内生效，单屏访问零开销零副作用）：
- * 仅处理三屏演示页中点击第 1 个盲盒(data-box-idx="0")时对齐当前活动一等奖，点第 2/3 个盲盒保持真实随机概率。
+/* 演示版抽奖策略辅助（仅存在于 show 演示分支，finals/dev 决赛版不含此文件）：
+ * 每次演示会话中，第 1 次拆礼盒（无论点哪一个礼盒）必定抽中当前活动一等奖；
+ * 第 2 次及以后全部完全走后端真实随机概率（或本地原生随机）。
  */
 (function () {
-  var active = false;
+  var FIRST_DRAW_DONE_KEY = "ootd_demo_first_draw_done_v1";
+  var firstDrawUsed = false;
   try {
-    var search = window.location && window.location.search ? window.location.search : "";
-    if (search && /(?:[?&])mirrorDemo=1(?:&|$)/.test(search)) {
-      active = true;
-    } else if (String(window.name || "") === "mirror_master") {
-      active = true;
+    if (window.sessionStorage && window.sessionStorage.getItem(FIRST_DRAW_DONE_KEY) === "1") {
+      firstDrawUsed = true;
     }
-  } catch (_err) {
-    active = false;
-  }
-  if (!active) return;
+  } catch (_err) {}
 
-  try {
-    window.name = "mirror_master";
-  } catch (_err2) {}
+  function markFirstDrawUsed() {
+    firstDrawUsed = true;
+    try {
+      if (window.sessionStorage) {
+        window.sessionStorage.setItem(FIRST_DRAW_DONE_KEY, "1");
+      }
+    } catch (_err2) {}
+  }
 
   var nextDrawFirstPrize = false;
   var nativeRandom = Math.random;
@@ -47,11 +48,17 @@
     if (!el || el.nodeType !== 1 || typeof el.closest !== "function") return;
     var box = el.closest(".gift-shell-box[data-box-idx]");
     if (!box) return;
-    if (String(box.getAttribute("data-box-idx") || "") === "0") {
+    if (!firstDrawUsed) {
       nextDrawFirstPrize = true;
       seedMockFirstPrizeOnce();
+      // mock 模式不走 /api/draw，点击即视为消耗首次必中
+      var search = window.location && window.location.search ? window.location.search : "";
+      if (/(?:[?&])mode=mock(?:&|$)/i.test(search)) {
+        markFirstDrawUsed();
+      }
     } else {
       nextDrawFirstPrize = false;
+      window.Math.random = nativeRandom;
     }
   }, true);
 
@@ -64,13 +71,14 @@
 
       var rawUrl = (typeof input === "string") ? input : (input && input.url ? input.url : "");
       var isDraw = method === "POST" && /\/draw(?:$|\?)/i.test(rawUrl);
-      if (!isDraw || !nextDrawFirstPrize) {
+      if (!isDraw || firstDrawUsed || !nextDrawFirstPrize) {
         return nativeFetch(input, init);
       }
       nextDrawFirstPrize = false;
 
       return nativeFetch(input, init).then(function (resp) {
         if (resp.status !== 200) return resp;
+        markFirstDrawUsed();
         return resp.clone().text().then(function (bodyText) {
           try {
             var parsed = JSON.parse(bodyText);
