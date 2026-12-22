@@ -5654,9 +5654,21 @@
     return analysis;
   }
 
+  function formatStylistCapsuleHiddenBadge(hiddenSet) {
+    if (!hiddenSet) return "";
+    var setId = hiddenSet.setId ? String(hiddenSet.setId).trim() : "";
+    var rawTitle = hiddenSet.setTitle ? String(hiddenSet.setTitle).trim() : "";
+    if (setId === "HS_MALE_STAGE" || rawTitle.indexOf("练习生舞台") === 0) {
+      return "偶像练习生";
+    }
+    var primary = rawTitle ? rawTitle.split(/[·•]/)[0].trim() : "";
+    return primary ? ("隐藏限定 · " + primary) : "隐藏限定";
+  }
+
   function showStylistLoading() {
     if (!dom.stylistCapsule) return;
     dom.stylistCapsule.hidden = false;
+    if (dom.stylistCapsule.classList) dom.stylistCapsule.classList.remove("is-hidden-set");
     if (dom.stylistCapsuleEmoji) dom.stylistCapsuleEmoji.textContent = "✨";
     if (dom.stylistCapsuleTitle) dom.stylistCapsuleTitle.textContent = "AI 造型师正在夸夸这套搭配…";
     if (dom.stylistCapsuleHidden) {
@@ -5685,13 +5697,16 @@
       if (dom.stylistCapsuleTitle) dom.stylistCapsuleTitle.textContent = analysis.styleTitle || "AI 造型师推荐";
       if (dom.stylistCapsuleHidden) {
         if (analysis.hiddenSet) {
+          var hiddenBadgeText = formatStylistCapsuleHiddenBadge(analysis.hiddenSet);
           dom.stylistCapsuleHidden.hidden = false;
-          dom.stylistCapsuleHidden.textContent = "✨ 隐藏限定 · " + (analysis.hiddenSet.setTitle || "隐藏套装");
-          dom.stylistCapsuleHidden.title = analysis.hiddenSet.setTitle || "隐藏限定";
+          dom.stylistCapsuleHidden.textContent = hiddenBadgeText;
+          dom.stylistCapsuleHidden.title = hiddenBadgeText;
+          if (dom.stylistCapsule.classList) dom.stylistCapsule.classList.add("is-hidden-set");
         } else {
           dom.stylistCapsuleHidden.hidden = true;
           dom.stylistCapsuleHidden.textContent = "";
           dom.stylistCapsuleHidden.removeAttribute("title");
+          if (dom.stylistCapsule.classList) dom.stylistCapsule.classList.remove("is-hidden-set");
         }
       }
       if (dom.stylistCapsuleScores) {
