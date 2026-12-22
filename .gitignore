@@ -49,6 +49,8 @@ build/
 .vscode/
 
 ### Finals Tryon Worker & Runtime Assets ###
+runtime/
+dist/
 runtime-data/
 .workbuddy/
 tryon-worker/.venv/

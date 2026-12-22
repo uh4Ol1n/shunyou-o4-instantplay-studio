@@ -1,12 +1,11 @@
 ﻿param(
     [switch]$NoBrowser,
+    [switch]$ForceBuild,
     [switch]$SkipBuild,
     [switch]$NoWait
 )
 
 $ErrorActionPreference = "Stop"
-[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $ProjectRoot
@@ -25,6 +24,7 @@ $BackendErrLog = Join-Path $LogsDir "demo-backend.err.log"
 
 $script:WorkerProc  = $null
 $script:BackendProc = $null
+$script:CleanedUp   = $false
 
 function Write-Step([string]$Msg) {
     Write-Host ""
@@ -64,38 +64,204 @@ function Stop-ListeningPort([int]$Port, [string]$Label) {
     Write-WarnLine "端口 $Port ($Label) 仍可能处于释放中，继续尝试启动..."
 }
 
-function Resolve-JavaExecutable {
-    $candidates = @()
+function Get-JavaInfo([string]$JavaExe) {
+    if (-not $JavaExe -or -not (Test-Path $JavaExe)) {
+        return $null
+    }
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $lines = & $JavaExe -XshowSettings:properties -version 2>&1
+    } catch {
+        $ErrorActionPreference = $prevEap
+        return $null
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
+
+    $realHome = $null
+    $specVer  = $null
+    foreach ($line in $lines) {
+        $text = [string]$line
+        if (-not $realHome -and $text -match '^\s*java\.home\s*=\s*(.+?)\s*$') {
+            $realHome = $Matches[1].Trim()
+        } elseif (-not $specVer -and $text -match '^\s*java\.specification\.version\s*=\s*(.+?)\s*$') {
+            $specVer = $Matches[1].Trim()
+        }
+    }
+    if ($realHome) {
+        $realHome = $realHome.TrimEnd('\', '/')
+        if (-not (Test-Path (Join-Path $realHome "bin\java.exe")) -and (Test-Path (Join-Path $realHome "java.exe"))) {
+            $realHome = Split-Path -Parent $realHome
+        }
+    }
+    if (-not $realHome -or -not (Test-Path (Join-Path $realHome "bin\java.exe"))) {
+        return $null
+    }
+
+    $major = 0
+    if ($specVer) {
+        if ($specVer -match '^1\.(\d+)') {
+            $major = [int]$Matches[1]
+        } elseif ($specVer -match '^(\d+)') {
+            $major = [int]$Matches[1]
+        }
+    }
+    $realJava  = Join-Path $realHome "bin\java.exe"
+    $hasJavac  = Test-Path (Join-Path $realHome "bin\javac.exe")
+    return [pscustomobject]@{
+        JavaExe  = $realJava
+        JavaHome = $realHome
+        Major    = $major
+        HasJavac = $hasJavac
+    }
+}
+
+function Find-Java21([bool]$NeedCompile) {
+    $candidates = New-Object System.Collections.Generic.List[string]
+
+    # 1. 优先识别随项目携带的便携版 runtime\jdk
+    $portableRoot = Join-Path $ProjectRoot "runtime\jdk"
+    if (Test-Path $portableRoot) {
+        $direct = Join-Path $portableRoot "bin\java.exe"
+        if (Test-Path $direct) { $candidates.Add($direct) }
+        $subDirs = Get-ChildItem -Path $portableRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending
+        foreach ($d in $subDirs) {
+            $subJava = Join-Path $d.FullName "bin\java.exe"
+            if (Test-Path $subJava) { $candidates.Add($subJava) }
+        }
+    }
+
+    # 2. 当前环境变量 JAVA_HOME
     if ($env:JAVA_HOME) {
-        $candidates += (Join-Path $env:JAVA_HOME "bin\java.exe")
+        $envJava = Join-Path $env:JAVA_HOME "bin\java.exe"
+        if (Test-Path $envJava) { $candidates.Add($envJava) }
     }
-    $localJdks = Join-Path $env:LOCALAPPDATA "jdks"
-    if (Test-Path $localJdks) {
-        $jdkDirs = Get-ChildItem -Path $localJdks -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending
-        foreach ($d in $jdkDirs) {
-            $candidates += (Join-Path $d.FullName "bin\java.exe")
+
+    # 3. 常见 Windows JDK 安装目录（避免仅依赖可能指向老版本/垫片的 PATH）
+    $searchRoots = @(
+        (Join-Path $env:LOCALAPPDATA "jdks"),
+        (Join-Path $env:USERPROFILE ".jdks"),
+        "C:\Program Files\Java",
+        "C:\Program Files\Eclipse Adoptium",
+        "C:\Program Files\Microsoft",
+        "C:\Program Files\Zulu",
+        "C:\Program Files\Amazon Corretto",
+        "C:\Program Files\BellSoft",
+        "C:\Program Files\Semeru"
+    )
+    foreach ($root in $searchRoots) {
+        if ($root -and (Test-Path $root)) {
+            $dirs = Get-ChildItem -Path $root -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending
+            foreach ($d in $dirs) {
+                $exe = Join-Path $d.FullName "bin\java.exe"
+                if (Test-Path $exe) { $candidates.Add($exe) }
+            }
         }
     }
-    $cmdJava = Get-Command java.exe -ErrorAction SilentlyContinue
-    if ($cmdJava -and $cmdJava.Source) {
-        $candidates += $cmdJava.Source
+
+    # 4. PATH 中的 java.exe（含 Oracle javapath 垫片，通过 -XshowSettings 还原真实 java.home）
+    $pathCmds = Get-Command java.exe -All -ErrorAction SilentlyContinue
+    foreach ($cmd in $pathCmds) {
+        if ($cmd.Source) { $candidates.Add($cmd.Source) }
     }
+
+    $seenHomes = @{}
+    $matched   = @()
     foreach ($exe in $candidates) {
-        if ($exe -and (Test-Path $exe)) {
-            return $exe
+        $info = Get-JavaInfo $exe
+        if (-not $info) { continue }
+        $key = $info.JavaHome.ToLowerInvariant()
+        if ($seenHomes.ContainsKey($key)) { continue }
+        $seenHomes[$key] = $true
+
+        if ($info.Major -lt 21) { continue }
+        if ($NeedCompile -and -not $info.HasJavac) { continue }
+        $matched += $info
+    }
+
+    if ($matched.Count -eq 0) {
+        return $null
+    }
+    # 优先便携目录，否则优先已匹配列表中首个高版本 JDK
+    $portablePrefix = (Join-Path $ProjectRoot "runtime\jdk").ToLowerInvariant()
+    $portableHit = $matched | Where-Object { $_.JavaHome.ToLowerInvariant().StartsWith($portablePrefix) } | Select-Object -First 1
+    if ($portableHit) { return $portableHit }
+    return ($matched | Sort-Object -Property @{ Expression = { $_.HasJavac }; Descending = $true }, @{ Expression = { $_.Major }; Descending = $true } | Select-Object -First 1)
+}
+
+function Install-PortableJava21([bool]$NeedCompile) {
+    $imageType = if ($NeedCompile) { "jdk" } else { "jre" }
+    $sizeHint  = if ($NeedCompile) { "约 195 MB" } else { "约 50 MB" }
+    $runtimeDir = Join-Path $ProjectRoot "runtime"
+    $jdkDir     = Join-Path $runtimeDir "jdk"
+    $tmpZip     = Join-Path $runtimeDir ("portable-java21-" + $imageType + ".zip")
+
+    New-Item -ItemType Directory -Path $jdkDir -Force | Out-Null
+    Write-WarnLine "本机未检测到满足要求的 Java 21+（需要: $($imageType.ToUpper()) 21）。"
+    Write-Host "  正在自动拉取免安装便携版 Temurin $($imageType.ToUpper()) 21 ($sizeHint) 到 runtime\jdk ..." -ForegroundColor Yellow
+    Write-Host "  （仅首次需要，无需管理员权限、不修改系统环境变量）" -ForegroundColor DarkGray
+
+    $url = "https://api.adoptium.net/v3/binary/latest/21/ga/windows/x64/$imageType/hotspot/normal/eclipse"
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $prevProgress = $ProgressPreference
+        $ProgressPreference = "SilentlyContinue"
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $tmpZip -UseBasicParsing -TimeoutSec 300
+        } finally {
+            $ProgressPreference = $prevProgress
+        }
+        Write-Host "  下载完成，正在解压便携版 Java 21..." -ForegroundColor DarkGray
+        Expand-Archive -Path $tmpZip -DestinationPath $jdkDir -Force
+        Remove-Item -LiteralPath $tmpZip -Force -ErrorAction SilentlyContinue
+    } catch {
+        Remove-Item -LiteralPath $tmpZip -Force -ErrorAction SilentlyContinue
+        throw ("自动下载便携版 Java 21 失败（$($_.Exception.Message)）。" +
+               "若赛场无外网，请安装 JDK 21+，或提前将便携版 JDK/JRE 21 解压到 runtime\jdk\ 目录后重试。")
+    }
+
+    $found = Find-Java21 -NeedCompile $NeedCompile
+    if (-not $found) {
+        throw "便携版 Java 21 解压后仍未检测到有效 java.exe，请检查目录: $jdkDir"
+    }
+    Write-Ok "便携版 Java $($found.Major) 已就绪: $($found.JavaHome)"
+    return $found
+}
+
+function Test-JarUpToDate([string]$JarPath) {
+    if (-not (Test-Path $JarPath)) {
+        return $false
+    }
+    $jarTime = (Get-Item $JarPath).LastWriteTimeUtc
+    $pomFile = Join-Path $ProjectRoot "pom.xml"
+    if ((Test-Path $pomFile) -and (Get-Item $pomFile).LastWriteTimeUtc -gt $jarTime) {
+        return $false
+    }
+    $srcDir = Join-Path $ProjectRoot "src"
+    if (Test-Path $srcDir) {
+        $newer = Get-ChildItem -Path $srcDir -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch '\\\.' -and $_.LastWriteTimeUtc -gt $jarTime } |
+            Select-Object -First 1
+        if ($newer) {
+            return $false
         }
     }
-    throw "未找到可用的 java.exe，请安装 JDK 21+ 或配置 JAVA_HOME。"
+    return $true
 }
 
 function Test-WorkerPython([string]$PythonExe) {
     if (-not $PythonExe) { return $false }
     if ($PythonExe -ne "python" -and -not (Test-Path $PythonExe)) { return $false }
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     try {
         & $PythonExe -c "import fastapi, uvicorn" 2>$null | Out-Null
         return ($LASTEXITCODE -eq 0)
     } catch {
         return $false
+    } finally {
+        $ErrorActionPreference = $prevEap
     }
 }
 
@@ -137,6 +303,8 @@ function Wait-HttpReady([string]$Url, [int]$TimeoutSec, [System.Diagnostics.Proc
 }
 
 function Stop-ManagedServices {
+    if ($script:CleanedUp) { return }
+    $script:CleanedUp = $true
     if ($script:BackendProc -and -not $script:BackendProc.HasExited) {
         Write-Host "  正在停止 Java 后端 (PID=$($script:BackendProc.Id))..." -ForegroundColor Yellow
         Stop-Process -Id $script:BackendProc.Id -Force -ErrorAction SilentlyContinue
@@ -145,7 +313,6 @@ function Stop-ManagedServices {
         Write-Host "  正在停止 tryon-worker Mock (PID=$($script:WorkerProc.Id))..." -ForegroundColor Yellow
         Stop-Process -Id $script:WorkerProc.Id -Force -ErrorAction SilentlyContinue
     }
-    # 兜底清理 venv launcher 派生出的真实监听子进程
     Stop-ListeningPort -Port $BackendPort -Label "Java 后端"
     Stop-ListeningPort -Port $WorkerPort  -Label "tryon-worker"
 }
@@ -162,32 +329,58 @@ try {
     Write-Host "  工作目录: $ProjectRoot" -ForegroundColor DarkGray
     Write-Host "============================================================" -ForegroundColor Magenta
 
-    # 1. 强制清理旧进程
+    # 1. 清理旧进程
     Write-Step "[1/5] 清理旧服务进程 (端口 $BackendPort / $WorkerPort)"
     Stop-ListeningPort -Port $BackendPort -Label "Java 后端"
     Stop-ListeningPort -Port $WorkerPort  -Label "tryon-worker"
 
-    # 2. 强制重新打包最新 JAR
-    $javaExe = Resolve-JavaExecutable
-    if (-not $env:JAVA_HOME) {
-        $env:JAVA_HOME = Split-Path -Parent (Split-Path -Parent $javaExe)
-    }
-    $jarPath = Join-Path $ProjectRoot "target\ootd-game-0.0.1-SNAPSHOT.jar"
+    # 2. 双模式判断 JAR 与自动准备 Java 21+
+    Write-Step "[2/5] 检测运行环境与后端 JAR"
+    $distJar   = Join-Path $ProjectRoot "dist\ootd-game.jar"
+    $targetJar = Join-Path $ProjectRoot "target\ootd-game-0.0.1-SNAPSHOT.jar"
 
-    if (-not $SkipBuild) {
-        Write-Step "[2/5] 重新打包最新后端 JAR (mvnw package -DskipTests)"
-        Write-Host "  使用 JDK: $javaExe" -ForegroundColor DarkGray
+    $jarPath     = $targetJar
+    $needCompile = $false
+
+    if (-not $ForceBuild -and (Test-Path $distJar)) {
+        $jarPath     = $distJar
+        $needCompile = $false
+        Write-Ok "检测到预构建演示包 dist\ootd-game.jar，启用免编译秒启模式。"
+    } elseif ($SkipBuild -and (Test-Path $targetJar)) {
+        $jarPath     = $targetJar
+        $needCompile = $false
+        Write-Ok "跳过编译，复用现有 target JAR。"
+    } elseif (-not $ForceBuild -and (Test-JarUpToDate $targetJar)) {
+        $jarPath     = $targetJar
+        $needCompile = $false
+        Write-Ok "检测到 target JAR 已为最新版本，跳过重复打包直接启动。"
+    } else {
+        $jarPath     = $targetJar
+        $needCompile = $true
+        Write-Host "  未找到最新 JAR（或源码已更新），准备使用 JDK 21+ 现场打包..." -ForegroundColor DarkGray
+    }
+
+    $javaInfo = Find-Java21 -NeedCompile $needCompile
+    if (-not $javaInfo) {
+        $javaInfo = Install-PortableJava21 -NeedCompile $needCompile
+    }
+
+    # 将解析出的真实 JDK 根目录写入当前会话，彻底规避 javapath 垫片报错
+    $env:JAVA_HOME = $javaInfo.JavaHome
+    $env:PATH      = (Join-Path $javaInfo.JavaHome "bin") + ";" + $env:PATH
+    Write-Ok "已锁定 Java $($javaInfo.Major) ($($javaInfo.JavaHome))"
+
+    if ($needCompile) {
+        Write-Host "  正在执行 mvnw.cmd package -DskipTests ..." -ForegroundColor Cyan
         & (Join-Path $ProjectRoot "mvnw.cmd") package -DskipTests
         if ($LASTEXITCODE -ne 0) {
             throw "Maven 打包失败（退出码 $LASTEXITCODE），请检查上方报错信息。"
         }
         Write-Ok "最新 JAR 打包完成: $jarPath"
-    } else {
-        Write-Step "[2/5] 跳过打包，直接使用现有 JAR"
     }
 
     if (-not (Test-Path $jarPath)) {
-        throw "未找到目标 JAR 文件: $jarPath"
+        throw "未找到可执行 JAR 文件: $jarPath"
     }
 
     # 3. 启动 tryon-worker Mock (8091)
@@ -213,14 +406,14 @@ try {
             Write-WarnLine "tryon-worker Mock 启动超时或异常，请查看日志: $WorkerErrLog（不影响 8000 主服务启动）"
         }
     } else {
-        Write-WarnLine "未找到已安装 fastapi/uvicorn 的 Python 环境，已跳过 8091 tryon-worker。"
-        Write-Host "  提示：如需启用商家上传换装 Mock，请执行：" -ForegroundColor DarkGray
+        Write-WarnLine "未找到已安装 fastapi/uvicorn 的 Python 环境，已跳过 8091 tryon-worker（不影响主服务演示）。"
+        Write-Host "  提示：如需启用商家上传换装 Mock，可执行：" -ForegroundColor DarkGray
         Write-Host "    python -m venv tryon-worker\.venv; .\tryon-worker\.venv\Scripts\pip install -r tryon-worker\requirements.txt" -ForegroundColor DarkGray
     }
 
     # 4. 启动 Java 后端 (8000)
     Write-Step "[4/5] 启动 Java 后端服务 (http://127.0.0.1:${BackendPort})"
-    $script:BackendProc = Start-Process -FilePath $javaExe `
+    $script:BackendProc = Start-Process -FilePath $javaInfo.JavaExe `
         -ArgumentList @("-jar", $jarPath) `
         -WorkingDirectory $ProjectRoot `
         -WindowStyle Hidden `
@@ -235,14 +428,14 @@ try {
 
     if (-not (Wait-HttpReady -Url $mallUrl -TimeoutSec 45 -WatchProc $script:BackendProc)) {
         Write-Host ""
-        Write-Host "  [ERROR] 后端启动失败或超时，错误日志尾部：" -ForegroundColor Red
+        Write-Host "  [ERROR] 后端启动失败或超时，日志尾部：" -ForegroundColor Red
         if (Test-Path $BackendErrLog) { Get-Content $BackendErrLog -Tail 30 }
         if (Test-Path $BackendOutLog) { Get-Content $BackendOutLog -Tail 30 }
         throw "Java 后端未能在 45 秒内就绪。"
     }
     Write-Ok "Java 后端已就绪 (PID=$($script:BackendProc.Id))"
 
-    # 5. 按顺序打开浏览器：先开运营工作台，再开商城首页（确保演示第一眼看到商城页面）
+    # 5. 先开运营工作台，再开商城首页（确保演示第一眼看到商城页面）
     Write-Step "[5/5] 打开演示页面（商城首页置前 + 运营工作台）"
     if (-not $NoBrowser) {
         Start-Process $adminUrl
