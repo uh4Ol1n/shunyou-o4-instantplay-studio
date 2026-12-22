@@ -662,7 +662,7 @@ class CartAndOutfitAnalysisTests {
         assertEquals("雾感烟灰蓬松中分微卷发配极简银耳骨夹", maleHiddenSet.path("hairDesc").asString());
         assertEquals("黑色质感亮面皮质乐福鞋配黑袜", maleHiddenSet.path("shoesDesc").asString());
         assertEquals("黑高领银吊牌配烟灰纯白背带西裤聚光定格", maleHiddenSet.path("poseDesc").asString());
-        assertEquals("/runtime-assets/tryon/male/HIDDEN_STAGE.webp",
+        assertEquals("assets/tryon-male/T007_K008.webp",
                 maleHiddenSet.path("transformImageUrl").asString());
         assertEquals(3, maleHidden.path("highlights").size());
         assertEquals("黑色圆领卫衣与烟灰白背带西裤触发隐藏羁绊，造型师已为您换上烟灰蓬松中分、高领银吊牌、亮面黑皮乐福鞋与舞台聚光特效，瞬间开启全能偶像主场！",

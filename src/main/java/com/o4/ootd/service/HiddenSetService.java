@@ -10,29 +10,20 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.FileTime;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -40,7 +31,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * 隐藏羁绊套装规则服务：管理 tryon.storage.root/hidden-sets.json 的种子初始化、
- * 损坏备份自愈、修改时间热加载与占位图生成。
+ * 损坏备份自愈与修改时间热加载（纯规则元数据职责，变身图统一走静态矩阵资产）。
  */
 @Service
 public class HiddenSetService {
@@ -48,12 +39,9 @@ public class HiddenSetService {
     private static final Logger log = LoggerFactory.getLogger(HiddenSetService.class);
 
     private static final String CONFIG_FILENAME = "hidden-sets.json";
-    private static final String SEED_MANIFEST_FILENAME = ".hidden-seed-manifest.json";
-    private static final String RUNTIME_TRYON_PREFIX = "/runtime-assets/tryon/";
 
     private final Path storageRoot;
     private final Path configFile;
-    private final Path seedManifestFile;
     private final TryonPathValidator pathValidator;
     private final ObjectMapper objectMapper;
     private final ReentrantLock lock = new ReentrantLock();
@@ -74,7 +62,6 @@ public class HiddenSetService {
         this.pathValidator = pathValidator;
         this.objectMapper = objectMapper;
         this.configFile = pathValidator.resolveSafePath(this.storageRoot, CONFIG_FILENAME);
-        this.seedManifestFile = pathValidator.resolveSafePath(this.storageRoot, SEED_MANIFEST_FILENAME);
     }
 
     @PostConstruct
@@ -173,7 +160,6 @@ public class HiddenSetService {
                 writeSeedSafelyLocked();
             }
         }
-        ensurePlaceholdersLocked(this.rules);
         initialized = true;
     }
 
@@ -274,162 +260,6 @@ public class HiddenSetService {
         }
     }
 
-    private void ensurePlaceholdersLocked(List<HiddenSetRule> currentRules) {
-        if (currentRules == null || currentRules.isEmpty()) {
-            return;
-        }
-        Map<String, String> manifest = readSeedManifestLocked();
-        boolean manifestDirty = false;
-        for (HiddenSetRule rule : currentRules) {
-            try {
-                String url = rule.transformImageUrl();
-                if (url == null || !url.startsWith(RUNTIME_TRYON_PREFIX)) {
-                    continue;
-                }
-                String relative = url.substring(RUNTIME_TRYON_PREFIX.length());
-                if (relative.isBlank()) {
-                    continue;
-                }
-                String[] segments = relative.split("/");
-                Path target = pathValidator.resolveSafePath(storageRoot, segments);
-                String gender = rule.gender() == null ? "" : rule.gender().trim().toLowerCase(Locale.ROOT);
-                String classpathDir = "male".equals(gender) ? "assets/tryon-male" : "assets/tryon";
-                String targetFilename = target.getFileName().toString();
-                // 优先使用随包分发的正式专属变身图（如 assets/tryon/HIDDEN_COS.webp），缺失时再回退到组合图占位
-                String officialLocation = "static/" + classpathDir + "/" + targetFilename;
-                ClassPathResource resource = new ClassPathResource(officialLocation);
-                String sourceLocation = officialLocation;
-                boolean usingOfficialSource = resource.exists();
-                if (!usingOfficialSource) {
-                    sourceLocation = "static/" + classpathDir + "/"
-                            + rule.requiredTopId() + "_" + rule.requiredBottomId() + ".webp";
-                    resource = new ClassPathResource(sourceLocation);
-                }
-                if (!resource.exists()) {
-                    log.warn("隐藏羁绊占位图源资源不存在，跳过复制: {} (setId={})", sourceLocation, rule.setId());
-                    continue;
-                }
-                byte[] sourceBytes;
-                try (InputStream in = resource.getInputStream()) {
-                    sourceBytes = in.readAllBytes();
-                }
-                if (sourceBytes.length == 0) {
-                    continue;
-                }
-                String sourceSha = sha256Hex(sourceBytes);
-                if (Files.isRegularFile(target) && Files.size(target) > 0L) {
-                    byte[] existingBytes = Files.readAllBytes(target);
-                    String existingSha = sha256Hex(existingBytes);
-                    if (existingSha.equals(sourceSha)) {
-                        if (!sourceSha.equals(manifest.get(relative))) {
-                            manifest.put(relative, sourceSha);
-                            manifestDirty = true;
-                        }
-                        continue;
-                    }
-                    String recordedSha = manifest.get(relative);
-                    boolean matchesManifest = recordedSha != null && recordedSha.equals(existingSha);
-                    boolean matchesLegacyPlaceholder = usingOfficialSource
-                            && isLegacyPlaceholderBytes(existingBytes, rule, classpathDir);
-                    if (!matchesManifest && !matchesLegacyPlaceholder) {
-                        // 已存在且非本服务旧随包图/旧无饰品占位图（含轨道 1 真图同名覆盖）则不覆盖
-                        continue;
-                    }
-                    log.info("检测到旧版随包图或无饰品占位图（{}），自动升级为最新变身图: {} (setId={})",
-                            matchesManifest ? "manifest旧随包图" : "旧无饰品占位图", target, rule.setId());
-                }
-                atomicWriteBytes(target, sourceBytes);
-                manifest.put(relative, sourceSha);
-                manifestDirty = true;
-                log.info("已写入隐藏羁绊变身图: {} (setId={})", target, rule.setId());
-            } catch (Exception e) {
-                log.warn("生成或升级隐藏羁绊变身图失败 (setId={}): {}", rule.setId(), e.getMessage());
-            }
-        }
-        if (manifestDirty) {
-            writeSeedManifestLocked(manifest);
-        }
-    }
-
-    private Map<String, String> readSeedManifestLocked() {
-        Map<String, String> result = new LinkedHashMap<>();
-        if (!Files.isRegularFile(seedManifestFile)) {
-            return result;
-        }
-        try {
-            String json = Files.readString(seedManifestFile, StandardCharsets.UTF_8);
-            if (json == null || json.isBlank()) {
-                return result;
-            }
-            Map<?, ?> raw = objectMapper.readValue(json, Map.class);
-            if (raw != null) {
-                for (Map.Entry<?, ?> entry : raw.entrySet()) {
-                    if (entry.getKey() instanceof String k && entry.getValue() instanceof String v
-                            && !k.isBlank() && !v.isBlank()) {
-                        result.put(k, v);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.warn("读取 {} 失败，按空清单处理: {}", SEED_MANIFEST_FILENAME, e.getMessage());
-        }
-        return result;
-    }
-
-    private void writeSeedManifestLocked(Map<String, String> manifest) {
-        try {
-            String json = objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(manifest);
-            atomicWriteBytes(seedManifestFile, json.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception e) {
-            log.warn("写入 {} 失败: {}", SEED_MANIFEST_FILENAME, e.getMessage());
-        }
-    }
-
-    private static boolean isLegacyPlaceholderBytes(byte[] existingBytes, HiddenSetRule rule, String classpathDir) {
-        Set<String> candidates = new LinkedHashSet<>();
-        candidates.add("static/" + classpathDir + "/" + rule.requiredTopId() + "_" + rule.requiredBottomId() + ".webp");
-        candidates.add("static/" + classpathDir + "/NONE_NONE.webp");
-        switch (rule.setId()) {
-            case "HS_FEMALE_COS" -> {
-                candidates.add("static/assets/tryon/C004_C002.webp");
-                candidates.add("static/assets/tryon/C091_C101.webp");
-            }
-            case "HS_MALE_STAGE" -> {
-                candidates.add("static/assets/tryon-male/C018_M002.webp");
-                candidates.add("static/assets/tryon-male/T007_K008.webp");
-            }
-            case "HS_MALE_SUIT" -> candidates.add("static/assets/tryon-male/T005_K005.webp");
-            case "HS_MALE_CAMPUS" -> candidates.add("static/assets/tryon-male/T002_K007.webp");
-            case "HS_FEMALE_HERON" -> candidates.add("static/assets/tryon/C111_C121.webp");
-            case "HS_FEMALE_LETTER" -> candidates.add("static/assets/tryon/C112_C122.webp");
-            default -> {
-            }
-        }
-        for (String location : candidates) {
-            ClassPathResource candidate = new ClassPathResource(location);
-            if (!candidate.exists()) {
-                continue;
-            }
-            try (InputStream in = candidate.getInputStream()) {
-                if (Arrays.equals(existingBytes, in.readAllBytes())) {
-                    return true;
-                }
-            } catch (IOException ignored) {
-                // Continue checking remaining legacy candidates
-            }
-        }
-        return false;
-    }
-
-    private static String sha256Hex(byte[] bytes) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(md.digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("JVM 缺少 SHA-256 算法", e);
-        }
-    }
-
     private void backupCorruptConfigLocked() {
         if (!Files.exists(configFile)) {
             return;
@@ -491,7 +321,7 @@ public class HiddenSetService {
                         "T007",
                         "K008",
                         List.of("黑卫衣", "灰背带裤"),
-                        "/runtime-assets/tryon/male/HIDDEN_STAGE.webp",
+                        "assets/tryon-male/T007_K008.webp",
                         "练习生舞台 · 全能偶像",
                         "雾感烟灰蓬松中分微卷发配极简银耳骨夹",
                         "黑色质感亮面皮质乐福鞋配黑袜",
@@ -509,7 +339,7 @@ public class HiddenSetService {
                         "T005",
                         "K005",
                         List.of("黑西装", "阔腿西裤"),
-                        "/runtime-assets/tryon/male/HIDDEN_SUIT.webp",
+                        "assets/tryon-male/T005_K005.webp",
                         "午夜流金 · 摩登绅士",
                         "微湿露额逗号背头配细金丝链条眼镜与黑金耳饰",
                         "镜面黑漆皮金扣德比皮鞋",
@@ -527,7 +357,7 @@ public class HiddenSetService {
                         "T002",
                         "K007",
                         List.of("蓝白运动夹克", "宝蓝运动裤"),
-                        "/runtime-assets/tryon/male/HIDDEN_CAMPUS.webp",
+                        "assets/tryon-male/T002_K007.webp",
                         "盛夏晴空 · 青春返场",
                         "浅栗棕蓬松微卷碎盖发配蓝白双杠运动发带",
                         "蓝白双杠中筒袜配蓝白银复古厚底潮鞋",
@@ -545,7 +375,7 @@ public class HiddenSetService {
                         "C091",
                         "C101",
                         List.of("雾蓝胸衣", "六层蓬蓬裙"),
-                        "/runtime-assets/tryon/female/HIDDEN_COS.webp",
+                        "assets/tryon/C091_C101.webp",
                         "雾蓝瓷偶 · 珍珠茶会",
                         "雾蓝蕾丝蝴蝶结珍珠发箍黑长直",
                         "白蕾丝短袜配雾蓝交叉绑带玛丽珍鞋",
@@ -563,7 +393,7 @@ public class HiddenSetService {
                         "C111",
                         "C121",
                         List.of("交领披帛", "藏青流苏裙"),
-                        "/runtime-assets/tryon/female/HIDDEN_HERON.webp",
+                        "assets/tryon/C111_C121.webp",
                         "霜雪白鹭 · 绯樱雅舞",
                         "银白高马尾配樱粉绳结发饰",
                         "纯白足袋配冰蓝系带浅木底履",
@@ -581,7 +411,7 @@ public class HiddenSetService {
                         "C112",
                         "C122",
                         List.of("冰蓝金边马甲", "云纹荷叶裙"),
-                        "/runtime-assets/tryon/female/HIDDEN_LETTER.webp",
+                        "assets/tryon/C112_C122.webp",
                         "花时来信 · 晴樱漫旅",
                         "银白双麻花辫配樱粉丝带草帽",
                         "纯白连裤袜配复古深棕系带短靴",

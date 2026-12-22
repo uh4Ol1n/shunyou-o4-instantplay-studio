@@ -50,7 +50,7 @@
   var thumbCounter = 0;
   var boundStages = typeof WeakSet === "function" ? new WeakSet() : null;
 
-  var TRYON_ASSET_VERSION = "20261221m";
+  var TRYON_ASSET_VERSION = "20261222a";
   var TRYON_ASSET_BASE = "assets/tryon/";
   var TRYON_TOP_IDS = ["C004", "C008", "C003", "C071", "C072", "C073", "C074", "C075", "C091", "C111", "C112"];
   var TRYON_BOTTOM_IDS = ["C002", "C006", "C062", "C081", "C082", "C083", "C084", "C085", "C101", "C121", "C122"];
@@ -58,6 +58,15 @@
   var MALE_TRYON_ASSET_BASE = "assets/tryon-male/";
   var MALE_TRYON_TOP_IDS = ["C013", "C014", "C018", "T001", "T002", "T003", "T004", "T005", "T006", "T007", "T008"];
   var MALE_TRYON_BOTTOM_IDS = ["M002", "C012", "C016", "K001", "K002", "K003", "K004", "K005", "K006", "K007", "K008"];
+
+  var BUILTIN_HIDDEN_SET_IDS = {
+    HS_MALE_STAGE: true,
+    HS_MALE_SUIT: true,
+    HS_MALE_CAMPUS: true,
+    HS_FEMALE_COS: true,
+    HS_FEMALE_HERON: true,
+    HS_FEMALE_LETTER: true
+  };
 
   var DEFAULT_HIDDEN_SETS_BY_GENDER = {
     male: [
@@ -67,7 +76,7 @@
         requiredTopId: "T007",
         requiredBottomId: "K008",
         requiredTraits: ["黑卫衣", "灰背带裤"],
-        transformImageUrl: "assets/tryon-male/HIDDEN_STAGE.webp",
+        transformImageUrl: "assets/tryon-male/T007_K008.webp",
         setTitle: "练习生舞台 · 全能偶像",
         hairDesc: "雾感烟灰蓬松中分微卷发配极简银耳骨夹",
         shoesDesc: "黑色质感亮面皮质乐福鞋配黑袜",
@@ -85,7 +94,7 @@
         requiredTopId: "T005",
         requiredBottomId: "K005",
         requiredTraits: ["黑西装", "阔腿西裤"],
-        transformImageUrl: "assets/tryon-male/HIDDEN_SUIT.webp",
+        transformImageUrl: "assets/tryon-male/T005_K005.webp",
         setTitle: "午夜流金 · 摩登绅士",
         hairDesc: "微湿露额逗号背头配细金丝链条眼镜与黑金耳饰",
         shoesDesc: "镜面黑漆皮金扣德比皮鞋",
@@ -103,7 +112,7 @@
         requiredTopId: "T002",
         requiredBottomId: "K007",
         requiredTraits: ["蓝白运动夹克", "宝蓝运动裤"],
-        transformImageUrl: "assets/tryon-male/HIDDEN_CAMPUS.webp",
+        transformImageUrl: "assets/tryon-male/T002_K007.webp",
         setTitle: "盛夏晴空 · 青春返场",
         hairDesc: "浅栗棕蓬松微卷碎盖发配蓝白双杠运动发带",
         shoesDesc: "蓝白双杠中筒袜配蓝白银复古厚底潮鞋",
@@ -123,7 +132,7 @@
         requiredTopId: "C091",
         requiredBottomId: "C101",
         requiredTraits: ["雾蓝胸衣", "六层蓬蓬裙"],
-        transformImageUrl: "assets/tryon/HIDDEN_COS.webp",
+        transformImageUrl: "assets/tryon/C091_C101.webp",
         setTitle: "雾蓝瓷偶 · 珍珠茶会",
         hairDesc: "雾蓝蕾丝蝴蝶结珍珠发箍黑长直",
         shoesDesc: "白蕾丝短袜配雾蓝交叉绑带玛丽珍鞋",
@@ -141,7 +150,7 @@
         requiredTopId: "C111",
         requiredBottomId: "C121",
         requiredTraits: ["交领披帛", "藏青流苏裙"],
-        transformImageUrl: "assets/tryon/HIDDEN_HERON.webp",
+        transformImageUrl: "assets/tryon/C111_C121.webp",
         setTitle: "霜雪白鹭 · 绯樱雅舞",
         hairDesc: "银白高马尾配樱粉绳结发饰",
         shoesDesc: "纯白足袋配冰蓝系带浅木底履",
@@ -159,7 +168,7 @@
         requiredTopId: "C112",
         requiredBottomId: "C122",
         requiredTraits: ["冰蓝金边马甲", "云纹荷叶裙"],
-        transformImageUrl: "assets/tryon/HIDDEN_LETTER.webp",
+        transformImageUrl: "assets/tryon/C112_C122.webp",
         setTitle: "花时来信 · 晴樱漫旅",
         hairDesc: "银白双麻花辫配樱粉丝带草帽",
         shoesDesc: "纯白连裤袜配复古深棕系带短靴",
@@ -1720,18 +1729,6 @@
     return copy;
   }
 
-  function resolveStaticHiddenImageUrl(gender, rule) {
-    if (!rule || typeof rule.transformImageUrl !== "string") return "";
-    var raw = rule.transformImageUrl.trim().split("?")[0];
-    var slashIdx = raw.lastIndexOf("/");
-    var filename = slashIdx >= 0 ? raw.slice(slashIdx + 1) : raw;
-    if (!filename || !/^HIDDEN_[A-Za-z0-9_-]+\.webp$/i.test(filename)) {
-      return "";
-    }
-    var base = gender === "male" ? MALE_TRYON_ASSET_BASE : TRYON_ASSET_BASE;
-    return base + filename;
-  }
-
   function setTryonWardrobe(gender, wardrobeData, options) {
     var g = (typeof gender === "string" && gender.trim().toLowerCase() === "male") ? "male" : "female";
     if (!wardrobeData || typeof wardrobeData !== "object") {
@@ -1794,10 +1791,6 @@
         var ruleImgUrl = resolveTryonAssetUrl(normalizedHidden[pi].transformImageUrl);
         if (ruleImgUrl) {
           preloadImageUrl(ruleImgUrl);
-        }
-        var staticHiddenUrl = resolveStaticHiddenImageUrl(g, normalizedHidden[pi]);
-        if (staticHiddenUrl) {
-          preloadImageUrl(staticHiddenUrl);
         }
       }
     }
@@ -1872,6 +1865,10 @@
     }
 
     var exactKey = (topId || "NONE") + "_" + (bottomId || "NONE");
+    var exactSrc = store.matrixMap[exactKey];
+    var fallbackSrc = resolveFallbackSoloSrc(store, topId, bottomId, g);
+
+    var matchedHiddenRule = null;
     if (topId && bottomId && Array.isArray(store.hiddenSets) && store.hiddenSets.length > 0) {
       for (var hi = 0; hi < store.hiddenSets.length; hi += 1) {
         var hiddenRule = store.hiddenSets[hi];
@@ -1880,41 +1877,40 @@
           hiddenRule.requiredTopId === topId &&
           hiddenRule.requiredBottomId === bottomId
         ) {
-          var hiddenPrimarySrc = resolveTryonAssetUrl(hiddenRule.transformImageUrl);
-          var staticHiddenFallback = resolveStaticHiddenImageUrl(g, hiddenRule);
-          var rawChain = [
-            staticHiddenFallback ? resolveTryonAssetUrl(staticHiddenFallback) : "",
-            store.matrixMap[exactKey] || "",
-            store.matrixMap.NONE_NONE || ""
-          ];
-          var fallbackChain = [];
-          var seenChain = {};
-          if (hiddenPrimarySrc) seenChain[hiddenPrimarySrc] = true;
-          for (var fc = 0; fc < rawChain.length; fc += 1) {
-            var cand = rawChain[fc];
-            if (typeof cand === "string" && cand && !seenChain[cand]) {
-              seenChain[cand] = true;
-              fallbackChain.push(cand);
-            }
-          }
-          return {
-            mode: "photo",
-            src: hiddenPrimarySrc,
-            exact: true,
-            pending: false,
-            reason: "",
-            hiddenSetId: hiddenRule.setId,
-            hiddenSet: hiddenRule,
-            topId: topId,
-            bottomId: bottomId,
-            fallbackSrc: fallbackChain[0] || store.matrixMap.NONE_NONE,
-            fallbackChain: fallbackChain
-          };
+          matchedHiddenRule = hiddenRule;
+          break;
         }
       }
     }
-    var exactSrc = store.matrixMap[exactKey];
-    var fallbackSrc = resolveFallbackSoloSrc(store, topId, bottomId, g);
+
+    if (matchedHiddenRule) {
+      var chosenSrc = (typeof exactSrc === "string" && exactSrc) ? exactSrc : "";
+      var planFallback = fallbackSrc || store.matrixMap.NONE_NONE;
+      var isBuiltinHidden = Boolean(BUILTIN_HIDDEN_SET_IDS[matchedHiddenRule.setId]);
+      if (!isBuiltinHidden && matchedHiddenRule.transformImageUrl) {
+        var customHiddenSrc = resolveTryonAssetUrl(matchedHiddenRule.transformImageUrl);
+        if (customHiddenSrc && customHiddenSrc !== chosenSrc) {
+          planFallback = chosenSrc || planFallback;
+          chosenSrc = customHiddenSrc;
+        }
+      } else if (!chosenSrc && matchedHiddenRule.transformImageUrl) {
+        chosenSrc = resolveTryonAssetUrl(matchedHiddenRule.transformImageUrl);
+      }
+      if (chosenSrc) {
+        return {
+          mode: "photo",
+          src: chosenSrc,
+          exact: true,
+          pending: false,
+          reason: "",
+          hiddenSetId: matchedHiddenRule.setId,
+          hiddenSet: matchedHiddenRule,
+          topId: topId,
+          bottomId: bottomId,
+          fallbackSrc: planFallback
+        };
+      }
+    }
 
     if (typeof exactSrc === "string" && exactSrc) {
       return {

@@ -1311,6 +1311,10 @@ input {
   gap: 10px;
 }
 
+.modal-dialog > * {
+  flex-shrink: 0;
+}
+
 .modal-close-x {
   position: absolute;
   top: 10px;
@@ -4551,13 +4555,14 @@ input {
 
 .gift-title-showcase {
   position: relative;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  padding: 10px 12px 11px;
-  border-radius: 16px;
-  border: 1.5px solid rgba(59, 130, 246, 0.32);
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px 11px;
+  border-radius: 26px;
+  border: 1.5px solid rgba(59, 130, 246, 0.36);
   background: linear-gradient(155deg, #F8FBFF 0%, #EEF4FF 100%);
   box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);
   overflow: hidden;
@@ -4594,6 +4599,7 @@ input {
 }
 
 .gift-title-meta-row {
+  width: 100%;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -4677,31 +4683,55 @@ input {
 .gift-title-showcase .gift-grade-badge {
   position: relative;
   z-index: 1;
-  font-size: 17px;
-  padding: 7px 16px;
+  width: auto;
+  max-width: 100%;
+  font-size: 18px;
+  line-height: 1.3;
+  padding: 4px 14px;
+  border-width: 1.5px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
 .gift-title-showcase.rarity-ssr .gift-grade-badge {
-  color: #78350F;
-  border-color: #F59E0B;
-  background: linear-gradient(135deg, #FFFBEB 0%, #FDE68A 100%);
-  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.34);
+  color: #9A3412;
+  border-color: rgba(245, 158, 11, 0.72);
+  background: linear-gradient(135deg, #FFFFFF 0%, #FEF3C7 100%);
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.24);
 }
 
 .gift-title-showcase.rarity-sr .gift-grade-badge {
   color: #5B21B6;
-  border-color: #8B5CF6;
-  background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%);
+  border-color: rgba(139, 92, 246, 0.65);
+  background: linear-gradient(135deg, #FFFFFF 0%, #EDE9FE 100%);
 }
 
 .gift-title-showcase.rarity-r .gift-grade-badge {
   color: #1D4ED8;
-  border-color: #3B82F6;
-  background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+  border-color: rgba(59, 130, 246, 0.55);
+  background: linear-gradient(135deg, #FFFFFF 0%, #DBEAFE 100%);
 }
 
 .gift-title-showcase.is-stamped .gift-grade-badge {
   animation: titleStampSlam 0.48s cubic-bezier(0.22, 1.42, 0.36, 1) both;
+}
+
+/* 称号胶囊内紧凑评分摘要（隐藏占高标尺轨，直接居中呈现误差与超越率） */
+.gift-title-showcase .guess-ruler {
+  padding: 0;
+  width: 100%;
+}
+
+.gift-title-showcase .guess-ruler-track,
+.gift-title-showcase .guess-ruler-scale > span:first-child,
+.gift-title-showcase .guess-ruler-scale > span:last-child {
+  display: none;
+}
+
+.gift-title-showcase .guess-ruler-scale {
+  margin-top: 0;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1.35;
 }
 
 /* Price Ruler Crosshair */

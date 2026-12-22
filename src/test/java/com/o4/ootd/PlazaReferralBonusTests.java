@@ -128,11 +128,12 @@ class PlazaReferralBonusTests {
         assertEquals("HS_MALE_STAGE", second.path("hiddenSetId").asString());
         assertTrue(second.path("isHiddenSet").asBoolean());
         assertEquals(15.0, second.path("savedUsd").asDouble(), 0.0001);
-        assertEquals("assets/tryon-male/HIDDEN_STAGE.webp", second.path("previewImageUrl").asString());
+        assertEquals("assets/tryon-male/T007_K008.webp", second.path("previewImageUrl").asString());
 
         JsonNode fifth = hotPosts.get(4);
         assertEquals("HS_FEMALE_COS", fifth.path("hiddenSetId").asString());
         assertTrue(fifth.path("isHiddenSet").asBoolean());
+        assertEquals("assets/tryon/C091_C101.webp", fifth.path("previewImageUrl").asString());
 
         // 2. Savings sorting: savedUsd + (S?5:A?2:0) desc -> likes desc -> createdAt asc
         // P5 saved=27+2(A)=29, P2 saved=15+2(A)=17 (likes=9) > P3 saved=12+5(S)=17 (likes=8) > P1 saved=11+5(S)=16
@@ -306,7 +307,7 @@ class PlazaReferralBonusTests {
         Map<String, Object> hiddenPayload = buildPostBody(
                 "creator_2", "舞台测试员", "male", "T007", "K008",
                 "隐藏舞台之星", "服务端校验隐藏羁绊，伪造 ID 将被忽略。",
-                "assets/tryon-male/HIDDEN_STAGE.webp", 64.98, 49.98, "A", "HS_FAKE_FORGED");
+                "assets/tryon-male/T007_K008.webp", 64.98, 49.98, "A", "HS_FAKE_FORGED");
         JsonNode hiddenCreated = postPayload("/api/plaza/posts", hiddenPayload);
         assertEquals("HS_MALE_STAGE", hiddenCreated.path("post").path("hiddenSetId").asString());
         assertTrue(hiddenCreated.path("post").path("isHiddenSet").asBoolean());
@@ -867,12 +868,17 @@ class PlazaReferralBonusTests {
         assertEquals("T007", upgradedP2.topId());
         assertEquals("K008", upgradedP2.bottomId());
         assertEquals("练习生舞台 · 全能偶像", upgradedP2.styleTitle());
-        assertEquals("assets/tryon-male/HIDDEN_STAGE.webp", upgradedP2.previewImageUrl());
+        assertEquals("assets/tryon-male/T007_K008.webp", upgradedP2.previewImageUrl());
         assertEquals(9, upgradedP2.likes());
+
+        com.o4.ootd.model.CommunityModels.PostView upgradedP5 = listed.posts().stream()
+                .filter(p -> "P5".equals(p.postId())).findFirst().orElseThrow();
+        assertEquals("assets/tryon/C091_C101.webp", upgradedP5.previewImageUrl());
 
         com.o4.ootd.model.CommunityModels.PostView upgradedP103 = listed.posts().stream()
                 .filter(p -> "P103".equals(p.postId())).findFirst().orElseThrow();
         assertEquals("花时来信 · 晴樱漫旅", upgradedP103.styleTitle());
+        assertEquals("assets/tryon/C112_C122.webp", upgradedP103.previewImageUrl());
 
         com.o4.ootd.model.CommunityModels.PostView upgradedP1 = listed.posts().stream()
                 .filter(p -> "P1".equals(p.postId())).findFirst().orElseThrow();

@@ -115,7 +115,7 @@ class PlazaSingleItemTests {
         JsonNode fullPair = postPayload("/api/plaza/posts", buildPostBody(
                 "single_full_pair", "完整羁绊", "male", "T007", "K008",
                 "完整舞台羁绊", "双件完整搭配仍触发隐藏羁绊。",
-                "assets/tryon-male/HIDDEN_STAGE.webp", 64.98, 49.98, "A"));
+                "assets/tryon-male/T007_K008.webp", 64.98, 49.98, "A"));
         assertEquals("HS_MALE_STAGE", fullPair.path("post").path("hiddenSetId").asString());
         assertTrue(fullPair.path("post").path("isHiddenSet").asBoolean());
 

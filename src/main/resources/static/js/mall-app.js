@@ -953,8 +953,11 @@
   }
 
   /* 构造跳转 play.html 的链接：只透传白名单参数（mode/userId/ref/apiBase），杜绝旧 recommend/gender 串扰 */
-  function buildPlayTryonHref(recommendIds, gender) {
+  function buildPlayTryonHref(recommendIds, gender, options) {
     var parts = ["stay=1"];
+    if (options && options.lowCartHint) {
+      parts.push("lowCartHint=1");
+    }
     var params = getUrlParams();
     var mode = carryMode();
     if (mode) parts.push("mode=" + encodeURIComponent(mode));
@@ -1402,11 +1405,11 @@
     markEntryMallSeen();
     cacheMallDom();
     state.userId = getUserId(getUrlParams());
-    // 底栏「虚拟试穿」与横幅「我也配一套」均进入 play.html?stay=1（仅透传白名单参数）
+    // 底栏「虚拟试穿」与横幅「我也配一套」均进入 play.html?stay=1&lowCartHint=1（仅透传白名单参数）
     setLinkHref("mall-cart-tab", appendMode("cart.html"));
     setLinkHref("mall-error-back", buildPlayTryonHref("", ""));
-    setLinkHref("mall-tryon-tab", buildPlayTryonHref("", ""));
-    setLinkHref("ootd-game-link", buildPlayTryonHref("", ""));
+    setLinkHref("mall-tryon-tab", buildPlayTryonHref("", "", { lowCartHint: true }));
+    setLinkHref("ootd-game-link", buildPlayTryonHref("", "", { lowCartHint: true }));
     setLinkHref("coupon-empty-go-play", buildPlayTryonHref("", ""));
     setLinkHref("coupon-footer-go-play", buildPlayTryonHref("", ""));
     wireOotdCards();

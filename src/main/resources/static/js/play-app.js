@@ -156,6 +156,7 @@
     cartMaxItems: null,
     cartCountAll: null,
     cartUserCountBySlot: null,
+    allowLowCartCardFromEntry: false,
     enterRecommendToastShown: false,
     checkoutOpen: false,
     checkoutContext: null,
@@ -6233,7 +6234,48 @@
     restoreModalFocus(returnTo);
   }
 
+  /* 一次性消费来自商城/购物车指定入口的 lowCartHint=1 参数，并从地址栏剥离避免刷新或复链重复弹窗 */
+  function consumeLowCartHintFromUrl() {
+    var search = getLocationSearch();
+    if (!search) return false;
+    var hasParam = false;
+    var enabled = false;
+    var nextSearch = search;
+    try {
+      if (typeof global.URLSearchParams === "function") {
+        var params = new global.URLSearchParams(search);
+        if (params.has("lowCartHint")) {
+          hasParam = true;
+          var val = String(params.get("lowCartHint") || "").trim().toLowerCase();
+          enabled = val === "1" || val === "true";
+          params.delete("lowCartHint");
+          var qsText = params.toString();
+          nextSearch = qsText ? ("?" + qsText) : "";
+        }
+      } else {
+        var matched = /[?&]lowCartHint=([^&]*)/.exec(search);
+        if (matched) {
+          hasParam = true;
+          var rawVal = decodeURIComponent(matched[1].replace(/\+/g, " ")).trim().toLowerCase();
+          enabled = rawVal === "1" || rawVal === "true";
+          nextSearch = search
+            .replace(/([?&])lowCartHint=[^&]*&?/g, "$1")
+            .replace(/[?&]$/, "");
+        }
+      }
+      if (hasParam && global.history && typeof global.history.replaceState === "function" && global.location) {
+        var pathname = global.location.pathname || "";
+        var hash = global.location.hash || "";
+        global.history.replaceState(global.history.state, "", pathname + nextSearch + hash);
+      }
+    } catch (_err) {
+      return enabled;
+    }
+    return enabled;
+  }
+
   function maybeShowLowCartCard() {
+    if (!state.allowLowCartCardFromEntry) return;
     if (state.enterRecommendToastShown) return;
     state.enterRecommendToastShown = true;
     var ds = root.DataService;
@@ -7877,8 +7919,8 @@
     };
   }
 
-  function createGotoPayButton(snap, res) {
-    var btn = el("button", "btn-primary result-goto-pay-btn", "💳 去付款（演示商城）");
+  function createGotoPayButton(snap, res, labelText) {
+    var btn = el("button", "btn-primary result-goto-pay-btn", labelText || "💳 去付款（演示商城）");
     btn.type = "button";
     btn.id = "btn-result-goto-pay";
     btn.addEventListener("click", function () {
@@ -8878,19 +8920,7 @@
       var buyNowLabel = winDeal.couponPreview.saved > 0
         ? ("🛍️ 立即用券入手整套（到手 " + formatUsd(winDeal.finalPay) + "）")
         : ("🛍️ 立即入手整套同款（到手 " + formatUsd(winDeal.finalPay) + "）");
-      var buyNowBtn = el("button", "btn-primary result-buy-primary-btn", buyNowLabel);
-      buyNowBtn.type = "button";
-      buyNowBtn.id = "btn-win-buy-now";
-      buyNowBtn.addEventListener("click", function () {
-        openCheckoutDrawer({
-          items: checkoutItems,
-          couponId: res.prize_id,
-          couponName: prizeName,
-          source: "gift-win"
-        });
-      });
-      couponCard.appendChild(buyNowBtn);
-      couponCard.appendChild(createGotoPayButton(snap, res));
+      couponCard.appendChild(createGotoPayButton(snap, res, buyNowLabel));
 
       var winSecondaryRow = el("div", "result-secondary-row");
       if (!isExhaustedAfterDraw && state.timeWindowStatus === "active") {
@@ -8911,7 +8941,6 @@
       var winFeedbackEl = el("div", "share-feedback-note");
       winFeedbackEl.id = "share-feedback-note";
       winFeedbackEl.hidden = true;
-      couponCard.appendChild(createGotoPayButton(snap, res));
       couponCard.appendChild(createResultSocialBar(couponCard, buildShareSummaryText(snap, prizeName), winFeedbackEl, snap));
       couponCard.appendChild(winFeedbackEl);
 
@@ -8959,19 +8988,7 @@
     var missBuyLabel = (ownedCoupon && missDeal.couponPreview.saved > 0)
       ? ("💳 用已领券入手整套（到手 " + formatUsd(missDeal.finalPay) + "）")
       : ("🛍️ 趁大促直省 " + formatUsd(missDeal.totalSaved) + " · 入手整套（" + formatUsd(missDeal.finalPay) + "）");
-    var missBuyBtn = el("button", "btn-primary result-buy-primary-btn", missBuyLabel);
-    missBuyBtn.type = "button";
-    missBuyBtn.id = "btn-miss-buy-now";
-    missBuyBtn.addEventListener("click", function () {
-      openCheckoutDrawer({
-        items: checkoutItems,
-        couponId: ownedCoupon ? ownedCoupon.id : null,
-        couponName: ownedCoupon ? ownedCoupon.name : null,
-        source: "gift-miss"
-      });
-    });
-    consCard.appendChild(missBuyBtn);
-    consCard.appendChild(createGotoPayButton(snap, res));
+    consCard.appendChild(createGotoPayButton(snap, res, missBuyLabel));
 
     var missSecondaryRow = el("div", "result-secondary-row");
     if (!isExhaustedAfterDraw && state.timeWindowStatus === "active") {
@@ -8992,7 +9009,6 @@
     var missFeedbackEl = el("div", "share-feedback-note");
     missFeedbackEl.id = "share-feedback-note";
     missFeedbackEl.hidden = true;
-    consCard.appendChild(createGotoPayButton(snap, res));
     consCard.appendChild(createResultSocialBar(consCard, buildShareSummaryText(snap, null), missFeedbackEl, snap));
     consCard.appendChild(missFeedbackEl);
 
@@ -9709,6 +9725,7 @@
       redirectEntryToMall();
       return;
     }
+    state.allowLowCartCardFromEntry = consumeLowCartHintFromUrl();
     cacheDom();
     renderLayer0Feed();
 

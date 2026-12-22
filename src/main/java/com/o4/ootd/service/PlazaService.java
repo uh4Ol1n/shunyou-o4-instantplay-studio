@@ -546,7 +546,7 @@ public class PlazaService {
                         "K008",
                         "练习生舞台 · 全能偶像",
                         "烟灰白背带西裤配黑色圆领卫衣触发舞台隐藏羁绊，换上烟灰中分与黑皮乐福鞋气场拉满！",
-                        "assets/tryon-male/HIDDEN_STAGE.webp",
+                        "assets/tryon-male/T007_K008.webp",
                         64.98,
                         49.98,
                         p2.guessGrade() == null || p2.guessGrade().isBlank() ? "A" : p2.guessGrade(),
@@ -684,7 +684,88 @@ public class PlazaService {
                 upgraded = true;
             }
         }
+
+        // 5. 平滑迁移旧版隐藏套装预览图（/runtime-assets/tryon/.../HIDDEN_*.webp 或 assets/tryon*/HIDDEN_*.webp）为标准静态矩阵路径
+        for (Map.Entry<String, PlazaPost> entry : new ArrayList<>(postsById.entrySet())) {
+            PlazaPost post = entry.getValue();
+            if (post == null || isBlank(post.previewImageUrl())) {
+                continue;
+            }
+            String migratedPreview = migrateLegacyHiddenPreviewUrl(post);
+            if (!isBlank(migratedPreview) && !migratedPreview.equals(post.previewImageUrl())) {
+                postsById.put(entry.getKey(), new PlazaPost(
+                        post.postId(),
+                        post.userId(),
+                        post.nickname(),
+                        post.gender(),
+                        post.topId(),
+                        post.bottomId(),
+                        post.styleTitle(),
+                        post.comment(),
+                        migratedPreview,
+                        post.origTotalUsd(),
+                        post.promoTotalUsd(),
+                        post.guessGrade(),
+                        post.guessTitle(),
+                        post.guessTitleRarity(),
+                        post.hiddenSetId(),
+                        post.createdAt(),
+                        post.likes(),
+                        post.likedByUserIds()
+                ));
+                upgraded = true;
+                log.info("已自动迁移隐藏套装预览图路径: {} ({} -> {})",
+                        post.postId(), post.previewImageUrl(), migratedPreview);
+            }
+        }
         return upgraded;
+    }
+
+    private static String migrateLegacyHiddenPreviewUrl(PlazaPost post) {
+        String raw = post.previewImageUrl();
+        if (isBlank(raw)) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        int queryIdx = trimmed.indexOf('?');
+        String cleanPath = queryIdx >= 0 ? trimmed.substring(0, queryIdx) : trimmed;
+        int hashIdx = cleanPath.indexOf('#');
+        if (hashIdx >= 0) {
+            cleanPath = cleanPath.substring(0, hashIdx);
+        }
+        boolean isLegacyPrefix = cleanPath.startsWith("/runtime-assets/tryon/")
+                || cleanPath.startsWith("assets/tryon/")
+                || cleanPath.startsWith("assets/tryon-male/")
+                || cleanPath.startsWith("/assets/tryon/")
+                || cleanPath.startsWith("/assets/tryon-male/");
+        if (!isLegacyPrefix) {
+            return null;
+        }
+        int lastSlash = cleanPath.lastIndexOf('/');
+        String filename = lastSlash >= 0 ? cleanPath.substring(lastSlash + 1) : cleanPath;
+        if (!filename.toUpperCase(Locale.ROOT).startsWith("HIDDEN_")
+                || !filename.toLowerCase(Locale.ROOT).endsWith(".webp")) {
+            return null;
+        }
+        String mapped = switch (filename.toUpperCase(Locale.ROOT)) {
+            case "HIDDEN_STAGE.WEBP" -> "assets/tryon-male/T007_K008.webp";
+            case "HIDDEN_SUIT.WEBP" -> "assets/tryon-male/T005_K005.webp";
+            case "HIDDEN_CAMPUS.WEBP" -> "assets/tryon-male/T002_K007.webp";
+            case "HIDDEN_COS.WEBP" -> "assets/tryon/C091_C101.webp";
+            case "HIDDEN_HERON.WEBP" -> "assets/tryon/C111_C121.webp";
+            case "HIDDEN_LETTER.WEBP" -> "assets/tryon/C112_C122.webp";
+            default -> null;
+        };
+        if (mapped != null) {
+            return mapped;
+        }
+        if (!isBlank(post.topId()) && !isBlank(post.bottomId())
+                && !"NONE".equalsIgnoreCase(post.topId().trim())
+                && !"NONE".equalsIgnoreCase(post.bottomId().trim())) {
+            String dir = "male".equalsIgnoreCase(post.gender()) ? "assets/tryon-male/" : "assets/tryon/";
+            return dir + post.topId().trim() + "_" + post.bottomId().trim() + ".webp";
+        }
+        return null;
     }
 
     private static String[] resolveDefaultGuessTitle(PlazaPost post) {
@@ -751,7 +832,7 @@ public class PlazaService {
                 "assets/tryon/C008_C006.webp", 52.98, 41.98, "S", "省钱人形计算器", "SR", null, 10, "2026-12-18T10:00:00+08:00");
         putSeedLocked(2, "省钱雷达", "male", "T007", "K008", "练习生舞台 · 全能偶像",
                 "烟灰白背带西裤配黑色圆领卫衣触发舞台隐藏羁绊，换上烟灰中分与黑皮乐福鞋气场拉满！",
-                "assets/tryon-male/HIDDEN_STAGE.webp", 64.98, 49.98, "A", "秘境高定鉴赏家", "SSR", "HS_MALE_STAGE", 9, "2026-12-18T11:00:00+08:00");
+                "assets/tryon-male/T007_K008.webp", 64.98, 49.98, "A", "秘境高定鉴赏家", "SSR", "HS_MALE_STAGE", 9, "2026-12-18T11:00:00+08:00");
         putSeedLocked(3, "衣橱猎人", "female", "C004", "C002", "都市松弛感千金",
                 "墨绿衬衫配酒红阔腿裤通勤约会都能打，松弛又显贵，直省十二美元太值了。",
                 "assets/tryon/C004_C002.webp", 58.98, 46.98, "S", "天选定价之神", "SSR", null, 8, "2026-12-18T12:00:00+08:00");
@@ -760,7 +841,7 @@ public class PlazaService {
                 "assets/tryon-male/C014_C012.webp", 55.98, 43.98, "B", "天选砍价锦鲤", "R", null, 7, "2026-12-18T13:00:00+08:00");
         putSeedLocked(5, "折扣猎手", "female", "C091", "C101", "雾蓝瓷偶 · 珍珠茶会",
                 "雾蓝缎面胸衣叠搭六层蕾丝白纱蓬蓬裙像从欧式茶会画报里走出来，触发隐藏羁绊瞬间拉满氛围感！",
-                "assets/tryon/HIDDEN_COS.webp", 91.98, 64.98, "A", "秘境高定鉴赏家", "SSR", "HS_FEMALE_COS", 6, "2026-12-18T14:00:00+08:00");
+                "assets/tryon/C091_C101.webp", 91.98, 64.98, "A", "秘境高定鉴赏家", "SSR", "HS_FEMALE_COS", 6, "2026-12-18T14:00:00+08:00");
         putSeedLocked(6, "搭配日记", "male", "C013", "C016", "都市质感型男",
                 "雾霾蓝衬衫加焦糖牛仔裤干净利落，通勤日常都不出错，质感完全不输专柜款。",
                 "assets/tryon-male/C013_C016.webp", 54.98, 42.98, "B", "惊喜捡漏发现官", "R", null, 4, "2026-12-18T15:00:00+08:00");

@@ -863,7 +863,7 @@
 
   function buildCartTryonUrl() {
     var params = getUrlParams();
-    var parts = ["stay=1"];
+    var parts = ["stay=1", "lowCartHint=1"];
     var mode = carryMode();
     if (mode) parts.push("mode=" + encodeURIComponent(mode));
     var carryKeys = ["userId", "ref", "apiBase"];
