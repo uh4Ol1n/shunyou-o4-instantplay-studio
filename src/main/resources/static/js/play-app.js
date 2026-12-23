@@ -2991,9 +2991,7 @@
       global.clearTimeout(state.titleAwardTimer);
       state.titleAwardTimer = null;
     }
-    state.titleAwardTimer = global.setTimeout(function () {
-      hideTitleAwardOverlay();
-    }, TITLE_AWARD_DURATION_MS);
+    // 仅允许手动点击弹窗关闭，不设置自动关闭定时器
   }
 
   function hideTitleAwardOverlay() {
@@ -9786,9 +9784,8 @@
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
-        // 全屏颁证高光：点击或 Esc 均可立即跳过
+        // 全屏颁证高光：仅允许手动点击关闭，Esc 不自动关闭
         if (state.titleAwardVisible) {
-          hideTitleAwardOverlay();
           return;
         }
         // 低车确认卡片必须点「确认」关闭，Esc 不响应（裁决 D8）
